@@ -1,0 +1,169 @@
+# ==============================================================================
+# Prod Build — Production build after merge to main
+# ==============================================================================
+#
+# This workflow runs when a PR is merged into main.
+# The sanitization job works out-of-the-box.
+# The build job needs to be customized for your stack.
+#
+# HOW TO CUSTOMIZE:
+# Ask Claude: "configure prod-build.yml for [your stack]"
+#
+# ==============================================================================
+
+name: Prod Build
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: prod-build
+  cancel-in-progress: false  # Never cancel an in-progress prod build
+
+jobs:
+
+  # ===========================================================================
+  # Job 1: Sanitization (works on any project)
+  # ===========================================================================
+  sanitize:
+    name: Sanitize
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for uncustomized placeholders
+        run: |
+          echo "Checking for template placeholders left in code..."
+
+          # Search for {{PLACEHOLDER}} in source files (ignores .md and this workflow)
+          FOUND=$(grep -rn '{{.*}}' \
+            --include='*.kt' --include='*.java' --include='*.py' --include='*.ts' \
+            --include='*.js' --include='*.go' --include='*.rs' --include='*.cs' \
+            --include='*.rb' --include='*.php' --include='*.swift' \
+            --include='*.json' --include='*.toml' --include='*.yaml' --include='*.yml' \
+            . 2>/dev/null || true)
+
+          if [ -n "$FOUND" ]; then
+            echo "::error::Uncustomized template placeholders found in source code:"
+            echo "$FOUND"
+            exit 1
+          fi
+
+          echo "No placeholders found in source code."
+
+      - name: Verify no secrets in codebase
+        run: |
+          echo "Scanning codebase for potential secrets..."
+
+          PATTERNS=(
+            'AKIA[0-9A-Z]{16}'
+            'sk-[a-zA-Z0-9]{20,}'
+            'ghp_[a-zA-Z0-9]{36}'
+            'gho_[a-zA-Z0-9]{36}'
+          )
+
+          FOUND=0
+          for pattern in "${PATTERNS[@]}"; do
+            MATCHES=$(grep -rnP "$pattern" \
+              --include='*.kt' --include='*.java' --include='*.py' --include='*.ts' \
+              --include='*.js' --include='*.go' --include='*.rs' --include='*.cs' \
+              . 2>/dev/null || true)
+            if [ -n "$MATCHES" ]; then
+              echo "::error::Potential secret found: $pattern"
+              echo "$MATCHES" | head -3
+              FOUND=1
+            fi
+          done
+
+          if [ $FOUND -eq 1 ]; then
+            exit 1
+          fi
+
+          echo "No secrets detected."
+
+  # ===========================================================================
+  # Job 2: Production Build
+  # ===========================================================================
+  #
+  # CUSTOMIZE FOR YOUR STACK:
+  #
+  # ┌─────────────────────────────────────────────────────────────────────┐
+  # │ Configure your application's release build below.                  │
+  # │                                                                     │
+  # │ Things to consider:                                                 │
+  # │  - Production env vars (use GitHub Secrets)                        │
+  # │  - Minification / optimization enabled                             │
+  # │  - Source maps (generate or not?)                                   │
+  # │  - Artifact signing (APK, binaries)                                │
+  # │  - Artifact upload (GitHub Releases, S3, etc.)                     │
+  # │                                                                     │
+  # │ Ask Claude: "configure the prod build for [your stack]"            │
+  # └─────────────────────────────────────────────────────────────────────┘
+  #
+  # build-prod:
+  #   name: Build Production
+  #   runs-on: ubuntu-latest
+  #   needs: sanitize
+  #   # environment: production  # Uncomment to require manual approval
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #
+  #     # --- Language setup (same as pr-check) ---
+  #
+  #     # --- Install dependencies ---
+  #     # - run: npm ci --production
+  #     # - run: pip install -r requirements.txt
+  #
+  #     # --- Production build ---
+  #     # - run: npm run build
+  #     #   env:
+  #     #     NODE_ENV: production
+  #     # - run: ./gradlew assembleRelease
+  #     # - run: cargo build --release
+  #     # - run: go build -ldflags="-s -w" -o bin/app ./cmd/app
+  #
+  #     # --- Upload artifacts ---
+  #     # - uses: actions/upload-artifact@v4
+  #     #   with:
+  #     #     name: production-build
+  #     #     path: dist/        # or build/, bin/, target/release/, etc.
+  #     #     retention-days: 30
+
+  # ===========================================================================
+  # Job 3: Release Tag (opt-in — uncomment to enable)
+  # ===========================================================================
+  #
+  # Creates a semver tag automatically when the version changes.
+  # Adapt the version reading command for your stack.
+  #
+  # release-tag:
+  #   name: Tag Release
+  #   runs-on: ubuntu-latest
+  #   needs: build-prod
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #       with:
+  #         fetch-depth: 0
+  #
+  #     - name: Get version
+  #       id: version
+  #       run: |
+  #         # Adapt to read the version from your project:
+  #         # Node:    VERSION=$(node -p "require('./package.json').version")
+  #         # Python:  VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+  #         # Gradle:  VERSION=$(grep 'versionName' app/build.gradle.kts | head -1 | grep -oP '\d+\.\d+\.\d+')
+  #         # Cargo:   VERSION=$(grep '^version' Cargo.toml | head -1 | grep -oP '\d+\.\d+\.\d+')
+  #         # .NET:    VERSION=$(grep '<Version>' *.csproj | grep -oP '\d+\.\d+\.\d+')
+  #         echo "version=$VERSION" >> $GITHUB_OUTPUT
+  #
+  #     - name: Create tag if new
+  #       run: |
+  #         TAG="v${{ steps.version.outputs.version }}"
+  #         if git rev-parse "$TAG" >/dev/null 2>&1; then
+  #           echo "Tag $TAG already exists — skipping."
+  #         else
+  #           git tag "$TAG"
+  #           git push origin "$TAG"
+  #           echo "Created and pushed tag $TAG"
+  #         fi
