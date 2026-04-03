@@ -2,12 +2,8 @@
 # PR Check — Automated Pull Request validation
 # ==============================================================================
 #
-# This workflow runs on every PR opened or updated against main.
-# ADR and Secrets jobs work out-of-the-box.
-# Build and Lint jobs need to be customized for your stack.
-#
-# HOW TO CUSTOMIZE:
-# Ask Claude: "configure pr-check.yml for [your stack]"
+# Runs on every PR opened or updated against main.
+# Stack: TypeScript monorepo (NestJS + Vite/React, npm workspaces)
 #
 # ==============================================================================
 
@@ -24,7 +20,7 @@ concurrency:
 jobs:
 
   # ===========================================================================
-  # Job 1: ADR Compliance (works on any project)
+  # Job 1: ADR Compliance
   # ===========================================================================
   adr-compliance:
     name: ADR Compliance
@@ -36,7 +32,6 @@ jobs:
 
       - name: Check new ADRs have README entry
         run: |
-          # List ADRs added in this PR
           NEW_ADRS=$(git diff --name-only origin/main...HEAD -- '.claude/adr/ADR-*.md' | grep -v TEMPLATE || true)
 
           if [ -z "$NEW_ADRS" ]; then
@@ -50,12 +45,10 @@ jobs:
           MISSING=0
           for adr in $NEW_ADRS; do
             BASENAME=$(basename "$adr")
-            # Check if the ADR appears in the README
             if ! grep -q "$BASENAME" .claude/adr/README.md; then
               echo "::error file=$adr::ADR '$BASENAME' not listed in .claude/adr/README.md"
               MISSING=1
             fi
-            # Check if there are detection signatures in CLAUDE.md
             ADR_NUMBER=$(echo "$BASENAME" | grep -oP 'ADR-\d+')
             if ! grep -q "$ADR_NUMBER" CLAUDE.md; then
               echo "::warning file=$adr::ADR '$ADR_NUMBER' has no detection signatures in CLAUDE.md"
@@ -68,7 +61,7 @@ jobs:
           fi
 
   # ===========================================================================
-  # Job 2: Secrets Scan (works on any project)
+  # Job 2: Secrets Scan
   # ===========================================================================
   secrets-scan:
     name: Secrets Scan
@@ -84,17 +77,16 @@ jobs:
 
           DIFF=$(git diff origin/main...HEAD -- ':(exclude)*.md' ':(exclude)*.yml' ':(exclude)*.yaml' ':(exclude).gitignore')
 
-          # Common secret patterns (add more as needed)
           PATTERNS=(
-            'AKIA[0-9A-Z]{16}'                          # AWS Access Key
-            'sk-[a-zA-Z0-9]{20,}'                       # OpenAI / Stripe secret key
-            'ghp_[a-zA-Z0-9]{36}'                       # GitHub Personal Access Token
-            'gho_[a-zA-Z0-9]{36}'                       # GitHub OAuth Token
-            'github_pat_[a-zA-Z0-9_]{82}'               # GitHub Fine-grained PAT
-            'xoxb-[0-9]{11}-[0-9]{11}-[a-zA-Z0-9]{24}' # Slack Bot Token
-            'eyJ[a-zA-Z0-9_-]*\.eyJ[a-zA-Z0-9_-]*\.'   # JWT Token
-            'sq0csp-[a-zA-Z0-9_-]{43}'                  # Square Access Token
-            'SG\.[a-zA-Z0-9_-]{22}\.[a-zA-Z0-9_-]{43}' # SendGrid API Key
+            'AKIA[0-9A-Z]{16}'
+            'sk-[a-zA-Z0-9]{20,}'
+            'ghp_[a-zA-Z0-9]{36}'
+            'gho_[a-zA-Z0-9]{36}'
+            'github_pat_[a-zA-Z0-9_]{82}'
+            'xoxb-[0-9]{11}-[0-9]{11}-[a-zA-Z0-9]{24}'
+            'eyJ[a-zA-Z0-9_-]*\.eyJ[a-zA-Z0-9_-]*\.'
+            'sq0csp-[a-zA-Z0-9_-]{43}'
+            'SG\.[a-zA-Z0-9_-]{22}\.[a-zA-Z0-9_-]{43}'
           )
 
           FOUND=0
@@ -108,9 +100,7 @@ jobs:
           done
 
           if [ $FOUND -eq 1 ]; then
-            echo ""
             echo "::error::Potential secrets detected in the diff. Review the matches above."
-            echo "If these are false positives, add a comment explaining why."
             exit 1
           fi
 
@@ -119,90 +109,47 @@ jobs:
   # ===========================================================================
   # Job 3: Build & Test
   # ===========================================================================
-  #
-  # CUSTOMIZE FOR YOUR STACK:
-  #
-  # ┌─────────────────────────────────────────────────────────────────────┐
-  # │ Uncomment and adapt the block for your language below.             │
-  # │                                                                     │
-  # │ Python:  pip install -r requirements.txt && pytest                  │
-  # │ Node:    npm ci && npm test                                         │
-  # │ Go:      go build ./... && go test ./...                            │
-  # │ Rust:    cargo build && cargo test                                  │
-  # │ Java:    ./gradlew build test                                       │
-  # │ .NET:    dotnet build && dotnet test                                │
-  # │                                                                     │
-  # │ Or ask Claude: "configure the build job for [your stack]"          │
-  # └─────────────────────────────────────────────────────────────────────┘
-  #
-  # build-test:
-  #   name: Build & Test
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #
-  #     # --- Language setup ---
-  #     # - uses: actions/setup-node@v4
-  #     #   with:
-  #     #     node-version: '20'
-  #     #     cache: 'npm'
-  #
-  #     # - uses: actions/setup-python@v5
-  #     #   with:
-  #     #     python-version: '3.12'
-  #     #     cache: 'pip'
-  #
-  #     # - uses: actions/setup-go@v5
-  #     #   with:
-  #     #     go-version: '1.22'
-  #
-  #     # - uses: actions/setup-java@v4
-  #     #   with:
-  #     #     distribution: 'temurin'
-  #     #     java-version: '17'
-  #     #     cache: 'gradle'
-  #
-  #     # --- Install dependencies ---
-  #     # - run: npm ci
-  #     # - run: pip install -r requirements.txt
-  #     # - run: go mod download
-  #
-  #     # --- Build ---
-  #     # - run: npm run build
-  #     # - run: python -m build
-  #     # - run: go build ./...
-  #     # - run: ./gradlew assembleDebug
-  #
-  #     # --- Tests ---
-  #     # - run: npm test
-  #     # - run: pytest
-  #     # - run: go test ./...
-  #     # - run: ./gradlew test
+  build-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check (all packages)
+        run: npm run typecheck --if-present
+
+      - name: Build (all packages)
+        run: npm run build
+
+      - name: Run tests
+        run: npm test
+        env:
+          NODE_ENV: test
 
   # ===========================================================================
   # Job 4: Lint
   # ===========================================================================
-  #
-  # CUSTOMIZE FOR YOUR STACK:
-  #
-  # ┌─────────────────────────────────────────────────────────────────────┐
-  # │ Python:  ruff check . && ruff format --check .                     │
-  # │ Node:    npm run lint                                               │
-  # │ Go:      golangci-lint run                                          │
-  # │ Rust:    cargo clippy -- -D warnings && cargo fmt --check           │
-  # │ Java:    ./gradlew lint                                             │
-  # │ .NET:    dotnet format --verify-no-changes                          │
-  # └─────────────────────────────────────────────────────────────────────┘
-  #
-  # lint:
-  #   name: Lint
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #
-  #     # --- Setup (same as build) ---
-  #
-  #     # --- Lint ---
-  #     # - run: npm run lint
-  #     # - run: ruff check .
-  #     # - run: golangci-lint run
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (all packages)
+        run: npm run lint

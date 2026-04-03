@@ -2,12 +2,8 @@
 # Prod Build — Production build after merge to main
 # ==============================================================================
 #
-# This workflow runs when a PR is merged into main.
-# The sanitization job works out-of-the-box.
-# The build job needs to be customized for your stack.
-#
-# HOW TO CUSTOMIZE:
-# Ask Claude: "configure prod-build.yml for [your stack]"
+# Runs when a PR is merged into main.
+# Stack: TypeScript monorepo (NestJS + Vite/React, npm workspaces)
 #
 # ==============================================================================
 
@@ -19,43 +15,82 @@ on:
 
 concurrency:
   group: prod-build
-  cancel-in-progress: false  # Never cancel an in-progress prod build
+  cancel-in-progress: false
 
 jobs:
 
   # ===========================================================================
-  # Job 1: Sanitization (works on any project)
+  # Job 1: Strip internal tooling files
+  # ===========================================================================
+  strip:
+    name: Strip AI & Dev Artifacts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Remove internal tooling files from main
+        run: |
+          FILES_REMOVED=0
+
+          remove() {
+            if [ -e "$1" ]; then
+              git rm -rf --ignore-unmatch "$1"
+              echo "Removed: $1"
+              FILES_REMOVED=1
+            fi
+          }
+
+          remove ".claude"
+          remove "CLAUDE.md"
+          remove ".github/ISSUE_TEMPLATE/adr_proposal.md"
+          remove ".github/pull_request_template.md"
+          remove ".github/CODEOWNERS"
+          remove ".github/workflows/pr-check.yml"
+
+          if [ "$FILES_REMOVED" -eq 0 ]; then
+            echo "Nothing to strip — already clean."
+            exit 0
+          fi
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: strip internal tooling from main [skip ci]"
+          git push
+
+  # ===========================================================================
+  # Job 2: Sanitize
   # ===========================================================================
   sanitize:
     name: Sanitize
     runs-on: ubuntu-latest
+    needs: strip
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Check for uncustomized placeholders
         run: |
-          echo "Checking for template placeholders left in code..."
-
-          # Search for {{PLACEHOLDER}} in source files (ignores .md and this workflow)
           FOUND=$(grep -rn '{{.*}}' \
-            --include='*.kt' --include='*.java' --include='*.py' --include='*.ts' \
-            --include='*.js' --include='*.go' --include='*.rs' --include='*.cs' \
-            --include='*.rb' --include='*.php' --include='*.swift' \
-            --include='*.json' --include='*.toml' --include='*.yaml' --include='*.yml' \
+            --include='*.ts' --include='*.tsx' --include='*.js' \
+            --include='*.json' --include='*.toml' \
             . 2>/dev/null || true)
 
           if [ -n "$FOUND" ]; then
-            echo "::error::Uncustomized template placeholders found in source code:"
+            echo "::error::Uncustomized template placeholders found:"
             echo "$FOUND"
             exit 1
           fi
 
-          echo "No placeholders found in source code."
+          echo "No placeholders found."
 
       - name: Verify no secrets in codebase
         run: |
-          echo "Scanning codebase for potential secrets..."
-
           PATTERNS=(
             'AKIA[0-9A-Z]{16}'
             'sk-[a-zA-Z0-9]{20,}'
@@ -66,8 +101,7 @@ jobs:
           FOUND=0
           for pattern in "${PATTERNS[@]}"; do
             MATCHES=$(grep -rnP "$pattern" \
-              --include='*.kt' --include='*.java' --include='*.py' --include='*.ts' \
-              --include='*.js' --include='*.go' --include='*.rs' --include='*.cs' \
+              --include='*.ts' --include='*.tsx' --include='*.js' \
               . 2>/dev/null || true)
             if [ -n "$MATCHES" ]; then
               echo "::error::Potential secret found: $pattern"
@@ -76,94 +110,45 @@ jobs:
             fi
           done
 
-          if [ $FOUND -eq 1 ]; then
-            exit 1
-          fi
-
+          if [ $FOUND -eq 1 ]; then exit 1; fi
           echo "No secrets detected."
 
   # ===========================================================================
-  # Job 2: Production Build
+  # Job 3: Production Build
   # ===========================================================================
-  #
-  # CUSTOMIZE FOR YOUR STACK:
-  #
-  # ┌─────────────────────────────────────────────────────────────────────┐
-  # │ Configure your application's release build below.                  │
-  # │                                                                     │
-  # │ Things to consider:                                                 │
-  # │  - Production env vars (use GitHub Secrets)                        │
-  # │  - Minification / optimization enabled                             │
-  # │  - Source maps (generate or not?)                                   │
-  # │  - Artifact signing (APK, binaries)                                │
-  # │  - Artifact upload (GitHub Releases, S3, etc.)                     │
-  # │                                                                     │
-  # │ Ask Claude: "configure the prod build for [your stack]"            │
-  # └─────────────────────────────────────────────────────────────────────┘
-  #
-  # build-prod:
-  #   name: Build Production
-  #   runs-on: ubuntu-latest
-  #   needs: sanitize
-  #   # environment: production  # Uncomment to require manual approval
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #
-  #     # --- Language setup (same as pr-check) ---
-  #
-  #     # --- Install dependencies ---
-  #     # - run: npm ci --production
-  #     # - run: pip install -r requirements.txt
-  #
-  #     # --- Production build ---
-  #     # - run: npm run build
-  #     #   env:
-  #     #     NODE_ENV: production
-  #     # - run: ./gradlew assembleRelease
-  #     # - run: cargo build --release
-  #     # - run: go build -ldflags="-s -w" -o bin/app ./cmd/app
-  #
-  #     # --- Upload artifacts ---
-  #     # - uses: actions/upload-artifact@v4
-  #     #   with:
-  #     #     name: production-build
-  #     #     path: dist/        # or build/, bin/, target/release/, etc.
-  #     #     retention-days: 30
+  build-prod:
+    name: Build Production
+    runs-on: ubuntu-latest
+    needs: sanitize
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
 
-  # ===========================================================================
-  # Job 3: Release Tag (opt-in — uncomment to enable)
-  # ===========================================================================
-  #
-  # Creates a semver tag automatically when the version changes.
-  # Adapt the version reading command for your stack.
-  #
-  # release-tag:
-  #   name: Tag Release
-  #   runs-on: ubuntu-latest
-  #   needs: build-prod
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #       with:
-  #         fetch-depth: 0
-  #
-  #     - name: Get version
-  #       id: version
-  #       run: |
-  #         # Adapt to read the version from your project:
-  #         # Node:    VERSION=$(node -p "require('./package.json').version")
-  #         # Python:  VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
-  #         # Gradle:  VERSION=$(grep 'versionName' app/build.gradle.kts | head -1 | grep -oP '\d+\.\d+\.\d+')
-  #         # Cargo:   VERSION=$(grep '^version' Cargo.toml | head -1 | grep -oP '\d+\.\d+\.\d+')
-  #         # .NET:    VERSION=$(grep '<Version>' *.csproj | grep -oP '\d+\.\d+\.\d+')
-  #         echo "version=$VERSION" >> $GITHUB_OUTPUT
-  #
-  #     - name: Create tag if new
-  #       run: |
-  #         TAG="v${{ steps.version.outputs.version }}"
-  #         if git rev-parse "$TAG" >/dev/null 2>&1; then
-  #           echo "Tag $TAG already exists — skipping."
-  #         else
-  #           git tag "$TAG"
-  #           git push origin "$TAG"
-  #           echo "Created and pushed tag $TAG"
-  #         fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build all packages
+        run: npm run build
+        env:
+          NODE_ENV: production
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+
+      - name: Upload API artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-dist
+          path: apps/api/dist/
+          retention-days: 30
+
+      - name: Upload Web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist/
+          retention-days: 30
