@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  OWNER
+  ASSISTANT
+}
+
+enum MarketplaceType {
+  MERCADO_LIVRE
+  SHOPEE
+  AMAZON
+  MAGAZINE_LUIZA
+}
+
+model Tenant {
+  id        String    @id @default(cuid())
+  name      String
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  users                  User[]
+  marketplaceConnections MarketplaceConnection[]
+
+  @@map("tenants")
+}
+
+model User {
+  id               String    @id @default(cuid())
+  tenantId         String    @map("tenant_id")
+  email            String    @unique
+  passwordHash     String    @map("password_hash")
+  refreshTokenHash String?   @map("refresh_token_hash")
+  role             UserRole  @default(ASSISTANT)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@map("users")
+}
+
+model MarketplaceConnection {
+  id           String          @id @default(cuid())
+  tenantId     String          @map("tenant_id")
+  marketplace  MarketplaceType
+  accessToken  String          @map("access_token")
+  refreshToken String?         @map("refresh_token")
+  expiresAt    DateTime?       @map("expires_at")
+  lastSyncAt   DateTime?       @map("last_sync_at")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  deletedAt    DateTime?       @map("deleted_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@map("marketplace_connections")
+}
