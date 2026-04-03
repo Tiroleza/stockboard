@@ -1,0 +1,100 @@
+import { Injectable, OnModuleDestroy, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import Redis from 'ioredis';
+import { Env } from '../../config/env.validation';
+
+const TTL_OAUTH_TOKEN_DEFAULT = 3600; // 1 hour — caller overrides via ttlSeconds
+const TTL_SYNC_STATE = 86400; // 24 hours
+const TTL_KPI_CACHE = 300; // 5 minutes
+
+@Injectable()
+export class RedisService implements OnModuleDestroy {
+  private readonly logger = new Logger(RedisService.name);
+  private readonly client: Redis;
+
+  constructor(private readonly configService: ConfigService<Env, true>) {
+    const redisUrl = this.configService.get('REDIS_URL', { infer: true });
+    const isTls = redisUrl.startsWith('rediss://');
+
+    this.client = new Redis(redisUrl, {
+      tls: isTls ? {} : undefined,
+      lazyConnect: false,
+      maxRetriesPerRequest: 3,
+    });
+
+    this.client.on('connect', () => {
+      this.logger.log({ message: 'Redis connection established', module: 'RedisService' });
+    });
+
+    this.client.on('error', (err: Error) => {
+      this.logger.error({ message: 'Redis client error', module: 'RedisService', error: err.message });
+    });
+  }
+
+  // ── OAuth token cache ──────────────────────────────────────────────────────
+
+  async getOAuthToken(tenantId: string, marketplace: string): Promise<string | null> {
+    return this.client.get(`oauth_token:${tenantId}:${marketplace}`);
+  }
+
+  async setOAuthToken(
+    tenantId: string,
+    marketplace: string,
+    token: string,
+    ttlSeconds: number = TTL_OAUTH_TOKEN_DEFAULT,
+  ): Promise<void> {
+    await this.client.set(`oauth_token:${tenantId}:${marketplace}`, token, 'EX', ttlSeconds);
+  }
+
+  // ── Sync state cache ───────────────────────────────────────────────────────
+
+  async getSyncState(tenantId: string, marketplace: string): Promise<string | null> {
+    return this.client.get(`sync_state:${tenantId}:${marketplace}`);
+  }
+
+  async setSyncState(tenantId: string, marketplace: string, state: string): Promise<void> {
+    await this.client.set(`sync_state:${tenantId}:${marketplace}`, state, 'EX', TTL_SYNC_STATE);
+  }
+
+  // ── KPI cache ──────────────────────────────────────────────────────────────
+
+  async getKpiCache(tenantId: string): Promise<string | null> {
+    return this.client.get(`kpi_cache:${tenantId}`);
+  }
+
+  async setKpiCache(tenantId: string, data: string): Promise<void> {
+    await this.client.set(`kpi_cache:${tenantId}`, data, 'EX', TTL_KPI_CACHE);
+  }
+
+  // ── Generic helpers ────────────────────────────────────────────────────────
+
+  /**
+   * Check key existence — used for webhook idempotency deduplication.
+   */
+  async exists(key: string): Promise<boolean> {
+    const result = await this.client.exists(key);
+    return result === 1;
+  }
+
+  /**
+   * Generic set with explicit TTL. Every cache write must have a TTL (ADR-004).
+   */
+  async setWithTTL(key: string, value: string, ttlSeconds: number): Promise<void> {
+    await this.client.set(key, value, 'EX', ttlSeconds);
+  }
+
+  /**
+   * Expose the underlying ioredis client for BullMQ connection reuse.
+   * Do not use this for direct cache reads/writes — use the typed methods above.
+   */
+  getClient(): Redis {
+    return this.client;
+  }
+
+  // ── Lifecycle ──────────────────────────────────────────────────────────────
+
+  async onModuleDestroy(): Promise<void> {
+    await this.client.quit();
+    this.logger.log({ message: 'Redis connection closed', module: 'RedisService' });
+  }
+}
