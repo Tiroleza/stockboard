@@ -6,6 +6,8 @@ datasource db {
   provider = "postgresql"
 }
 
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
 enum UserRole {
   OWNER
   ASSISTANT
@@ -18,6 +20,30 @@ enum MarketplaceType {
   MAGAZINE_LUIZA
 }
 
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REFUNDED
+}
+
+enum FeeType {
+  COMMISSION
+  SHIPPING
+  OTHER
+}
+
+// ─── Core tenant / auth models ────────────────────────────────────────────────
+
 model Tenant {
   id        String    @id @default(cuid())
   name      String
@@ -27,6 +53,9 @@ model Tenant {
 
   users                  User[]
   marketplaceConnections MarketplaceConnection[]
+  orders                 Order[]
+  payments               Payment[]
+  fees                   Fee[]
 
   @@map("tenants")
 }
@@ -62,4 +91,80 @@ model MarketplaceConnection {
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   @@map("marketplace_connections")
+}
+
+// ─── Business / domain models ─────────────────────────────────────────────────
+
+model Order {
+  id                String      @id @default(cuid())
+  tenantId          String      @map("tenant_id")
+  marketplace       MarketplaceType
+  externalId        String      @map("external_id")
+  status            OrderStatus
+  totalAmountCents  Int         @map("total_amount_cents")
+  shippingCostCents Int         @map("shipping_cost_cents")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+  deletedAt         DateTime?   @map("deleted_at")
+
+  tenant   Tenant      @relation(fields: [tenantId], references: [id])
+  items    OrderItem[]
+  payments Payment[]
+  fees     Fee[]
+
+  // Idempotency: one order per (tenant, marketplace, external ID)
+  @@unique([tenantId, marketplace, externalId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id            String   @id @default(cuid())
+  orderId       String   @map("order_id")
+  externalId    String   @map("external_id")
+  title         String
+  quantity      Int
+  unitPriceCents Int     @map("unit_price_cents")
+  feeCents      Int      @map("fee_cents")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@map("order_items")
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  tenantId    String        @map("tenant_id")
+  orderId     String        @map("order_id")
+  externalId  String        @map("external_id")
+  marketplace MarketplaceType
+  amountCents Int           @map("amount_cents")
+  status      PaymentStatus
+  paidAt      DateTime?     @map("paid_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  deletedAt   DateTime?     @map("deleted_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  order  Order  @relation(fields: [orderId], references: [id])
+
+  @@map("payments")
+}
+
+model Fee {
+  id          String   @id @default(cuid())
+  tenantId    String   @map("tenant_id")
+  orderId     String   @map("order_id")
+  type        FeeType
+  amountCents Int      @map("amount_cents")
+  description String
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  order  Order  @relation(fields: [orderId], references: [id])
+
+  @@map("fees")
 }
