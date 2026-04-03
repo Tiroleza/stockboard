@@ -120,26 +120,18 @@ $RECYCLE.BIN/
 # -----------------------------------------------------------------------------
 # [Node.js / TypeScript]
 # -----------------------------------------------------------------------------
-# node_modules/
-# .next/
-# .nuxt/
-# .output/
-# dist/
-# build/
-# .turbo/
-# .vercel/
-# .netlify/
-# *.tsbuildinfo
-# .eslintcache
-# .stylelintcache
-# coverage/
-# .npm/
-# .yarn/
-# !.yarn/patches
-# !.yarn/plugins
-# !.yarn/releases
-# !.yarn/sdks
-# !.yarn/versions
+node_modules/
+dist/
+build/
+.turbo/
+.vercel/
+.netlify/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+coverage/
+.npm/
+.husky/_/
 
 # -----------------------------------------------------------------------------
 # [Java / Kotlin / Android]

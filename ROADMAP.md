@@ -10,33 +10,51 @@
 
 Scaffold do monorepo e autenticacao funcional.
 
+### Bloco 0 (sequencial — prerequisito de tudo)
+
+Nenhum agent de implementacao pode comecar sem isso. Executa uma vez, na raiz, antes dos outros blocos.
+
+| O que precisa existir | Por que desbloqueia |
+|---|---|
+| Estrutura de diretorios `apps/api/`, `apps/web/`, `packages/shared/` (os dirs `api/` e `web/` existentes sao vazios e precisam ser reorganizados) | 3 agents do Bloco 1 trabalham em paths diferentes sem conflito |
+| `package.json` raiz com `workspaces` apontando para `apps/*` e `packages/*`, scripts `dev`, `build`, `lint`, `test` orquestrando todos os pacotes | `npm run dev` na raiz funciona; CI tem ponto de entrada unico |
+| `tsconfig.base.json` raiz com paths e aliases do monorepo; cada pacote extende dele | Imports entre pacotes resolvem sem erro |
+| ESLint + Prettier configurados na raiz e aplicaveis a todos os pacotes | Agents geram codigo consistente; CI tem o que checar |
+| Husky + commitlint configurados aplicando ADR-001 no pre-commit | Commits invalidos sao rejeitados localmente antes de chegar ao CI |
+| `.github/workflows/pr-check.yml` com: build de todos os pacotes, lint, typecheck, testes (quando existirem) | Feedback automatico em cada PR desde o primeiro commit de codigo |
+| `.gitignore` revisado para cobrir `node_modules`, `dist`, `.env` em todos os pacotes | Nenhum agent vai commitar lixo acidentalmente |
+
+**Artefato produzido:** repo com estrutura de pastas, tooling funcionando, CI configurado. `npm install` na raiz instala tudo. Proximo bloco pode comecar em paralelo.
+
 ### Bloco 1 (paralelo — 3 subagents architect)
 
-| Tarefa | Agent | Entregavel |
-|---|---|---|
-| Setup `apps/api`: NestJS + Fastify + estrutura de modulos + `/health` | `architect` | API respondendo na porta 3000 |
-| Setup `apps/web`: Vite + React + Router + Tailwind + shadcn/ui | `architect` | SPA rodando na porta 5173 |
-| Setup `packages/shared`: workspace config + zod schemas base (User, Auth, enums) | `architect` | Pacote importavel por api e web |
-
-**Done:** `npm run dev` na raiz sobe api + web simultaneamente.
-
-### Bloco 2 (paralelo — apos scaffold existir)
+**Pre-condicao:** Bloco 0 completo.
 
 | Tarefa | Agent | Entregavel |
 |---|---|---|
-| Prisma schema base: User, Tenant, MarketplaceConnection + migrations | `data-layer` | DB rodando com tabelas base |
-| `.env.example` + validacao zod no startup (api e web) | `data-layer` | App falha com mensagem clara se env invalido |
-| Auth module: register, login, JWT access + refresh token | `security` | Endpoints `/auth/register`, `/auth/login`, `/auth/refresh` |
-| Passport strategy + Guards RBAC (Owner/Assistant) | `security` | Decorator `@Roles()` funcionando |
-| Telas de login e register | `ui` | Paginas `/login` e `/register` com formularios validados |
-| Layout shell: sidebar, topbar, responsive | `ui` | Navegacao base da aplicacao |
-| Protected routes + auth context (Zustand) | `ui` | Redirect para login se nao autenticado |
+| Setup `apps/api`: NestJS + Fastify + modulos vazios (AppModule, HealthModule, AuthModule, MarketplaceModule) + `GET /health` | `architect` | API respondendo na porta 3000; `/health` retorna status do processo |
+| Setup `apps/web`: Vite + React + Router + Tailwind + shadcn/ui inicializado + rota `/` com placeholder | `architect` | SPA rodando na porta 5173 |
+| Setup `packages/shared`: schemas zod base para User, Tenant, Auth (tokens, roles), enums de marketplace e status | `architect` | Pacote exportando tipos e schemas; importavel por `apps/api` e `apps/web` |
 
-### Bloco 3 (sequencial — apos bloco 2)
+**Artefato produzido:** `npm run dev` na raiz sobe api + web. Tipos de `packages/shared` disponiveis para o Bloco 2.
+
+**Done:** `npm run dev` na raiz sobe api + web simultaneamente sem erros de build ou typecheck.
+
+### Bloco 2 (paralelo — apos Bloco 1)
+
+**Pre-condicao:** Bloco 1 completo. Agents consomem os tipos de `packages/shared` — nao duplicam schemas.
 
 | Tarefa | Agent | Entregavel |
 |---|---|---|
-| CI: `pr-check.yml` com build + lint + typecheck | `architect` | PR checks funcionando no GitHub |
+| Prisma schema base: `User`, `Tenant`, `MarketplaceConnection` com `tenant_id`, `created_at`, `updated_at`, soft-delete onde aplicavel + migration inicial | `data-layer` | DB rodando com tabelas base; Prisma Client gerado |
+| `.env.example` nos dois apps listando todas as variaveis necessarias (DB, JWT, Redis, Supabase) + validacao zod no startup de cada app | `data-layer` | Apps falham com mensagem clara se env invalido ou ausente; `.env.example` e o contrato de variaveis para o time |
+| Auth module: register, login, JWT access (15min) + refresh token em cookie HTTP-only | `security` | Endpoints `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/refresh` |
+| Passport strategy + Guards RBAC (`Owner`/`Assistant`) + decorator `@Roles()` | `security` | Qualquer endpoint pode ser protegido com uma linha |
+| Telas de login e register com formularios validados via zod + react-hook-form | `ui` | Paginas `/login` e `/register` funcionais, usando tipos de `packages/shared` |
+| Layout shell: sidebar, topbar, responsive (desktop/tablet/mobile) | `ui` | Estrutura de navegacao da aplicacao |
+| Protected routes + auth context via Zustand (token, usuario, role) | `ui` | Redirect para `/login` se nao autenticado; contexto disponivel globalmente |
+
+**Artefato produzido:** autenticacao funcional de ponta a ponta (backend + frontend). Guards reutilizaveis. Schema DB base com migration aplicavel.
 
 ### Adiado
 
@@ -53,142 +71,167 @@ Scaffold do monorepo e autenticacao funcional.
 
 Primeiro marketplace integrado de ponta a ponta, com endpoints para o frontend consumir.
 
+**Pre-condicao:** Semana 1 completa. Prisma Client gerado. Guards de auth disponiveis.
+
 ### Bloco 1 (paralelo)
 
 | Tarefa | Agent | Entregavel |
 |---|---|---|
-| Interface `MarketplaceAdapter` em `packages/shared` | `architect` | Contrato tipado com tipos normalizados (NormalizedOrder, NormalizedPayment, NormalizedFee) |
-| Prisma schema de negocio: Order, OrderItem, Payment, Fee + migrations | `data-layer` | Tabelas de dados de negocio criadas |
-| Redis setup: cache de tokens, last sync state, TTLs explicitos | `data-layer` | Upstash conectado e funcional |
-| BullMQ setup: sync queue com retry + dead-letter queue | `data-layer` | Fila de jobs pronta para adapters usarem |
-| Endpoints REST de leitura: `GET /orders`, `GET /payments`, `GET /marketplace/connections` | `architect` | Frontend tem de onde puxar dados (envelope padrao, paginacao) |
+| Interface `MarketplaceAdapter` em `packages/shared` com tipos normalizados: `NormalizedOrder`, `NormalizedPayment`, `NormalizedFee`, `SyncState` | `architect` | Contrato tipado que todos os adapters presentes e futuros implementam |
+| Prisma schema de negocio: `Order`, `OrderItem`, `Payment`, `Fee` com `tenant_id`, `marketplace`, `external_id` (para idempotencia), soft-delete + migrations | `data-layer` | Tabelas de dados de negocio criadas; `external_id` unico por marketplace evita duplicatas no sync |
+| Upstash Redis conectado: namespaces de chave definidos para tokens OAuth, estado de sync por marketplace, cache de KPIs — todos com TTL explicito | `data-layer` | Padrao de chaves estabelecido; nenhum adapter inventa seu proprio namespace |
+| BullMQ: fila `sync-queue` com retry exponencial (3x) + dead-letter queue configurada | `data-layer` | Adapters enfileiram jobs sem conhecer detalhes da fila |
+| Endpoints REST de leitura protegidos por JWT: `GET /api/v1/orders`, `GET /api/v1/payments`, `GET /api/v1/marketplace/connections` — envelope padrao, paginacao por cursor | `architect` | Frontend tem contratos de API estaveis para consumir antes do adapter estar completo |
+
+**Artefato produzido:** interface `MarketplaceAdapter` publicada. Schema de negocio migrado. Fila e Redis prontos. Contratos REST definidos.
 
 ### Bloco 2 (sequencial — apos Bloco 1)
 
-| Tarefa | Agent | Entregavel |
-|---|---|---|
-| ML OAuth 2.0: connect, disconnect, token refresh preemptivo | `integrations` | Endpoint `/marketplace/mercadolivre/connect` |
-| ML `fetchOrders`: chamada API + normalizacao para schema interno | `integrations` | Pedidos ML salvos como Order normalizado |
-| ML `fetchFinancials`: Mercado Pago + normalizacao de fees | `integrations` | Pagamentos e taxas normalizados |
-| ML `handleWebhook`: verificacao de assinatura + enqueue BullMQ | `integrations` | Webhook idempotente funcionando |
-| Sync job incremental via BullMQ (node-cron trigger) | `integrations` | Sync automatico rodando |
-| Stub de circuit breaker (interface pronta, logica minima) | `integrations` | Preparado para implementacao real na semana 5 |
-
-### Bloco 3 (apos adapter completo)
+**Pre-condicao:** `MarketplaceAdapter` exportada de `packages/shared`. Fila BullMQ operacional.
 
 | Tarefa | Agent | Entregavel |
 |---|---|---|
-| Contract tests: output ML adapter vs `MarketplaceAdapter` interface | `test-engineer` | Adapter validado contra contrato |
-| Integration tests com fixtures mock (responses ML em `__fixtures__/`) | `test-engineer` | Cobertura de normalizacao e erros |
+| ML OAuth 2.0: connect, disconnect, refresh preemptivo (antes da expiracao); token armazenado criptografado no DB e cacheado no Redis | `integrations` | Endpoint `/api/v1/marketplace/mercadolivre/connect`; token nunca expira silenciosamente |
+| ML `fetchOrders`: chamada a API ML + normalizacao para `NormalizedOrder`; persistencia via Prisma; idempotente via `external_id` | `integrations` | Pedidos ML salvos sem duplicatas |
+| ML `fetchFinancials`: Mercado Pago + normalizacao de fees e repasses para `NormalizedPayment` e `NormalizedFee` | `integrations` | Pagamentos e taxas normalizados com rastreabilidade ate o ID original ML |
+| ML `handleWebhook`: verificacao de assinatura HMAC + enqueue BullMQ (nao processa na requisicao) + deduplicacao por event ID | `integrations` | Webhook idempotente; payload nunca processado duas vezes |
+| Sync job incremental: node-cron triggerando BullMQ; so busca registros apos `last_sync_at` | `integrations` | Sync automatico sem resync completo desnecessario |
+| Stub de circuit breaker: interface `CircuitBreaker` definida, implementacao retorna sempre CLOSED por enquanto | `integrations` | Todos os adapters ja usam a interface; troca real na semana 5 nao exige mudanca de contrato |
+
+**Artefato produzido:** adapter ML completo implementando `MarketplaceAdapter`. Dados reais no banco apos primeiro sync.
+
+### Bloco 3 (sequencial — apos Bloco 2)
+
+**Pre-condicao:** Adapter ML com dados reais ou fixtures realistas em `__fixtures__/`.
+
+| Tarefa | Agent | Entregavel |
+|---|---|---|
+| Contract tests: toda saida do adapter ML valida contra schema zod de `NormalizedOrder`, `NormalizedPayment`, `NormalizedFee` | `test-engineer` | Qualquer desvio de normalizacao quebra o teste |
+| Integration tests com fixtures dos responses reais da API ML (salvar exemplos em `__fixtures__/mercadolivre/`) | `test-engineer` | Cobertura de normalizacao, erros HTTP 429/500, token expirado |
 
 ---
 
 ## Semana 3 — Shopee Adapter + Financial Engine
 
-Dois tracks independentes em paralelo maximo.
+Dois tracks independentes em paralelo maximo. Track A e Track B nao compartilham arquivos — rodam simultaneamente.
+
+**Pre-condicao:** `MarketplaceAdapter`, `NormalizedOrder`, `NormalizedPayment`, `NormalizedFee` exportados de `packages/shared`. Fila BullMQ e Redis operacionais.
 
 ### Track A: Shopee Adapter (paralelo)
 
+O adapter Shopee segue exatamente o mesmo contrato do ML. A diferenca esta na API Shopee (autenticacao HMAC por request, escrow model diferente do ML).
+
 | Tarefa | Agent | Entregavel |
 |---|---|---|
-| Shopee OAuth 2.0: connect, disconnect, token refresh | `integrations` | Endpoint `/marketplace/shopee/connect` |
-| Shopee `fetchOrders` + normalizacao para schema interno | `integrations` | Pedidos Shopee como Order normalizado |
-| Shopee `fetchFinancials` + escrow details + normalizacao | `integrations` | Financeiro Shopee normalizado |
-| Shopee `handleWebhook`: verificacao de assinatura + enqueue BullMQ | `integrations` | Webhook idempotente funcionando |
-| Sync job incremental Shopee | `integrations` | Sync automatico rodando |
-| Stub de circuit breaker Shopee (mesma interface do ML) | `integrations` | Preparado para semana 5 |
+| Shopee OAuth 2.0: connect, disconnect, token refresh; assinatura HMAC por request gerada no adapter | `integrations` | Endpoint `/api/v1/marketplace/shopee/connect` |
+| Shopee `fetchOrders` + normalizacao para `NormalizedOrder` | `integrations` | Pedidos Shopee indistinguiveis de pedidos ML para camadas acima |
+| Shopee `fetchFinancials`: escrow details → `NormalizedPayment` + `NormalizedFee`; campos sem equivalente Shopee retornam `NOT_AVAILABLE` (nao estimados) | `integrations` | Financeiro Shopee normalizado sem dados fabricados |
+| Shopee `handleWebhook`: verificacao HMAC + enqueue BullMQ + deduplicacao por event ID | `integrations` | Webhook Shopee idempotente |
+| Sync job incremental Shopee (mesma estrategia do ML: so busca apos `last_sync_at`) | `integrations` | Sync automatico Shopee |
+| Stub circuit breaker Shopee reutilizando mesma interface `CircuitBreaker` | `integrations` | Zero mudanca de contrato quando a semana 5 substituir o stub |
 
 ### Track B: Financial Engine (paralelo)
 
-| Tarefa | Agent | Entregavel |
-|---|---|---|
-| Servico de margem liquida: receita - fees - frete - custo (integer/centavos) | `financial-engine` | Calculo preciso sem floating point |
-| Reconciliacao automatica: matching Order <-> Payment com status do ADR-006 | `financial-engine` | Status de reconciliacao por pedido |
-| KPIs base: receita total, margem media, ticket medio, volume, taxa de match | `financial-engine` | Endpoint `/kpis` com dados consolidados |
-| Redis cache para KPIs computados + invalidacao no sync | `data-layer` | KPIs servidos do cache |
-
-### Track C: Testes (apos tracks A e B)
+Opera sobre dados normalizados ja no banco. Nao conhece Shopee nem ML diretamente — so `Order`, `Payment`, `Fee`.
 
 | Tarefa | Agent | Entregavel |
 |---|---|---|
-| Contract tests + integration tests Shopee (fixtures em `__fixtures__/`) | `test-engineer` | Adapter Shopee validado contra contrato |
-| Testes unitarios financial engine (meta: 90%+ line coverage) | `test-engineer` | Cobertura critica do modulo financeiro |
-| Testes unitarios auth (modulo estabilizado desde semana 1) | `test-engineer` | Cobertura do modulo auth |
+| Servico de margem liquida: `receita - fees - frete - custo_produto` em centavos (integer); margem indisponivel se custo do produto nao informado (nao estima) | `financial-engine` | Calculo preciso e auditavel; todo valor rastreavel ate IDs de origem |
+| Reconciliacao automatica: matching `Order` <-> `Payment` produzindo um dos 4 status do ADR-006 por pedido | `financial-engine` | Sem status inventados; pedidos sem pagamento ficam `UNMATCHED_SALE` |
+| KPIs base com endpoint `GET /api/v1/kpis`: receita total, margem media, ticket medio, volume, taxa de match; computados server-side | `financial-engine` | Endpoint respondendo com dados reais de ambos os marketplaces |
+| Redis cache para resultado dos KPIs com invalidacao disparada ao fim de cada ciclo de sync | `data-layer` | KPIs servidos do cache em < 100ms; nunca desatualizados apos sync |
+
+### Track C: Testes (sequencial — apos tracks A e B)
+
+| Tarefa | Agent | Entregavel |
+|---|---|---|
+| Contract tests Shopee + integration tests com fixtures `__fixtures__/shopee/` cobrindo normalizacao, erros e campos `NOT_AVAILABLE` | `test-engineer` | Adapter Shopee validado contra contrato `MarketplaceAdapter` |
+| Testes unitarios financial engine: casos normais, edge cases de margem indisponivel, todos os 4 status de reconciliacao — meta 90%+ line coverage | `test-engineer` | Modulo financeiro com cobertura critica |
+| Testes unitarios auth (modulo estabilizado desde semana 1): register, login, refresh, guards RBAC | `test-engineer` | Cobertura do modulo auth |
 
 ---
 
 ## Semana 4 — Dashboard UI
 
-Todas as paginas em paralelo via subagents `ui` independentes (cada um edita apenas seus arquivos).
+Todas as paginas em paralelo via subagents `ui` independentes. Cada subagent edita apenas seus proprios arquivos de rota/pagina — sem conflito.
+
+**Pre-condicao:** Endpoints `/api/v1/kpis`, `/api/v1/orders`, `/api/v1/payments` e `/api/v1/marketplace/connections` respondendo (dados reais ou seed). TanStack Query configurado globalmente. Auth context (Zustand) operacional.
+
+**Regras transversais — todos os subagents seguem sem excecao:**
+- Rotas carregadas via `React.lazy()` + `Suspense` (nunca eager no bundle inicial)
+- Cores e tamanhos via CSS custom properties do design token — sem hex hardcoded
+- Responsivo em 3 breakpoints: desktop (≥1024px), tablet (768–1023px), mobile (<768px)
+- Loading: skeleton components (nunca spinner)
+- Error: mensagem amigavel com possibilidade de retry (nunca stack trace ou objeto raw)
+- Strings visíveis ao usuario externalizadas em arquivo de constantes/locale
 
 ### Subagent ui-home
 
+Pagina principal — primeira coisa que o usuario ve apos login.
+
 | Tarefa | Entregavel |
 |---|---|
-| KPI cards: receita, margem, ticket medio, volume | Cards com dados reais do endpoint `/kpis` |
-| Graficos Recharts: receita por periodo, margem por marketplace | Charts responsivos com dados reais |
-| Comparativo basico ML vs Shopee | Breakdown visual por marketplace |
+| KPI cards: receita total, margem media, ticket medio, volume de pedidos — dados de `/api/v1/kpis` | Cards com valores reais; skeleton enquanto carrega |
+| Graficos Recharts: receita por periodo (linha), margem por marketplace (barra) | Charts responsivos com dados reais; filtro de periodo funcional |
+| Comparativo ML vs Shopee lado a lado | Breakdown por marketplace visivel na home |
+
+**Artefato:** pagina `/dashboard` carregada em < 3s (meta do ADR-008).
 
 ### Subagent ui-orders
 
 | Tarefa | Entregavel |
 |---|---|
-| Tabela de pedidos paginada + sortable | Tabela consumindo `GET /orders` |
-| Filtros avancados: periodo, marketplace, status | Filtros persistidos na URL (query params) |
-| Detalhe do pedido (drawer ou modal) | Visualizacao completa de um pedido |
+| Tabela de pedidos paginada via cursor (consumindo `GET /api/v1/orders`) + sortavel por coluna | Tabela com dados reais; paginacao funcional |
+| Filtros avancados: periodo, marketplace, status de pedido — estado persistido nos query params da URL | Filtros preservados no reload e no compartilhamento de link |
+| Drawer ou modal de detalhe do pedido: itens, fees, status de reconciliacao | Visualizacao completa sem navegar para outra pagina |
 
 ### Subagent ui-reconciliation
 
 | Tarefa | Entregavel |
 |---|---|
-| Tabela de reconciliacao com status visual (matched/unmatched/mismatch) | Status colorido por linha |
-| Filtro por status de reconciliacao | Filtragem funcional |
-| Resumo: % matched, total divergencias | Metricas de reconciliacao visiveis |
+| Tabela de reconciliacao consumindo dados do financial engine; status por linha com cor distinta para cada um dos 4 status | Visual claro de saude financeira |
+| Filtro por status de reconciliacao persistido na URL | Filtragem funcional |
+| Painel de resumo: % matched, total de divergencias, valor total divergente | Metricas agregadas visiveis sem precisar ler linha a linha |
 
 ### Subagent ui-connections
 
 | Tarefa | Entregavel |
 |---|---|
-| Cards de conexao ML + Shopee com status atual | Estado de cada marketplace |
-| OAuth connect flow: botao → redirect → callback → sucesso | Conexao funcional de marketplace |
-| Info de ultimo sync: timestamp, records synced, errors | Visibilidade do estado de sync |
-
-### Regras transversais (todos os subagents seguem)
-
-- Lazy loading via `React.lazy()` + `Suspense` em todas as rotas
-- Design tokens (CSS custom properties) — sem hex hardcoded
-- Responsivo: desktop, tablet, mobile conforme ADR-008
-- Loading com skeleton, error com mensagem amigavel (conforme ADR-008)
+| Cards ML + Shopee mostrando status da conexao (conectado/desconectado) e ultimo sync (timestamp, records synced, erros) | Estado real de cada marketplace visivel |
+| OAuth connect flow completo: botao → redirect para marketplace → callback → confirmacao de sucesso | Conexao de marketplace funcional end-to-end |
+| Estado de circuit breaker visivel quando marketplace estiver com problema | Usuario sabe quando um marketplace esta degradado |
 
 ---
 
 ## Semana 5 — Hardening + Reports + E2E
 
-Tudo que foi adiado das semanas anteriores + polish para ficar production-ready.
+Tudo que foi adiado das semanas anteriores + polish para ficar production-ready. Agents operam em arquivos disjuntos — paralelismo total.
 
-### Paralelo (6 agents simultaneos)
+**Pre-condicao:** Semana 4 completa. Todos os endpoints REST funcionando. Auth e guards operacionais.
 
-| Tarefa | Agent | Entregavel |
-|---|---|---|
-| Export CSV client-side (PapaParse) para pedidos e KPIs | `financial-engine` | Botao "Exportar CSV" funcional |
-| Export PDF client-side (jsPDF) com header padrao do ADR-010 | `financial-engine` | Botao "Exportar PDF" funcional |
-| Alertas configuraveis por merchant (thresholds de margem, divergencia) | `financial-engine` | Sistema de alertas funcionando |
-| OpenAPI spec via NestJS Swagger | `architect` | `/api/docs` navegavel |
-| `AppError` hierarchy padronizada + error boundaries no frontend | `architect` + `ui` | Erros consistentes ponta a ponta |
-| Rate limiting nos endpoints auth | `security` | Protecao contra brute force |
-| LGPD basico: consent no registro, soft-delete, data export | `security` | Conformidade minima |
-| Audit log table + middleware (adiado da semana 1) | `security` | Acoes criticas logadas |
-| Supabase RLS policies de tenant isolation (adiado da semana 1) | `data-layer` | Hardening de seguranca de dados |
-| Structured logging JSON + `/health` completo (DB + Redis + last sync) | `data-layer` | Observabilidade minima para producao |
-| Circuit breaker real nos adapters ML + Shopee (substituir stubs) | `integrations` | Resiliencia completa com thresholds reais |
-
-### Sequencial (apos paralelo)
+### Paralelo (agents simultaneos — arquivos disjuntos)
 
 | Tarefa | Agent | Entregavel |
 |---|---|---|
-| E2E: login → connect ML → ver dashboard → exportar CSV | `test-engineer` | Fluxo critico principal validado |
-| E2E: connect Shopee → filtrar por marketplace → comparar | `test-engineer` | Fluxo multi-marketplace validado |
-| E2E: reconciliacao → filtrar divergencias → exportar PDF | `test-engineer` | Fluxo financeiro validado |
+| Export CSV client-side (PapaParse): datasets < 1000 rows gerados no browser, botao nas paginas de pedidos e KPIs | `financial-engine` | Arquivo CSV gerado sem round-trip ao servidor |
+| Export PDF client-side (jsPDF): mesma regra de tamanho; header obrigatorio: nome do merchant, periodo, timestamp, filtro de marketplace | `financial-engine` | PDF com cabecalho padrao; valores identicos ao dashboard |
+| Alertas configuráveis por merchant: thresholds de margem minima e % de divergencia; disparados apos ciclo de sync completo | `financial-engine` | Sistema de alertas com thresholds por tenant, nao globais |
+| OpenAPI spec gerada via NestJS Swagger decorators; endpoint `/api/docs` navegavel; spec usada como documentacao viva | `architect` | Todos os endpoints do MVP documentados |
+| `AppError` hierarchy: classes de erro padronizadas no backend; error boundaries no frontend capturando e exibindo mensagem amigavel | `architect` + `ui` | Nenhum stack trace vaza para o usuario; erros tem codigo e mensagem legivel |
+| Rate limiting nos endpoints de auth (login, register, refresh) e nos endpoints de export | `security` | Protecao contra brute force e abuso de export |
+| LGPD minimo: checkbox de consentimento no registro, soft-delete de conta com grace period, endpoint de data export do usuario | `security` | Conformidade minima documentada |
+| Audit log: tabela `AuditLog` append-only com campos obrigatorios (user_id, action, timestamp, ip, resource); middleware registrando login, logout, connect/disconnect marketplace, export | `security` | Acoes criticas rastreadas sem possibilidade de alteracao |
+| Supabase RLS: policies de `tenant_id` em todas as tabelas com dados de usuario; validacao de que queries sem `tenant_id` sao rejeitadas | `data-layer` | Isolamento de tenant no nivel do banco, nao so na aplicacao |
+| Structured logging JSON em todos os modulos: campos obrigatorios (timestamp, level, requestId, module, message); `/health` checando DB ping, Redis ping e `last_sync_at` por marketplace | `data-layer` | Observabilidade minima; `/health` retorna 200 ou 503 com detalhe do que falhou |
+| Circuit breaker real nos adapters ML + Shopee: substituir stub; threshold padrao 5 falhas / 60s; dashboard mostra dados cacheados com indicador de staleness quando OPEN | `integrations` | Resiliencia real; usuario nao ve tela de erro se um marketplace cair |
+
+### Sequencial (apos paralelo — E2E nos 3 fluxos criticos)
+
+| Tarefa | Agent | Entregavel |
+|---|---|---|
+| E2E: login → connect ML → ver home com KPIs → exportar CSV de pedidos | `test-engineer` | Fluxo principal de ponta a ponta validado |
+| E2E: connect Shopee → filtrar dashboard por marketplace → comparar ML vs Shopee | `test-engineer` | Fluxo multi-marketplace validado |
+| E2E: acessar reconciliacao → filtrar por `UNMATCHED_SALE` → exportar PDF do resultado | `test-engineer` | Fluxo financeiro critico validado |
 
 ---
 
@@ -222,20 +265,27 @@ Reservada para:
 ## Mapa de Paralelismo
 
 ```
-Semana 1:  architect (×3) ─────────┐
-                                   ├─→ data-layer ‖ security ‖ ui ──→ architect (CI)
+Semana 1:  architect (Bloco 0: monorepo base + CI + tooling)
+                        │
+                        ▼
+           architect (×3 paralelo: api ‖ web ‖ shared)
+                        │
+                        ▼
+           data-layer ‖ security ‖ ui  (Bloco 2, paralelo)
+                        │
+Semana 2:  architect + data-layer ─┐
+                                   ├─→ integrations (ML adapter)
                                    │
-Semana 2:  architect + data-layer ─┤
-                                   ├─→ integrations (ML) ──→ test-engineer
-                                   │
-Semana 3:  integrations (Shopee) ──‖── financial-engine + data-layer
-                                   │           │
-                                   └─→ test-engineer (adapters + auth + financial)
+                                   └─→ test-engineer (contract + integration)
+                        │
+Semana 3:  integrations (Shopee) ──‖── financial-engine + data-layer  (paralelo maximo)
                                                │
-Semana 4:  ui-home ‖ ui-orders ‖ ui-reconciliation ‖ ui-connections
-                                               │
-Semana 5:  financial ‖ architect ‖ security ‖ data-layer ‖ integrations
-                                   └─→ test-engineer (E2E)
-                                               │
+                                               └─→ test-engineer (Shopee + financial + auth)
+                        │
+Semana 4:  ui-home ‖ ui-orders ‖ ui-reconciliation ‖ ui-connections  (paralelo, arquivos disjuntos)
+                        │
+Semana 5:  financial ‖ architect ‖ security ‖ data-layer ‖ integrations  (paralelo, arquivos disjuntos)
+                                   └─→ test-engineer (E2E x3)
+                        │
 Semana 6:  ░░░░░░░░░░░░░░ buffer ░░░░░░░░░░░░░░
 ```
