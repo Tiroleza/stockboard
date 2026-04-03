@@ -73,6 +73,22 @@ Primeiro marketplace integrado de ponta a ponta, com endpoints para o frontend c
 
 **Pre-condicao:** Semana 1 completa. Prisma Client gerado. Guards de auth disponiveis.
 
+### Bloco 0 (sequencial — prerequisito obrigatorio antes de qualquer codigo)
+
+O ambiente precisa estar funcional antes dos agents começarem. Sem isso, nenhum build ou teste e confiavel.
+
+| O que configurar | Onde | Observacao |
+|---|---|---|
+| Criar projeto no Supabase (ou subir PostgreSQL local) e copiar a connection string | `api/.env` → `DATABASE_URL` | Supabase: Settings → Database → URI (mode: Transaction se usar pooler) |
+| Gerar `JWT_SECRET` e `JWT_REFRESH_SECRET` (>= 32 chars cada, valores diferentes) | `api/.env` | Ex: `openssl rand -base64 32` duas vezes |
+| Criar conta Upstash Redis e copiar a URL | `api/.env` → `REDIS_URL` | Necessario para o Bloco 1 (cache de tokens e KPIs) |
+| Criar `web/.env` com `VITE_API_URL=http://localhost:3000/api/v1` | `web/.env` | Sem isso o frontend nao sabe onde esta a API |
+| Rodar `npx prisma migrate dev --name init` dentro de `api/` | — | Cria as tabelas no banco; so roda uma vez |
+| Verificar que `npm run dev --prefix api` sobe sem erros e `GET /health` retorna 200 | — | Criterio de aceite do ambiente |
+| Verificar que `npm run dev --prefix web` abre no browser sem erro de CORS ou rede | — | Criterio de aceite do frontend |
+
+**Artefato produzido:** ambiente local funcional. API respondendo. Frontend conectado. Banco com schema aplicado.
+
 ### Bloco 1 (paralelo)
 
 | Tarefa | Agent | Entregavel |
