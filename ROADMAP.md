@@ -71,59 +71,105 @@ Nenhum agent de implementacao pode comecar sem isso. Executa uma vez, na raiz, a
 
 Primeiro marketplace integrado de ponta a ponta, com endpoints para o frontend consumir.
 
+> **Contexto:** A Semana 1 entregou auth funcional (register/login/JWT/guards) e o scaffold de `api/` e `web/`. A Semana 2 conecta o primeiro marketplace real (Mercado Livre) de ponta a ponta: interface de contrato, schema de negocio, infraestrutura de filas/cache e o adapter completo. O objetivo e ter dados reais de pedidos e pagamentos salvos no banco apos o primeiro sync.
+
 **Pre-condicao:** Semana 1 completa. Prisma Client gerado. Guards de auth disponiveis.
+
+**Dependencias a instalar:** `ioredis`, `bullmq`, `@nestjs/bullmq`, `axios`
+
+**Novas env vars:** `REDIS_URL`, `ML_APP_ID`, `ML_CLIENT_SECRET`, `ML_WEBHOOK_SECRET`, `AES_ENCRYPTION_KEY`
+
+---
 
 ### Bloco 0 (sequencial — prerequisito obrigatorio antes de qualquer codigo)
 
-O ambiente precisa estar funcional antes dos agents começarem. Sem isso, nenhum build ou teste e confiavel.
+O ambiente precisa estar funcional antes dos agents comecarem. Sem isso, nenhum build ou teste e confiavel.
 
-| O que configurar | Onde | Observacao |
-|---|---|---|
-| Criar projeto no Supabase (ou subir PostgreSQL local) e copiar a connection string | `api/.env` → `DATABASE_URL` | Supabase: Settings → Database → URI (mode: Transaction se usar pooler) |
-| Gerar `JWT_SECRET` e `JWT_REFRESH_SECRET` (>= 32 chars cada, valores diferentes) | `api/.env` | Ex: `openssl rand -base64 32` duas vezes |
-| Criar conta Upstash Redis e copiar a URL | `api/.env` → `REDIS_URL` | Necessario para o Bloco 1 (cache de tokens e KPIs) |
-| Criar `web/.env` com `VITE_API_URL=http://localhost:3000/api/v1` | `web/.env` | Sem isso o frontend nao sabe onde esta a API |
-| Rodar `npx prisma migrate dev --name init` dentro de `api/` | — | Cria as tabelas no banco; so roda uma vez |
-| Verificar que `npm run dev --prefix api` sobe sem erros e `GET /health` retorna 200 | — | Criterio de aceite do ambiente |
-| Verificar que `npm run dev --prefix web` abre no browser sem erro de CORS ou rede | — | Criterio de aceite do frontend |
+| # | O que configurar | Onde |
+|:---:|---|---|
+| 1 | Criar projeto no Supabase (ou PostgreSQL local) e copiar connection string | `api/.env` → `DATABASE_URL` |
+| 2 | Gerar `JWT_SECRET` e `JWT_REFRESH_SECRET` (>= 32 chars, valores diferentes) | `api/.env` |
+| 3 | Criar conta Upstash Redis e copiar a URL | `api/.env` → `REDIS_URL` |
+| 4 | Criar `web/.env` com `VITE_API_URL=http://localhost:3000/api/v1` | `web/.env` |
+| 5 | Rodar `npx prisma migrate dev --name init` dentro de `api/` | — |
+| 6 | Verificar que API sobe sem erros e `GET /health` retorna 200 | — |
+| 7 | Verificar que frontend abre sem erro de CORS ou rede | — |
 
 **Artefato produzido:** ambiente local funcional. API respondendo. Frontend conectado. Banco com schema aplicado.
 
-### Bloco 1 (paralelo)
+---
 
-| Tarefa | Agent | Entregavel |
-|---|---|---|
-| Interface `MarketplaceAdapter` em `packages/shared` com tipos normalizados: `NormalizedOrder`, `NormalizedPayment`, `NormalizedFee`, `SyncState` | `architect` | Contrato tipado que todos os adapters presentes e futuros implementam |
-| Prisma schema de negocio: `Order`, `OrderItem`, `Payment`, `Fee` com `tenant_id`, `marketplace`, `external_id` (para idempotencia), soft-delete + migrations | `data-layer` | Tabelas de dados de negocio criadas; `external_id` unico por marketplace evita duplicatas no sync |
-| Upstash Redis conectado: namespaces de chave definidos para tokens OAuth, estado de sync por marketplace, cache de KPIs — todos com TTL explicito | `data-layer` | Padrao de chaves estabelecido; nenhum adapter inventa seu proprio namespace |
-| BullMQ: fila `sync-queue` com retry exponencial (3x) + dead-letter queue configurada | `data-layer` | Adapters enfileiram jobs sem conhecer detalhes da fila |
-| Endpoints REST de leitura protegidos por JWT: `GET /api/v1/orders`, `GET /api/v1/payments`, `GET /api/v1/marketplace/connections` — envelope padrao, paginacao por cursor | `architect` | Frontend tem contratos de API estaveis para consumir antes do adapter estar completo |
+### Bloco 1 — Fundacao (paralelo — 4 agents)
+
+> Agents A, B, C e D rodam simultaneamente em arquivos disjuntos.
+
+| Agent | Tipo | Tarefa | Entregavel |
+|:---:|---|---|---|
+| **A** | `architect` | Interface `MarketplaceAdapter` com 4 metodos (`fetchOrders`, `fetchFinancials`, `refreshToken`, `handleWebhook`) + tipos normalizados (`NormalizedOrder`, `NormalizedPayment`, `NormalizedFee`, `SyncState`) | Contrato tipado que todos os adapters presentes e futuros implementam |
+| **B** | `data-layer` | Prisma schema de negocio: models `Order`, `OrderItem`, `Payment`, `Fee` com `tenant_id`, `marketplace`, `external_id` (unique composto para idempotencia), soft-delete + enum `OrderStatus` + migration | Tabelas de negocio criadas; `external_id` unico por marketplace evita duplicatas no sync |
+| **C** | `data-layer` | Redis module global com namespaces tipados (tokens OAuth, sync state, KPI cache — todos com TTL explicito) + BullMQ com fila `sync-queue` (retry exponencial 3x, dead-letter queue) | Infra de cache e filas pronta; adapters enfileiram jobs sem conhecer detalhes |
+| **D** | `architect` | Endpoints REST protegidos por JWT: `GET /api/v1/orders` (cursor pagination, filtros), `GET /api/v1/payments`, `GET /api/v1/marketplace/connections` — envelope padrao com `data` + `meta` | Frontend tem contratos de API estaveis para consumir antes do adapter estar completo |
 
 **Artefato produzido:** interface `MarketplaceAdapter` publicada. Schema de negocio migrado. Fila e Redis prontos. Contratos REST definidos.
 
-### Bloco 2 (sequencial — apos Bloco 1)
+---
 
-**Pre-condicao:** `MarketplaceAdapter` exportada de `packages/shared`. Fila BullMQ operacional.
+### Bloco 2 — ML Adapter (sequencial — apos Bloco 1)
 
-| Tarefa | Agent | Entregavel |
-|---|---|---|
-| ML OAuth 2.0: connect, disconnect, refresh preemptivo (antes da expiracao); token armazenado criptografado no DB e cacheado no Redis | `integrations` | Endpoint `/api/v1/marketplace/mercadolivre/connect`; token nunca expira silenciosamente |
-| ML `fetchOrders`: chamada a API ML + normalizacao para `NormalizedOrder`; persistencia via Prisma; idempotente via `external_id` | `integrations` | Pedidos ML salvos sem duplicatas |
-| ML `fetchFinancials`: Mercado Pago + normalizacao de fees e repasses para `NormalizedPayment` e `NormalizedFee` | `integrations` | Pagamentos e taxas normalizados com rastreabilidade ate o ID original ML |
-| ML `handleWebhook`: verificacao de assinatura HMAC + enqueue BullMQ (nao processa na requisicao) + deduplicacao por event ID | `integrations` | Webhook idempotente; payload nunca processado duas vezes |
-| Sync job incremental: node-cron triggerando BullMQ; so busca registros apos `last_sync_at` | `integrations` | Sync automatico sem resync completo desnecessario |
-| Stub de circuit breaker: interface `CircuitBreaker` definida, implementacao retorna sempre CLOSED por enquanto | `integrations` | Todos os adapters ja usam a interface; troca real na semana 5 nao exige mudanca de contrato |
+**Pre-condicao:** `MarketplaceAdapter` exportada. Fila BullMQ operacional. Build passando.
+
+> Um unico agent `integrations` implementa todo o adapter Mercado Livre.
+
+| # | Tarefa | Entregavel |
+|:---:|---|---|
+| 1 | **OAuth 2.0** — endpoint de connect recebe code do redirect, troca por tokens, encrypta com AES-256-GCM antes de salvar, cacheia no Redis; refresh preemptivo (antes de expirar) | Endpoint `/api/v1/marketplace/mercadolivre/connect`; token nunca expira silenciosamente |
+| 2 | **fetchOrders** — busca pedidos na API ML com paginacao, normaliza para `NormalizedOrder`, persiste via upsert idempotente por `externalId` | Pedidos ML salvos no banco sem duplicatas |
+| 3 | **fetchFinancials** — busca dados do Mercado Pago, normaliza fees e repasses para `NormalizedPayment` + `NormalizedFee` | Pagamentos e taxas normalizados com rastreabilidade ate o ID original ML |
+| 4 | **handleWebhook** — valida assinatura HMAC, deduplica por event ID via Redis, enfileira no BullMQ (nunca processa na requisicao) | Webhook idempotente; payload nunca processado duas vezes |
+| 5 | **Sync job incremental** — cron a cada 30min busca conexoes ativas e enfileira sync por tenant | Sync automatico sem resync completo desnecessario |
+| 6 | **Circuit breaker stub** — interface `CircuitBreaker` definida; implementacao retorna sempre CLOSED | Adapters ja usam a interface; troca real na Semana 5 sem mudanca de contrato |
+| 7 | **Crypto service** — AES-256-GCM encrypt/decrypt reutilizavel para tokens OAuth | Tokens nunca armazenados em texto plano |
 
 **Artefato produzido:** adapter ML completo implementando `MarketplaceAdapter`. Dados reais no banco apos primeiro sync.
 
-### Bloco 3 (sequencial — apos Bloco 2)
+---
+
+### Bloco 3 — Testes (sequencial — apos Bloco 2)
 
 **Pre-condicao:** Adapter ML com dados reais ou fixtures realistas em `__fixtures__/`.
 
-| Tarefa | Agent | Entregavel |
+| Tipo | Escopo | Entregavel |
 |---|---|---|
-| Contract tests: toda saida do adapter ML valida contra schema zod de `NormalizedOrder`, `NormalizedPayment`, `NormalizedFee` | `test-engineer` | Qualquer desvio de normalizacao quebra o teste |
-| Integration tests com fixtures dos responses reais da API ML (salvar exemplos em `__fixtures__/mercadolivre/`) | `test-engineer` | Cobertura de normalizacao, erros HTTP 429/500, token expirado |
+| **Contract tests** | Toda saida do adapter validada contra schemas Zod dos tipos normalizados; HTTP mockado com fixtures de responses reais sanitizados | Qualquer desvio de normalizacao quebra o teste |
+| **Integration tests** | Normalizacao de sucesso, erros HTTP (429, 500), token expirado (401 → refresh), webhook com assinatura invalida, event ID duplicado, webhook valido enfileirando no BullMQ | Cobertura dos caminhos felizes e de erro do adapter |
+
+---
+
+### Ordem de execucao
+
+```
+Bloco 1 (paralelo):   Agent A (interfaces) ‖ Agent B (schema) ‖ Agent C (redis+bullmq) ‖ Agent D (endpoints)
+                                    │
+                                    ▼  build passando
+Bloco 2 (sequencial):  Agent E (ML adapter completo)
+                                    │
+                                    ▼  adapter funcional
+Bloco 3 (sequencial):  Agent F (testes + fixtures)
+                                    │
+                                    ▼
+Integracao final:       Atualizar app.module.ts → verificar build → commit
+```
+
+---
+
+### Criterios de aceite
+
+| # | Criterio |
+|:---:|---|
+| 1 | `npm run build` em `api/` passa sem erros de TypeScript |
+| 2 | `npm test` em `api/` passa todos os testes do Bloco 3 |
+| 3 | `GET /api/v1/orders` retorna envelope com array vazio (sem erro) quando autenticado |
+| 4 | `GET /health` continua retornando 200 |
 
 ---
 
