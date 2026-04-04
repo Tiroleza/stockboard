@@ -1,7 +1,13 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Worker, Job } from 'bullmq';
+import { MarketplaceType } from '@prisma/client';
+
 import { Env } from '../../config/env.validation';
+import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
+import { MercadoLivreAdapter } from '../marketplace/adapters/mercadolivre/mercadolivre.adapter';
+import { SyncState } from '../marketplace/interfaces/normalized-types';
 import { SYNC_QUEUE_NAME, SyncJobData } from './queue.service';
 
 @Injectable()
@@ -9,7 +15,12 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SyncProcessor.name);
   private worker: Worker<SyncJobData>;
 
-  constructor(private readonly configService: ConfigService<Env, true>) {}
+  constructor(
+    private readonly configService: ConfigService<Env, true>,
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+    private readonly mercadoLivreAdapter: MercadoLivreAdapter,
+  ) {}
 
   onModuleInit(): void {
     const redisUrl = this.configService.get('REDIS_URL', { infer: true });
@@ -59,17 +70,21 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Placeholder processor — marketplace adapter logic (Mercado Livre, etc.)
-   * will be wired here in Semana 2 Bloco 2 when the adapters are implemented.
+   * Process a sync job by delegating to the appropriate marketplace adapter.
    *
-   * Job is configured with attempts: 3 + exponential backoff (5s base).
-   * After 3 failures the job remains in the failed set for dead-letter inspection (ADR-011).
+   * ADR-005: uses incremental sync via `lastSyncAt`; falls back to full resync
+   * only on the first sync (when `lastSyncAt` is null).
+   * ADR-011: sync state (lastSyncAt, recordsSynced, errors) is written to Redis
+   * after each cycle so the /health endpoint can report it.
+   * ADR-012: failed jobs are not re-enqueued here — BullMQ handles retry with
+   * exponential backoff (configured in QueueService). After 3 failures the job
+   * moves to the dead-letter set without blocking subsequent sync cycles.
    */
   private async process(job: Job<SyncJobData>): Promise<void> {
     const { tenantId, marketplace, enqueuedAt } = job.data;
 
     this.logger.log({
-      message: 'Processing sync job (placeholder)',
+      message: 'Processing sync job',
       module: 'SyncProcessor',
       jobId: job.id,
       tenantId,
@@ -77,8 +92,168 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       enqueuedAt,
     });
 
-    // TODO(semana-2-bloco-2): delegate to MarketplaceAdapter.fetchOrders() +
-    //   MarketplaceAdapter.fetchFinancials() once adapters are registered.
+    // ── 1. Look up the active marketplace connection ──────────────────────────
+    const connection = await (this.prisma as any).marketplaceConnection.findFirst({
+      where: {
+        tenantId,
+        marketplace,
+        deletedAt: null,
+      },
+    });
+
+    if (!connection) {
+      this.logger.warn({
+        message: 'Sync job skipped — no active connection found',
+        module: 'SyncProcessor',
+        jobId: job.id,
+        tenantId,
+        marketplace,
+      });
+      return;
+    }
+
+    // ── 2. Select the adapter for the requested marketplace ───────────────────
+    // NOTE: Once additional marketplaces are integrated this will be replaced
+    // by an adapter registry (Map<MarketplaceType, MarketplaceAdapter>).
+    if (marketplace !== MarketplaceType.MERCADO_LIVRE) {
+      this.logger.warn({
+        message: 'Sync job skipped — no adapter registered for marketplace',
+        module: 'SyncProcessor',
+        jobId: job.id,
+        tenantId,
+        marketplace,
+      });
+      return;
+    }
+
+    const adapter = this.mercadoLivreAdapter;
+    const since: Date | undefined = connection.lastSyncAt ?? undefined;
+    const errors: string[] = [];
+    let recordsSynced = 0;
+
+    // ── 3. Fetch orders (incremental) ────────────────────────────────────────
+    try {
+      const orders = await adapter.fetchOrders(connection, since);
+      recordsSynced += orders.length;
+
+      this.logger.log({
+        message: 'Orders sync completed',
+        module: 'SyncProcessor',
+        jobId: job.id,
+        tenantId,
+        marketplace,
+        ordersSynced: orders.length,
+        since: since?.toISOString() ?? 'full-resync',
+      });
+    } catch (err) {
+      const message = (err as Error).message;
+      errors.push(`fetchOrders: ${message}`);
+
+      this.logger.error({
+        message: 'Orders sync failed',
+        module: 'SyncProcessor',
+        marketplace,
+        endpoint: 'fetchOrders',
+        jobId: job.id,
+        tenantId,
+        retryCount: job.attemptsMade,
+        error: message,
+      });
+    }
+
+    // ── 4. Fetch financials (incremental) ────────────────────────────────────
+    try {
+      const financials = await adapter.fetchFinancials(connection, since);
+      recordsSynced += financials.payments.length + financials.fees.length;
+
+      this.logger.log({
+        message: 'Financials sync completed',
+        module: 'SyncProcessor',
+        jobId: job.id,
+        tenantId,
+        marketplace,
+        paymentsSynced: financials.payments.length,
+        feesSynced: financials.fees.length,
+        since: since?.toISOString() ?? 'full-resync',
+      });
+    } catch (err) {
+      const message = (err as Error).message;
+      errors.push(`fetchFinancials: ${message}`);
+
+      this.logger.error({
+        message: 'Financials sync failed',
+        module: 'SyncProcessor',
+        marketplace,
+        endpoint: 'fetchFinancials',
+        jobId: job.id,
+        tenantId,
+        retryCount: job.attemptsMade,
+        error: message,
+      });
+    }
+
+    // ── 5. Persist lastSyncAt and update Redis sync state ────────────────────
+    const syncedAt = new Date();
+
+    try {
+      await (this.prisma as any).marketplaceConnection.updateMany({
+        where: { tenantId, marketplace, deletedAt: null },
+        data: { lastSyncAt: syncedAt },
+      });
+    } catch (err) {
+      this.logger.error({
+        message: 'Failed to update lastSyncAt on connection',
+        module: 'SyncProcessor',
+        jobId: job.id,
+        tenantId,
+        marketplace,
+        error: (err as Error).message,
+      });
+    }
+
+    const syncState: SyncState = {
+      marketplaceId: marketplace,
+      lastSyncAt: syncedAt,
+      recordsSynced,
+      errors,
+    };
+
+    try {
+      await this.redis.setSyncState(
+        tenantId,
+        marketplace,
+        JSON.stringify(syncState),
+      );
+    } catch (err) {
+      this.logger.error({
+        message: 'Failed to write sync state to Redis',
+        module: 'SyncProcessor',
+        jobId: job.id,
+        tenantId,
+        marketplace,
+        error: (err as Error).message,
+      });
+    }
+
+    // ── 6. If any adapter call failed, rethrow to trigger BullMQ retry ───────
+    // ADR-012: failed jobs use BullMQ's built-in retry with exponential backoff
+    // (3 attempts, 5s base). After all attempts are exhausted the job moves to
+    // the dead-letter set without blocking subsequent cycles.
+    if (errors.length > 0) {
+      throw new Error(
+        `Sync cycle completed with errors for ${marketplace}/${tenantId}: ${errors.join('; ')}`,
+      );
+    }
+
+    this.logger.log({
+      message: 'Sync job finished successfully',
+      module: 'SyncProcessor',
+      jobId: job.id,
+      tenantId,
+      marketplace,
+      recordsSynced,
+      syncedAt: syncedAt.toISOString(),
+    });
   }
 
   async onModuleDestroy(): Promise<void> {

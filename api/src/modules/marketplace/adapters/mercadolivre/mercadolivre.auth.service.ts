@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MarketplaceConnection, MarketplaceType } from '@prisma/client';
 import { Env } from '../../../../config/env.validation';
-import { AesService } from '../../../common/crypto/aes.service';
+import { AesService } from '../../../../common/crypto/aes.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { RedisService } from '../../../redis/redis.service';
 
