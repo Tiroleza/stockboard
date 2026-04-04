@@ -1,0 +1,27 @@
+{
+  "order_id": 2000000001,
+  "sale_fees": [
+    {
+      "type": "mp_fee",
+      "amount": -14.995,
+      "description": "Tarifa de venda"
+    },
+    {
+      "type": "sale_fee",
+      "amount": -44.99,
+      "description": "Comissão Mercado Livre"
+    },
+    {
+      "type": "shipping",
+      "amount": 0.00,
+      "description": "Frete grátis (Mercado Envios)"
+    }
+  ],
+  "items": [],
+  "seller": {
+    "id": 200000001,
+    "nickname": "VENDEDOR_TESTE"
+  },
+  "currency_id": "BRL",
+  "date_created": "2024-03-15T10:31:00.000-03:00"
+}

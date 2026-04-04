@@ -1,0 +1,150 @@
+{
+  "query": "",
+  "results": [
+    {
+      "id": 2000000001,
+      "status": "paid",
+      "date_created": "2024-03-15T10:30:00.000-03:00",
+      "date_closed": "2024-03-15T10:31:00.000-03:00",
+      "last_updated": "2024-03-15T12:00:00.000-03:00",
+      "total_amount": 299.90,
+      "paid_amount": 299.90,
+      "currency_id": "BRL",
+      "buyer": {
+        "id": 100000001,
+        "nickname": "COMPRADOR_TESTE1"
+      },
+      "seller": {
+        "id": 200000001,
+        "nickname": "VENDEDOR_TESTE"
+      },
+      "order_items": [
+        {
+          "item": {
+            "id": "MLB3000000001",
+            "title": "Fone de Ouvido Bluetooth Premium",
+            "category_id": "MLB1051",
+            "variation_id": null
+          },
+          "quantity": 1,
+          "unit_price": 299.90,
+          "full_unit_price": 299.90,
+          "sale_fee": 44.99,
+          "currency_id": "BRL"
+        }
+      ],
+      "shipping": {
+        "id": 40000000001,
+        "status": "delivered",
+        "cost": 0.00,
+        "mode": "me2"
+      },
+      "payments": [
+        {
+          "id": 50000000001,
+          "order_id": 2000000001,
+          "status": "approved",
+          "transaction_amount": 299.90,
+          "currency_id": "BRL"
+        }
+      ]
+    },
+    {
+      "id": 2000000002,
+      "status": "shipped",
+      "date_created": "2024-03-16T14:20:00.000-03:00",
+      "date_closed": "2024-03-16T14:21:00.000-03:00",
+      "last_updated": "2024-03-17T09:00:00.000-03:00",
+      "total_amount": 159.50,
+      "paid_amount": 159.50,
+      "currency_id": "BRL",
+      "buyer": {
+        "id": 100000002,
+        "nickname": "COMPRADOR_TESTE2"
+      },
+      "seller": {
+        "id": 200000001,
+        "nickname": "VENDEDOR_TESTE"
+      },
+      "order_items": [
+        {
+          "item": {
+            "id": "MLB3000000002",
+            "title": "Carregador Portátil 10000mAh",
+            "category_id": "MLB1000",
+            "variation_id": null
+          },
+          "quantity": 2,
+          "unit_price": 79.75,
+          "full_unit_price": 79.75,
+          "sale_fee": 15.95,
+          "currency_id": "BRL"
+        }
+      ],
+      "shipping": {
+        "id": 40000000002,
+        "status": "shipped",
+        "cost": 18.50,
+        "mode": "me2"
+      },
+      "payments": [
+        {
+          "id": 50000000002,
+          "order_id": 2000000002,
+          "status": "approved",
+          "transaction_amount": 159.50,
+          "currency_id": "BRL"
+        }
+      ]
+    },
+    {
+      "id": 2000000003,
+      "status": "cancelled",
+      "date_created": "2024-03-17T09:45:00.000-03:00",
+      "date_closed": "2024-03-17T10:00:00.000-03:00",
+      "last_updated": "2024-03-17T10:00:00.000-03:00",
+      "total_amount": 450.00,
+      "paid_amount": 0.00,
+      "currency_id": "BRL",
+      "buyer": {
+        "id": 100000003,
+        "nickname": "COMPRADOR_TESTE3"
+      },
+      "seller": {
+        "id": 200000001,
+        "nickname": "VENDEDOR_TESTE"
+      },
+      "order_items": [
+        {
+          "item": {
+            "id": "MLB3000000003",
+            "title": "Smartwatch Esportivo GPS",
+            "category_id": "MLB1276",
+            "variation_id": null
+          },
+          "quantity": 1,
+          "unit_price": 450.00,
+          "full_unit_price": 450.00,
+          "sale_fee": 0.00,
+          "currency_id": "BRL"
+        }
+      ],
+      "shipping": {
+        "id": 40000000003,
+        "status": "cancelled",
+        "cost": null,
+        "mode": "me2"
+      },
+      "payments": []
+    }
+  ],
+  "paging": {
+    "total": 3,
+    "offset": 0,
+    "limit": 50
+  },
+  "sort": {
+    "id": "date_desc",
+    "name": "Recently updated"
+  }
+}

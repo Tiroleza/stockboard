@@ -1,0 +1,123 @@
+{
+  "results": [
+    {
+      "id": 50000000001,
+      "date_created": "2024-03-15T10:30:05.000-03:00",
+      "date_approved": "2024-03-15T10:30:10.000-03:00",
+      "date_last_updated": "2024-03-15T10:30:10.000-03:00",
+      "money_release_date": "2024-03-29T10:30:10.000-03:00",
+      "payment_method_id": "pix",
+      "payment_type_id": "bank_transfer",
+      "status": "approved",
+      "status_detail": "accredited",
+      "currency_id": "BRL",
+      "description": "Fone de Ouvido Bluetooth Premium",
+      "collector_id": 200000001,
+      "payer": {
+        "id": 100000001,
+        "email": "comprador1@example.com",
+        "identification": {
+          "type": "CPF",
+          "number": "000.000.000-00"
+        }
+      },
+      "transaction_amount": 299.90,
+      "transaction_amount_refunded": 0,
+      "coupon_amount": 0,
+      "net_received_amount": 254.91,
+      "order": {
+        "id": 2000000001,
+        "type": "mercadolibre"
+      },
+      "external_reference": null,
+      "fee_details": [
+        {
+          "type": "mercadopago_fee",
+          "amount": 14.995,
+          "fee_payer": "collector"
+        }
+      ],
+      "captured": true,
+      "binary_mode": false
+    },
+    {
+      "id": 50000000002,
+      "date_created": "2024-03-16T14:20:08.000-03:00",
+      "date_approved": "2024-03-16T14:20:15.000-03:00",
+      "date_last_updated": "2024-03-16T14:20:15.000-03:00",
+      "money_release_date": "2024-03-30T14:20:15.000-03:00",
+      "payment_method_id": "visa",
+      "payment_type_id": "credit_card",
+      "status": "approved",
+      "status_detail": "accredited",
+      "currency_id": "BRL",
+      "description": "Carregador Portátil 10000mAh",
+      "collector_id": 200000001,
+      "payer": {
+        "id": 100000002,
+        "email": "comprador2@example.com",
+        "identification": {
+          "type": "CPF",
+          "number": "111.111.111-11"
+        }
+      },
+      "transaction_amount": 159.50,
+      "transaction_amount_refunded": 0,
+      "coupon_amount": 0,
+      "net_received_amount": 135.575,
+      "order": {
+        "id": 2000000002,
+        "type": "mercadolibre"
+      },
+      "external_reference": null,
+      "fee_details": [
+        {
+          "type": "mercadopago_fee",
+          "amount": 7.975,
+          "fee_payer": "collector"
+        }
+      ],
+      "captured": true,
+      "binary_mode": false
+    },
+    {
+      "id": 50000000003,
+      "date_created": "2024-03-18T11:00:00.000-03:00",
+      "date_approved": null,
+      "date_last_updated": "2024-03-18T11:05:00.000-03:00",
+      "money_release_date": null,
+      "payment_method_id": "bolbradesco",
+      "payment_type_id": "ticket",
+      "status": "pending",
+      "status_detail": "pending_waiting_payment",
+      "currency_id": "BRL",
+      "description": "Teclado Mecânico Gamer",
+      "collector_id": 200000001,
+      "payer": {
+        "id": 100000004,
+        "email": "comprador4@example.com",
+        "identification": {
+          "type": "CPF",
+          "number": "222.222.222-22"
+        }
+      },
+      "transaction_amount": 350.00,
+      "transaction_amount_refunded": 0,
+      "coupon_amount": 0,
+      "net_received_amount": 0,
+      "order": {
+        "id": 2000000004,
+        "type": "mercadolibre"
+      },
+      "external_reference": null,
+      "fee_details": [],
+      "captured": false,
+      "binary_mode": false
+    }
+  ],
+  "paging": {
+    "total": 3,
+    "limit": 50,
+    "offset": 0
+  }
+}
