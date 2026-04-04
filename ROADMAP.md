@@ -3,10 +3,12 @@
 > **Objetivo:** Dashboard funcional com 2 marketplaces (Mercado Livre + Shopee), financeiro basico, auth, e UI navegavel. Pronto para subir em producao quando decidirmos, mas sem deploy real.
 >
 > **Principio:** Os ADRs definem *como* implementar. Este roadmap define *o que* entregar e *em que ordem*. Quem executa consulta os ADRs para decisoes de implementacao.
+>
+> **Estrategia de demo:** O MVP sera apresentado com dados seed realistas no banco (nao mockados no frontend). O fluxo e 100% real: login → JWT → API protegida → Prisma → dashboard. Os dados nao vem de APIs de marketplace em tempo real, mas fluem pela stack inteira como em producao.
 
 ---
 
-## Semana 1 — Fundacao + Auth
+## Semana 1 — Fundacao + Auth ✓ COMPLETA
 
 Scaffold do monorepo e autenticacao funcional.
 
@@ -67,7 +69,7 @@ Nenhum agent de implementacao pode comecar sem isso. Executa uma vez, na raiz, a
 
 ---
 
-## Semana 2 — Mercado Livre Adapter + APIs REST
+## Semana 2 — Mercado Livre Adapter + APIs REST ✓ COMPLETA
 
 Primeiro marketplace integrado de ponta a ponta, com endpoints para o frontend consumir.
 
@@ -203,7 +205,26 @@ Opera sobre dados normalizados ja no banco. Nao conhece Shopee nem ML diretament
 | KPIs base com endpoint `GET /api/v1/kpis`: receita total, margem media, ticket medio, volume, taxa de match; computados server-side | `financial-engine` | Endpoint respondendo com dados reais de ambos os marketplaces |
 | Redis cache para resultado dos KPIs com invalidacao disparada ao fim de cada ciclo de sync | `data-layer` | KPIs servidos do cache em < 100ms; nunca desatualizados apos sync |
 
-### Track C: Testes (sequencial — apos tracks A e B)
+### Track C: Seed Script (paralelo com A e B — arquivos disjuntos)
+
+Dados realistas para demo. O seed popula o banco com dados que fluem pela stack inteira como em producao. Nenhum dado e mockado no frontend.
+
+| Tarefa | Agent | Entregavel |
+|---|---|---|
+| `prisma/seed.ts`: 1 Tenant ("Loja TechStore"), 1 User Owner com senha funcional, 2 MarketplaceConnections (ML + Shopee) | `data-layer` | Login funciona, connections aparecem |
+| ~200 Orders distribuidos nos ultimos 90 dias, mix de status (PAID, SHIPPED, DELIVERED, CANCELLED), ambos marketplaces, com OrderItems realistas (nomes de produtos brasileiros) | `data-layer` | Tabela de pedidos com volume realista |
+| ~180 Payments vinculados a orders, mix de APPROVED/PENDING/REFUNDED, com valores coerentes | `data-layer` | Pagamentos com rastreabilidade |
+| ~400 Fees (COMMISSION + SHIPPING) por pedido, valores proporcionais (comissao ~11-16%, frete variavel) | `data-layer` | Fees realistas para calculo de margem |
+| Script `seed` no `package.json` do api (`npx prisma db seed`) | `data-layer` | `npm run seed` popula tudo de uma vez |
+
+**Restricoes:**
+- Todos os valores monetarios em centavos (integer) — ADR-006
+- `externalId` unico por (tenant, marketplace) — idempotencia mantida
+- Datas distribuidas com leve sazonalidade (mais pedidos no fim de semana)
+- Senha do Owner em bcrypt com cost 12 — ADR-007
+- Tokens de MarketplaceConnection podem ser strings dummy (nao serao usados para API real)
+
+### Track D: Testes (sequencial — apos tracks A, B e C)
 
 | Tarefa | Agent | Entregavel |
 |---|---|---|
@@ -308,6 +329,54 @@ Reservada para:
 
 ---
 
+---
+
+## Historico de Commits — Branch `dev`
+
+### Semana 0 — Setup Inicial (2026-04-01)
+
+| Commit | Descricao |
+|---|---|
+| `2626ba2` | first commit — repositorio criado |
+| `93b7f14` | first structuration — estrutura inicial de pastas |
+
+### Semana 1 — Fundacao + Auth (2026-04-03)
+
+| Commit | Tipo | Descricao | Bloco |
+|---|---|---|---|
+| `c1d1476` | docs | Documentacao inicial e roadmap do MVP | — |
+| `ca780a8` | chore(scaffold) | Estrutura do monorepo, CI (pr-check + prod-build), ESLint, Prettier, Husky, commitlint | Bloco 0 |
+| `867d74d` | feat(scaffold) | Scaffold NestJS+Fastify (`api/`), Vite+React+Tailwind+shadcn (`web/`), Health endpoint | Bloco 1 |
+| `c7117ef` | feat(auth) | Stack de auth completa: register, login, JWT access+refresh, Passport strategy, Guards RBAC, telas login/register, layout shell, protected routes, Zustand auth store | Bloco 2 |
+| `492aea5` | chore | Limpeza do .gitignore raiz | Bloco 2 |
+| `6f8c345` | docs | README do projeto com setup, arquitetura e fluxo de auth | Bloco 2 |
+| `1f6500c` | chore(web) | Remoção de leftovers do template Vite, inline PostCSS no vite config | Bloco 2 |
+
+### Semana 2 — Mercado Livre Adapter (2026-04-03 ~ 2026-04-04)
+
+| Commit | Tipo | Descricao | Bloco |
+|---|---|---|---|
+| `5a49dfb` | docs(roadmap) | Adiciona bloco 0 de env setup como prerequisito da semana 2 | — |
+| `64c4d2c` | docs(roadmap) | Reescrita completa da semana 2 com plano tecnico detalhado | — |
+| `ed33fe1` | fix(api) | Upgrade Prisma v7 driver adapter, fix fastify/cookie compat | Bloco 0 |
+| `49cdb78` | feat(api) | Schema Prisma de negocio: Order, OrderItem, Payment, Fee, enums, migration, unique constraints | Bloco 1-B |
+| `3f36136` | feat(api) | Interface `MarketplaceAdapter` (4 metodos), tipos normalizados (NormalizedOrder, Payment, Fee, Financials, SyncState) | Bloco 1-A |
+| `ce7d615` | feat(api) | Redis module com namespaces tipados (OAuth, sync state, KPI cache, TTL explicito), BullMQ sync-queue (retry 3x exponencial, dead-letter) | Bloco 1-C |
+| `1eb6c31` | feat(api) | Endpoints REST protegidos: `GET /api/v1/orders` (cursor pagination), `GET /api/v1/payments`, `GET /api/v1/marketplace/connections` — envelope padrao | Bloco 1-D |
+| `970528f` | docs | Agent memory e performance notes, AES crypto service, circuit breaker stub, ML auth + orders services iniciais | Bloco 2 (parcial) |
+| `cca99b8` | feat(api) | ML adapter completo: fetchFinancials (Mercado Pago), handleWebhook (HMAC + Redis dedup + BullMQ), sync scheduler (cron 30min), adapter facade com circuit breaker, MercadoLivreModule wiring | Bloco 2 |
+| `1383546` | test(api) | 47 testes: contract tests (27 — Zod schema validation, centavos, enums) + integration tests (20 — normalizacao, HTTP errors 429/500/403, webhook HMAC/dedup/malformed) | Bloco 3 |
+
+### Metricas
+
+- **Total de commits:** 19
+- **Arquivos criados/modificados:** 148
+- **Linhas adicionadas:** ~26.100
+- **Testes:** 47 (27 contract + 20 integration), todos passando
+- **Build:** `tsc --noEmit` sem erros
+
+---
+
 ## Backlog Pos-MVP
 
 | Prioridade | Item | Agent |
@@ -327,20 +396,20 @@ Reservada para:
 ## Mapa de Paralelismo
 
 ```
-Semana 1:  architect (Bloco 0: monorepo base + CI + tooling)
+Semana 1:  architect (Bloco 0: monorepo base + CI + tooling)          ✓ COMPLETA
                         │
                         ▼
-           architect (×3 paralelo: api ‖ web ‖ shared)
+           architect (×3 paralelo: api ‖ web ‖ shared)                ✓
                         │
                         ▼
-           data-layer ‖ security ‖ ui  (Bloco 2, paralelo)
+           data-layer ‖ security ‖ ui  (Bloco 2, paralelo)           ✓
                         │
-Semana 2:  architect + data-layer ─┐
-                                   ├─→ integrations (ML adapter)
+Semana 2:  architect + data-layer ─┐                                  ✓ COMPLETA
+                                   ├─→ integrations (ML adapter)      ✓
                                    │
-                                   └─→ test-engineer (contract + integration)
+                                   └─→ test-engineer (47 tests)       ✓
                         │
-Semana 3:  integrations (Shopee) ──‖── financial-engine + data-layer  (paralelo maximo)
+Semana 3:  integrations (Shopee) ──‖── financial-engine + data-layer ──‖── data-layer (seed)
                                                │
                                                └─→ test-engineer (Shopee + financial + auth)
                         │
