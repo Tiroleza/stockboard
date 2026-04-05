@@ -1,0 +1,131 @@
+{
+  "error": "",
+  "message": "",
+  "warning": "",
+  "request_id": "req_test_order_detail_001",
+  "response": {
+    "order_list": [
+      {
+        "order_sn": "240315ABCD0001",
+        "order_status": "READY_TO_SHIP",
+        "create_time": 1710499800,
+        "update_time": 1710503400,
+        "ship_by_date": 1710672600,
+        "buyer_user_id": 700000001,
+        "buyer_username": "comprador_shopee_1",
+        "currency": "BRL",
+        "total_amount": 29990,
+        "actual_shipping_fee": 1500,
+        "item_list": [
+          {
+            "item_id": 3000000001,
+            "model_id": 4000000001,
+            "item_name": "Fone de Ouvido Bluetooth Premium",
+            "model_name": "Preto",
+            "model_quantity_purchased": 1,
+            "model_discounted_price": 29990,
+            "item_price": 29990,
+            "weight": 0.3,
+            "is_add_on_deal": false,
+            "is_main_item": true,
+            "add_on_deal_id": 0
+          }
+        ]
+      },
+      {
+        "order_sn": "240315ABCD0002",
+        "order_status": "COMPLETED",
+        "create_time": 1710585600,
+        "update_time": 1710672000,
+        "ship_by_date": 1710758400,
+        "buyer_user_id": 700000002,
+        "buyer_username": "comprador_shopee_2",
+        "currency": "BRL",
+        "total_amount": 15950,
+        "actual_shipping_fee": 850,
+        "item_list": [
+          {
+            "item_id": 3000000002,
+            "model_id": 4000000002,
+            "item_name": "Carregador Portátil 10000mAh",
+            "model_name": "Branco",
+            "model_quantity_purchased": 2,
+            "model_discounted_price": 7975,
+            "item_price": 7975,
+            "weight": 0.25,
+            "is_add_on_deal": false,
+            "is_main_item": true,
+            "add_on_deal_id": 0
+          }
+        ]
+      },
+      {
+        "order_sn": "240315ABCD0003",
+        "order_status": "CANCELLED",
+        "create_time": 1710672000,
+        "update_time": 1710675600,
+        "ship_by_date": 1710844800,
+        "buyer_user_id": 700000003,
+        "buyer_username": "comprador_shopee_3",
+        "currency": "BRL",
+        "total_amount": 45000,
+        "actual_shipping_fee": 0,
+        "item_list": [
+          {
+            "item_id": 3000000003,
+            "model_id": 4000000003,
+            "item_name": "Smartwatch Esportivo GPS",
+            "model_name": "Azul",
+            "model_quantity_purchased": 1,
+            "model_discounted_price": 45000,
+            "item_price": 45000,
+            "weight": 0.15,
+            "is_add_on_deal": false,
+            "is_main_item": true,
+            "add_on_deal_id": 0
+          }
+        ]
+      },
+      {
+        "order_sn": "240315ABCD0004",
+        "order_status": "UNPAID",
+        "create_time": 1710758400,
+        "update_time": 1710762000,
+        "ship_by_date": 1710931200,
+        "buyer_user_id": 700000004,
+        "buyer_username": "comprador_shopee_4",
+        "currency": "BRL",
+        "total_amount": 8990,
+        "actual_shipping_fee": null,
+        "item_list": [
+          {
+            "item_id": 3000000004,
+            "model_id": 4000000004,
+            "item_name": "Capa Protetora para Celular",
+            "model_name": "Transparente",
+            "model_quantity_purchased": 1,
+            "model_discounted_price": 8990,
+            "item_price": 8990,
+            "weight": 0.05,
+            "is_add_on_deal": false,
+            "is_main_item": true,
+            "add_on_deal_id": 0
+          }
+        ]
+      },
+      {
+        "order_sn": "240315ABCD0005",
+        "order_status": "SHIPPED",
+        "create_time": 1710844800,
+        "update_time": 1710931200,
+        "ship_by_date": 1711017600,
+        "buyer_user_id": 700000005,
+        "buyer_username": "comprador_shopee_5",
+        "currency": "BRL",
+        "total_amount": 12500,
+        "actual_shipping_fee": 2000,
+        "item_list": []
+      }
+    ]
+  }
+}

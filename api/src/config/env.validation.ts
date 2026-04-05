@@ -13,6 +13,9 @@ export const envSchema = z.object({
   ML_APP_ID: z.string().min(1, 'ML_APP_ID is required'),
   ML_CLIENT_SECRET: z.string().min(1, 'ML_CLIENT_SECRET is required'),
   ML_WEBHOOK_SECRET: z.string().min(1, 'ML_WEBHOOK_SECRET is required'),
+  SHOPEE_PARTNER_ID: z.string().min(1, 'SHOPEE_PARTNER_ID is required'),
+  SHOPEE_PARTNER_KEY: z.string().min(1, 'SHOPEE_PARTNER_KEY is required'),
+  SHOPEE_WEBHOOK_SECRET: z.string().min(1, 'SHOPEE_WEBHOOK_SECRET is required'),
 });
 
 export type Env = z.infer<typeof envSchema>;

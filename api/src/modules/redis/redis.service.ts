@@ -68,6 +68,10 @@ export class RedisService implements OnModuleDestroy {
 
   // ── Generic helpers ────────────────────────────────────────────────────────
 
+  async invalidateKpiCache(tenantId: string): Promise<void> {
+    await this.client.del(`kpi_cache:${tenantId}`);
+  }
+
   /**
    * Check key existence — used for webhook idempotency deduplication.
    */

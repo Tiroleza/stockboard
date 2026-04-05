@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { PrismaModule } from '../prisma/prisma.module';
 import { MercadoLivreModule } from './adapters/mercadolivre/mercadolivre.module';
+import { ShopeeModule } from './adapters/shopee/shopee.module';
 import { MarketplaceController } from './marketplace.controller';
 import { MarketplaceService } from './marketplace.service';
 
@@ -14,9 +15,9 @@ import { MarketplaceService } from './marketplace.service';
  * Presentation layer files need to change.
  */
 @Module({
-  imports: [PrismaModule, MercadoLivreModule],
+  imports: [PrismaModule, MercadoLivreModule, ShopeeModule],
   controllers: [MarketplaceController],
   providers: [MarketplaceService],
-  exports: [MercadoLivreModule],
+  exports: [MercadoLivreModule, ShopeeModule],
 })
 export class MarketplaceModule {}

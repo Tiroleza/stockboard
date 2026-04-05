@@ -1,0 +1,43 @@
+{
+  "error": "",
+  "message": "",
+  "warning": "",
+  "request_id": "req_test_escrow_detail_001",
+  "response": {
+    "order_sn": "240315ABCD0002",
+    "order_income": {
+      "order_sn": "240315ABCD0002",
+      "order_status": "COMPLETED",
+      "buyer_total_amount": 15950,
+      "buyer_paid_shipping_fee": 850,
+      "shopee_discount": 0,
+      "voucher_from_seller": 0,
+      "voucher_from_shopee": 0,
+      "coins": 0,
+      "escrow_amount": 13200,
+      "commission_fee": 1595,
+      "service_fee": 320,
+      "actual_shipping_fee": 850,
+      "shopee_shipping_rebate": 0,
+      "transaction_fee": 160,
+      "final_shipping_fee": 0,
+      "cost_of_goods_sold": 0,
+      "credit_card_promotion": 0,
+      "items": [
+        {
+          "item_id": 3000000002,
+          "item_name": "Carregador Portátil 10000mAh",
+          "item_sku": "SKU-CARREGADOR-001",
+          "quantity_purchased": 2,
+          "original_price": 7975,
+          "discounted_price": 7975,
+          "seller_discount": 0
+        }
+      ],
+      "activity_type": [],
+      "adjustment_amount": 0,
+      "estimated_shipping_fee": 0,
+      "seller_coin_cash_back": 0
+    }
+  }
+}

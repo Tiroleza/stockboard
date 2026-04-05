@@ -7,6 +7,8 @@ import { Env } from '../../config/env.validation';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MercadoLivreAdapter } from '../marketplace/adapters/mercadolivre/mercadolivre.adapter';
+import { ShopeeAdapter } from '../marketplace/adapters/shopee/shopee.adapter';
+import { MarketplaceAdapter } from '../marketplace/interfaces/marketplace-adapter.interface';
 import { SyncState } from '../marketplace/interfaces/normalized-types';
 import { SYNC_QUEUE_NAME, SyncJobData } from './queue.service';
 
@@ -14,13 +16,20 @@ import { SYNC_QUEUE_NAME, SyncJobData } from './queue.service';
 export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SyncProcessor.name);
   private worker: Worker<SyncJobData>;
+  private readonly adapterRegistry: Map<string, MarketplaceAdapter>;
 
   constructor(
     private readonly configService: ConfigService<Env, true>,
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly mercadoLivreAdapter: MercadoLivreAdapter,
-  ) {}
+    private readonly shopeeAdapter: ShopeeAdapter,
+  ) {
+    this.adapterRegistry = new Map<string, MarketplaceAdapter>([
+      [MarketplaceType.MERCADO_LIVRE, this.mercadoLivreAdapter],
+      [MarketplaceType.SHOPEE, this.shopeeAdapter],
+    ]);
+  }
 
   onModuleInit(): void {
     const redisUrl = this.configService.get('REDIS_URL', { infer: true });
@@ -113,9 +122,8 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
     }
 
     // ── 2. Select the adapter for the requested marketplace ───────────────────
-    // NOTE: Once additional marketplaces are integrated this will be replaced
-    // by an adapter registry (Map<MarketplaceType, MarketplaceAdapter>).
-    if (marketplace !== MarketplaceType.MERCADO_LIVRE) {
+    const adapter = this.adapterRegistry.get(marketplace);
+    if (!adapter) {
       this.logger.warn({
         message: 'Sync job skipped — no adapter registered for marketplace',
         module: 'SyncProcessor',
@@ -125,8 +133,6 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       });
       return;
     }
-
-    const adapter = this.mercadoLivreAdapter;
     const since: Date | undefined = connection.lastSyncAt ?? undefined;
     const errors: string[] = [];
     let recordsSynced = 0;
@@ -235,7 +241,21 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       });
     }
 
-    // ── 6. If any adapter call failed, rethrow to trigger BullMQ retry ───────
+    // ── 6. Invalidate KPI cache so dashboard reflects fresh data ───────────
+    try {
+      await this.redis.invalidateKpiCache(tenantId);
+    } catch (err) {
+      this.logger.error({
+        message: 'Failed to invalidate KPI cache after sync',
+        module: 'SyncProcessor',
+        jobId: job.id,
+        tenantId,
+        marketplace,
+        error: (err as Error).message,
+      });
+    }
+
+    // ── 7. If any adapter call failed, rethrow to trigger BullMQ retry ───────
     // ADR-012: failed jobs use BullMQ's built-in retry with exponential backoff
     // (3 attempts, 5s base). After all attempts are exhausted the job moves to
     // the dead-letter set without blocking subsequent cycles.

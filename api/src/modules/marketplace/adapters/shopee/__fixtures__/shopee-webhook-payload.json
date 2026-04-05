@@ -1,0 +1,9 @@
+{
+  "code": 3,
+  "timestamp": 1710503400,
+  "shop_id": 500000001,
+  "data": {
+    "ordersn": "240315ABCD0001",
+    "status": "READY_TO_SHIP"
+  }
+}

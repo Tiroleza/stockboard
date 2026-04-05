@@ -1,0 +1,32 @@
+{
+  "error": "",
+  "message": "",
+  "warning": "",
+  "request_id": "req_test_order_list_001",
+  "response": {
+    "more": false,
+    "next_cursor": "",
+    "order_list": [
+      {
+        "order_sn": "240315ABCD0001",
+        "order_status": "READY_TO_SHIP"
+      },
+      {
+        "order_sn": "240315ABCD0002",
+        "order_status": "COMPLETED"
+      },
+      {
+        "order_sn": "240315ABCD0003",
+        "order_status": "CANCELLED"
+      },
+      {
+        "order_sn": "240315ABCD0004",
+        "order_status": "UNPAID"
+      },
+      {
+        "order_sn": "240315ABCD0005",
+        "order_status": "SHIPPED"
+      }
+    ]
+  }
+}
