@@ -1,0 +1,2 @@
+- [Marketplace webhook signature patterns and API quirks](marketplace-quirks.md) — ML + Shopee HMAC-SHA256 verification, dedup key patterns, escrow model, per-request signing
+- [NestJS module wiring and circular deps](module-wiring.md) — QueueModule/MercadoLivreModule forwardRef pattern, module graph, SyncSchedulerService location

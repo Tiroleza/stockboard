@@ -36,6 +36,21 @@ Located at `src/modules/prisma/prisma.service.ts`. Extends PrismaClient and impl
 
 `ConfigModule.forRoot({ isGlobal: true, validate: validateEnv })` wired in AppModule.
 
+## Seed Script — api/prisma/seed.ts
+
+The seed script uses a mulberry32 seeded PRNG (seed `0xdeadbeef`) for full determinism. Run with `npx prisma db seed` from the `api/` directory.
+
+Key data quantities: 1 tenant, 1 owner user, 2 marketplace connections (ML + Shopee), 200 orders, ~180 payments, ~400 fees.
+
+- `ts-node ^10.9.2` was added as devDependency (not present before); `"prisma": { "seed": "ts-node prisma/seed.ts" }` added to package.json.
+- Password hashed with bcrypt cost 12 (ADR-007 compliant).
+- All monetary values are integers in centavos (ADR-006 compliant).
+- Reconciliation test scenarios seeded deliberately: 10 UNMATCHED_SALE orders (no payment), 5 AMOUNT_MISMATCH payments.
+- `externalId` unique per (tenantId, marketplace) — matches `@@unique([tenantId, marketplace, externalId])` constraint. Format: `ML-00001`, `SH-00001`.
+
+**Why:** Demo data must flow through entire stack (login → JWT → API → Prisma → dashboard) with no mocked frontend data.
+**How to apply:** Re-running the seed always produces identical data. Do NOT call `Math.random()` in any seed additions — use `rand()` from the PRNG chain.
+
 ## MarketplaceConnection — accessToken stored as plain String
 
 The `accessToken` field on `MarketplaceConnection` is currently a plain `String`. ADR-013 Rule 5 requires OAuth tokens to be AES-256 encrypted before storage. This encryption must be implemented at the service layer (not schema level) before the marketplace integration module is built. Track this as a pending compliance item.
