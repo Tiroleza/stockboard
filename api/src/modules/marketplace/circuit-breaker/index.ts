@@ -1,5 +1,6 @@
-export { CircuitBreaker } from './circuit-breaker.interface';
+export { CircuitBreaker, CircuitState } from './circuit-breaker.interface';
+export { CircuitBreakerService } from './circuit-breaker.service';
 export {
-  CircuitBreakerStub,
+  CircuitBreakerNoop,
   CIRCUIT_BREAKER,
-} from './circuit-breaker.stub';
+} from './circuit-breaker.noop';

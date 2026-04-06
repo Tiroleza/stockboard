@@ -4,10 +4,8 @@ import { PrismaModule } from '../../../prisma/prisma.module';
 import { RedisModule } from '../../../redis/redis.module';
 import { QueueModule } from '../../../queue/queue.module';
 import { CryptoModule } from '../../../../common/crypto/crypto.module';
-import {
-  CircuitBreakerStub,
-  CIRCUIT_BREAKER,
-} from '../../circuit-breaker/circuit-breaker.stub';
+import { CircuitBreakerService } from '../../circuit-breaker/circuit-breaker.service';
+import { CIRCUIT_BREAKER } from '../../circuit-breaker/circuit-breaker.noop';
 import { MercadoLivreAuthService } from './mercadolivre.auth.service';
 import { MercadoLivreOrdersService } from './mercadolivre.orders.service';
 import { MercadoLivreFinancialsService } from './mercadolivre.financials.service';
@@ -23,6 +21,10 @@ import { MercadoLivreAdapter } from './mercadolivre.adapter';
  *
  * ADR-005: the adapter facade is the single entry point for all external
  * consumers (SyncProcessor, MarketplaceModule).
+ *
+ * ADR-012: provides CircuitBreakerService (real implementation) bound to the
+ * CIRCUIT_BREAKER injection token so that MercadoLivreAdapter's circuit
+ * breaker is fully operational in production.
  */
 @Module({
   imports: [PrismaModule, RedisModule, CryptoModule, forwardRef(() => QueueModule)],
@@ -34,7 +36,7 @@ import { MercadoLivreAdapter } from './mercadolivre.adapter';
     MercadoLivreAdapter,
     {
       provide: CIRCUIT_BREAKER,
-      useClass: CircuitBreakerStub,
+      useClass: CircuitBreakerService,
     },
   ],
   exports: [MercadoLivreAdapter],

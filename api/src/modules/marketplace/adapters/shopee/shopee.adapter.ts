@@ -1,19 +1,17 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
 import { MarketplaceConnection } from '@prisma/client';
 
-import { MarketplaceAdapter } from '../../interfaces/marketplace-adapter.interface';
+import { CircuitBreaker } from '../../circuit-breaker/circuit-breaker.interface';
+import { CIRCUIT_BREAKER } from '../../circuit-breaker/circuit-breaker.noop';
 import {
   NormalizedFinancials,
   NormalizedOrder,
 } from '../../interfaces/normalized-types';
-import { CircuitBreaker } from '../../circuit-breaker/circuit-breaker.interface';
-import { CIRCUIT_BREAKER } from '../../circuit-breaker/circuit-breaker.stub';
+import { BaseAdapter } from '../base/base-adapter';
 import { ShopeeAuthService } from './shopee.auth.service';
 import { ShopeeFinancialsService } from './shopee.financials.service';
 import { ShopeeOrdersService } from './shopee.orders.service';
 import { ShopeeWebhookService } from './shopee.webhook.service';
-
-const MARKETPLACE_NAME = 'SHOPEE';
 
 /**
  * Facade that implements the common MarketplaceAdapter contract for Shopee.
@@ -21,74 +19,41 @@ const MARKETPLACE_NAME = 'SHOPEE';
  * ADR-002: All marketplace-specific logic is encapsulated inside this NestJS
  * module — no raw Shopee types may cross module boundaries.
  * ADR-005: Delegates to sub-services; circuit breaker checked before every
- * external call; token refresh is preemptive (handled inside the auth service).
- * ADR-012: Circuit breaker state tracked per marketplace name; success/failure
- * recorded after every adapter call.
+ * external call via BaseAdapter; token refresh is preemptive (handled inside
+ * the auth service).
+ * ADR-012: Circuit breaker state tracked per marketplace name via
+ * CircuitBreakerService; success/failure recorded after every call by
+ * BaseAdapter.
  */
 @Injectable()
-export class ShopeeAdapter implements MarketplaceAdapter {
-  private readonly logger = new Logger(ShopeeAdapter.name);
+export class ShopeeAdapter extends BaseAdapter {
+  protected readonly marketplace = 'SHOPEE';
+  protected readonly logger = new Logger(ShopeeAdapter.name);
 
   constructor(
     private readonly authService: ShopeeAuthService,
     private readonly ordersService: ShopeeOrdersService,
     private readonly financialsService: ShopeeFinancialsService,
     private readonly webhookService: ShopeeWebhookService,
-    @Inject(CIRCUIT_BREAKER) private readonly circuitBreaker: CircuitBreaker,
-  ) {}
+    @Inject(CIRCUIT_BREAKER) circuitBreaker: CircuitBreaker,
+  ) {
+    super(circuitBreaker);
+  }
 
-  // ── MarketplaceAdapter implementation ──────────────────────────────────────
+  // ── BaseAdapter hooks ───────────────────────────────────────────────────────
 
   /**
    * Fetch orders changed since `since` (incremental) or all orders (full
    * resync when omitted — only triggered manually or on first connection).
    *
-   * ADR-005: throws when circuit breaker is OPEN so the BullMQ processor can
-   * move the job to the dead-letter set rather than spinning silently.
+   * Circuit breaker guard and success/failure recording are handled by
+   * BaseAdapter.fetchOrders().
    */
-  async fetchOrders(
+  protected async doFetchOrders(
     connection: MarketplaceConnection,
     since?: Date,
   ): Promise<NormalizedOrder[]> {
-    if (this.circuitBreaker.isOpen(MARKETPLACE_NAME)) {
-      this.logger.warn({
-        message: 'Circuit breaker OPEN — fetchOrders skipped',
-        module: 'ShopeeAdapter',
-        marketplace: MARKETPLACE_NAME,
-        tenantId: connection.tenantId,
-      });
-      throw new Error(
-        `Circuit breaker is OPEN for ${MARKETPLACE_NAME} — fetchOrders aborted`,
-      );
-    }
-
-    try {
-      const orders = await this.ordersService.fetchOrders(connection, since);
-      this.circuitBreaker.recordSuccess(MARKETPLACE_NAME);
-
-      this.logger.log({
-        message: 'fetchOrders completed',
-        module: 'ShopeeAdapter',
-        marketplace: MARKETPLACE_NAME,
-        tenantId: connection.tenantId,
-        count: orders.length,
-        since: since?.toISOString() ?? 'full-resync',
-      });
-
-      return orders;
-    } catch (err) {
-      this.circuitBreaker.recordFailure(MARKETPLACE_NAME);
-
-      this.logger.error({
-        message: 'fetchOrders failed',
-        module: 'ShopeeAdapter',
-        marketplace: MARKETPLACE_NAME,
-        tenantId: connection.tenantId,
-        error: (err as Error).message,
-      });
-
-      throw err;
-    }
+    return this.ordersService.fetchOrders(connection, since);
   }
 
   /**
@@ -97,54 +62,14 @@ export class ShopeeAdapter implements MarketplaceAdapter {
    * ADR-005: returns empty collections when Shopee escrow API is unavailable —
    * never fabricates data.
    */
-  async fetchFinancials(
+  protected async doFetchFinancials(
     connection: MarketplaceConnection,
     since?: Date,
   ): Promise<NormalizedFinancials> {
-    if (this.circuitBreaker.isOpen(MARKETPLACE_NAME)) {
-      this.logger.warn({
-        message: 'Circuit breaker OPEN — fetchFinancials skipped',
-        module: 'ShopeeAdapter',
-        marketplace: MARKETPLACE_NAME,
-        tenantId: connection.tenantId,
-      });
-      throw new Error(
-        `Circuit breaker is OPEN for ${MARKETPLACE_NAME} — fetchFinancials aborted`,
-      );
-    }
-
-    try {
-      const financials = await this.financialsService.fetchFinancials(
-        connection,
-        since,
-      );
-      this.circuitBreaker.recordSuccess(MARKETPLACE_NAME);
-
-      this.logger.log({
-        message: 'fetchFinancials completed',
-        module: 'ShopeeAdapter',
-        marketplace: MARKETPLACE_NAME,
-        tenantId: connection.tenantId,
-        paymentsCount: financials.payments.length,
-        feesCount: financials.fees.length,
-        since: since?.toISOString() ?? 'full-resync',
-      });
-
-      return financials;
-    } catch (err) {
-      this.circuitBreaker.recordFailure(MARKETPLACE_NAME);
-
-      this.logger.error({
-        message: 'fetchFinancials failed',
-        module: 'ShopeeAdapter',
-        marketplace: MARKETPLACE_NAME,
-        tenantId: connection.tenantId,
-        error: (err as Error).message,
-      });
-
-      throw err;
-    }
+    return this.financialsService.fetchFinancials(connection, since);
   }
+
+  // ── MarketplaceAdapter methods not covered by BaseAdapter ───────────────────
 
   /**
    * Refresh the Shopee access token preemptively before expiration.
@@ -158,15 +83,13 @@ export class ShopeeAdapter implements MarketplaceAdapter {
 
       this.logger.log({
         message: 'Token refresh completed',
-        module: 'ShopeeAdapter',
-        marketplace: MARKETPLACE_NAME,
+        marketplace: this.marketplace,
         tenantId: connection.tenantId,
       });
     } catch (err) {
       this.logger.error({
         message: 'Token refresh failed — alert required (ADR-005)',
-        module: 'ShopeeAdapter',
-        marketplace: MARKETPLACE_NAME,
+        marketplace: this.marketplace,
         tenantId: connection.tenantId,
         error: (err as Error).message,
       });

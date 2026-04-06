@@ -6,6 +6,7 @@ import { Env } from '../../../../config/env.validation';
 import { AesService } from '../../../../common/crypto/aes.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { RedisService } from '../../../redis/redis.service';
+import { BaseAuthService } from '../base/base-auth.service';
 
 /**
  * Shopee OAuth 2.0 token exchange and lifecycle management.
@@ -18,20 +19,16 @@ import { RedisService } from '../../../redis/redis.service';
  * must be signed with an HMAC-SHA256 signature derived from:
  *   partner_id + path + timestamp + (access_token | shop_id)
  *
- * Cache TTL = expires_in - 300 s to ensure we never serve an expired token
- * from the cache.
+ * Cache TTL = expire_in - CACHE_SAFETY_MARGIN_SECONDS to ensure we never
+ * serve an expired token from the cache (see BaseAuthService).
  */
 
 const SHOPEE_AUTH_BASE = 'https://partner.shopeemobile.com/api/v2';
-/** Seconds before expiry at which a preemptive refresh is triggered (5 min). */
-const PREEMPTIVE_REFRESH_THRESHOLD_SECONDS = 300;
-/** Minimum cache safety margin so a cached token is never returned stale. */
-const CACHE_SAFETY_MARGIN_SECONDS = 300;
 
 interface ShopeeTokenResponse {
   access_token: string;
   refresh_token: string;
-  expire_in: number;        // seconds until access_token expires
+  expire_in: number;               // seconds until access_token expires
   refresh_token_expire_in: number;
   shop_id: number;
   partner_id: number;
@@ -40,24 +37,27 @@ interface ShopeeTokenResponse {
 }
 
 @Injectable()
-export class ShopeeAuthService {
-  private readonly logger = new Logger(ShopeeAuthService.name);
+export class ShopeeAuthService extends BaseAuthService {
+  protected readonly logger = new Logger(ShopeeAuthService.name);
+  protected readonly marketplace = 'SHOPEE';
 
   constructor(
     private readonly config: ConfigService<Env, true>,
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly aes: AesService,
-  ) {}
+  ) {
+    super();
+  }
 
   // ── Public API ──────────────────────────────────────────────────────────────
 
   /**
    * Exchange an authorization code for tokens and persist the connection.
    *
-   * @param tenantId  Tenant that initiated the OAuth flow.
-   * @param code      Authorization code returned by Shopee after user consent.
-   * @param shopId    Shopee shop ID associated with the authenticated shop.
+   * @param tenantId Tenant that initiated the OAuth flow.
+   * @param code     Authorization code returned by Shopee after user consent.
+   * @param shopId   Shopee shop ID associated with the authenticated shop.
    * @returns The newly created or updated MarketplaceConnection row.
    */
   async connect(
@@ -65,7 +65,9 @@ export class ShopeeAuthService {
     code: string,
     shopId: number,
   ): Promise<MarketplaceConnection> {
-    const partnerId = Number(this.config.get('SHOPEE_PARTNER_ID', { infer: true }));
+    const partnerId = Number(
+      this.config.get('SHOPEE_PARTNER_ID', { infer: true }),
+    );
     const path = '/api/v2/auth/token/get';
     const timestamp = Math.floor(Date.now() / 1000);
     const sign = this.generateSignature(path, timestamp);
@@ -83,8 +85,7 @@ export class ShopeeAuthService {
       const raw = await response.text().catch(() => '');
       this.logger.error({
         message: 'Shopee auth code exchange failed',
-        module: 'ShopeeAuthService',
-        marketplace: 'SHOPEE',
+        marketplace: this.marketplace,
         endpoint: url,
         httpStatus: response.status,
         responseBody: raw.slice(0, 1024),
@@ -99,8 +100,7 @@ export class ShopeeAuthService {
     if (tokenResponse.error && tokenResponse.error !== '') {
       this.logger.error({
         message: 'Shopee auth code exchange returned API error',
-        module: 'ShopeeAuthService',
-        marketplace: 'SHOPEE',
+        marketplace: this.marketplace,
         endpoint: url,
         shopeeError: tokenResponse.error,
         shopeeMessage: tokenResponse.message,
@@ -114,7 +114,7 @@ export class ShopeeAuthService {
 
     this.logger.log({
       message: 'Shopee OAuth connection established',
-      module: 'ShopeeAuthService',
+      marketplace: this.marketplace,
       tenantId,
       shopId,
     });
@@ -125,7 +125,7 @@ export class ShopeeAuthService {
   /**
    * Soft-delete the marketplace connection and purge the cached token.
    *
-   * @param tenantId  Tenant whose Shopee connection should be removed.
+   * @param tenantId Tenant whose Shopee connection should be removed.
    */
   async disconnect(tenantId: string): Promise<void> {
     await (this.prisma as any).marketplaceConnection.updateMany({
@@ -146,7 +146,7 @@ export class ShopeeAuthService {
 
     this.logger.log({
       message: 'Shopee connection disconnected',
-      module: 'ShopeeAuthService',
+      marketplace: this.marketplace,
       tenantId,
     });
   }
@@ -173,19 +173,20 @@ export class ShopeeAuthService {
     // 2. Cache miss — decrypt from DB and check expiry.
     const accessToken = this.aes.decrypt(connection.accessToken);
 
-    const needsRefresh = this.isNearExpiry(connection.expiresAt);
-    if (needsRefresh) {
+    if (this.isNearExpiry(connection.expiresAt)) {
       // Preemptive refresh: get a fresh token before the current one expires.
       await this.refreshToken(connection);
 
       // Fetch updated connection to return the newly issued token.
-      const updated = await (this.prisma as any).marketplaceConnection.findFirst({
-        where: {
-          tenantId: connection.tenantId,
-          marketplace: MarketplaceType.SHOPEE,
-          deletedAt: null,
+      const updated = await (this.prisma as any).marketplaceConnection.findFirst(
+        {
+          where: {
+            tenantId: connection.tenantId,
+            marketplace: MarketplaceType.SHOPEE,
+            deletedAt: null,
+          },
         },
-      });
+      );
       if (updated) {
         return this.aes.decrypt(updated.accessToken);
       }
@@ -208,7 +209,6 @@ export class ShopeeAuthService {
   /**
    * POST a refresh-token grant to Shopee, then update DB + Redis.
    *
-   * Implements MarketplaceAdapter#refreshToken.
    * ADR-005 rule 6: called preemptively, not after a 401.
    */
   async refreshToken(connection: MarketplaceConnection): Promise<void> {
@@ -218,7 +218,9 @@ export class ShopeeAuthService {
       );
     }
 
-    const partnerId = Number(this.config.get('SHOPEE_PARTNER_ID', { infer: true }));
+    const partnerId = Number(
+      this.config.get('SHOPEE_PARTNER_ID', { infer: true }),
+    );
     const decryptedRefreshToken = this.aes.decrypt(connection.refreshToken);
 
     // Shopee requires the shop_id when refreshing tokens. It is stored in the
@@ -252,8 +254,7 @@ export class ShopeeAuthService {
       const raw = await response.text().catch(() => '');
       this.logger.error({
         message: 'Shopee token refresh failed',
-        module: 'ShopeeAuthService',
-        marketplace: 'SHOPEE',
+        marketplace: this.marketplace,
         endpoint: url,
         httpStatus: response.status,
         responseBody: raw.slice(0, 1024),
@@ -268,8 +269,7 @@ export class ShopeeAuthService {
     if (tokenResponse.error && tokenResponse.error !== '') {
       this.logger.error({
         message: 'Shopee token refresh returned API error',
-        module: 'ShopeeAuthService',
-        marketplace: 'SHOPEE',
+        marketplace: this.marketplace,
         shopeeError: tokenResponse.error,
         shopeeMessage: tokenResponse.message,
       });
@@ -282,7 +282,7 @@ export class ShopeeAuthService {
 
     this.logger.log({
       message: 'Shopee token refreshed',
-      module: 'ShopeeAuthService',
+      marketplace: this.marketplace,
       tenantId: connection.tenantId,
       shopId,
     });
@@ -303,9 +303,9 @@ export class ShopeeAuthService {
    * Shopee signature formula:
    *   HMAC-SHA256(partner_key, "{partner_id}{path}{timestamp}")
    *
-   * @param path       The API path including leading slash (e.g. '/api/v2/order/get_order_list').
-   * @param timestamp  Unix timestamp in seconds (must match the query param).
-   * @returns          Hex-encoded HMAC-SHA256 digest.
+   * @param path      The API path including leading slash (e.g. '/api/v2/order/get_order_list').
+   * @param timestamp Unix timestamp in seconds (must match the query param).
+   * @returns         Hex-encoded HMAC-SHA256 digest.
    */
   generateSignature(path: string, timestamp: number): string {
     const partnerId = this.config.get('SHOPEE_PARTNER_ID', { infer: true });
@@ -330,9 +330,7 @@ export class ShopeeAuthService {
   ): Promise<MarketplaceConnection> {
     const encryptedAccess = this.aes.encrypt(tokenResponse.access_token);
     const encryptedRefresh = this.aes.encrypt(tokenResponse.refresh_token);
-    const expiresAt = new Date(
-      Date.now() + tokenResponse.expire_in * 1000,
-    );
+    const expiresAt = new Date(Date.now() + tokenResponse.expire_in * 1000);
 
     const connection = await (
       this.prisma as any
@@ -362,10 +360,7 @@ export class ShopeeAuthService {
     });
 
     // Cache the plaintext token to avoid decrypt overhead on every request.
-    const cacheTtl = Math.max(
-      0,
-      tokenResponse.expire_in - CACHE_SAFETY_MARGIN_SECONDS,
-    );
+    const cacheTtl = this.computeCacheTtlFromExpiresIn(tokenResponse.expire_in);
     if (cacheTtl > 0) {
       await this.redis.setOAuthToken(
         tenantId,
@@ -376,27 +371,6 @@ export class ShopeeAuthService {
     }
 
     return connection;
-  }
-
-  /**
-   * Returns true when the token expires within the preemptive refresh window.
-   */
-  private isNearExpiry(expiresAt: Date | null): boolean {
-    if (!expiresAt) return true; // unknown expiry — always refresh
-    const secondsUntilExpiry = (expiresAt.getTime() - Date.now()) / 1000;
-    return secondsUntilExpiry < PREEMPTIVE_REFRESH_THRESHOLD_SECONDS;
-  }
-
-  /**
-   * Compute a safe cache TTL based on the token's expiresAt timestamp.
-   * Returns 0 if the token is already expired or within the safety margin.
-   */
-  private computeCacheTtl(expiresAt: Date | null): number {
-    if (!expiresAt) return 0;
-    const secondsUntilExpiry = Math.floor(
-      (expiresAt.getTime() - Date.now()) / 1000,
-    );
-    return Math.max(0, secondsUntilExpiry - CACHE_SAFETY_MARGIN_SECONDS);
   }
 
   /** Redis key for the Shopee access token of a given tenant. */
