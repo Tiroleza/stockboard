@@ -53,6 +53,10 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this._client.auditLog;
   }
 
+  get emailChangeRequest() {
+    return this._client.emailChangeRequest;
+  }
+
   // ── Utility methods ────────────────────────────────────────────────────────
 
   get $transaction() {
