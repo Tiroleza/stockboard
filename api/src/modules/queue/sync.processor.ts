@@ -225,11 +225,10 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
     };
 
     try {
-      await this.redis.setSyncState(
-        tenantId,
-        marketplace,
-        JSON.stringify(syncState),
-      );
+      await Promise.all([
+        this.redis.setSyncState(tenantId, marketplace, JSON.stringify(syncState)),
+        this.redis.setLastSyncAt(marketplace, syncedAt.toISOString()),
+      ]);
     } catch (err) {
       this.logger.error({
         message: 'Failed to write sync state to Redis',

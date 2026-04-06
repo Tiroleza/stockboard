@@ -66,6 +66,27 @@ export class RedisService implements OnModuleDestroy {
     await this.client.set(`kpi_cache:${tenantId}`, data, 'EX', TTL_KPI_CACHE);
   }
 
+  // ── Global sync tracking (per marketplace, cross-tenant — ADR-011 /health) ─
+
+  async getLastSyncAt(marketplace: string): Promise<string | null> {
+    return this.client.get(`last_sync:${marketplace}`);
+  }
+
+  async setLastSyncAt(marketplace: string, isoTimestamp: string): Promise<void> {
+    await this.client.set(`last_sync:${marketplace}`, isoTimestamp, 'EX', TTL_SYNC_STATE);
+  }
+
+  async getAllLastSyncAt(marketplaces: string[]): Promise<Record<string, string | null>> {
+    if (marketplaces.length === 0) return {};
+    const keys = marketplaces.map((m) => `last_sync:${m}`);
+    const values = await this.client.mget(...keys);
+    const result: Record<string, string | null> = {};
+    for (let i = 0; i < marketplaces.length; i++) {
+      result[marketplaces[i]] = values[i];
+    }
+    return result;
+  }
+
   // ── Generic helpers ────────────────────────────────────────────────────────
 
   async invalidateKpiCache(tenantId: string): Promise<void> {

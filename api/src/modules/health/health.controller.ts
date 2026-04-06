@@ -4,10 +4,16 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
+import { MarketplaceType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
 type ComponentStatus = 'up' | 'down';
+
+interface SyncStatus {
+  marketplace: MarketplaceType;
+  lastSyncAt: string | null;
+}
 
 interface HealthResponse {
   status: 'ok' | 'degraded';
@@ -17,6 +23,7 @@ interface HealthResponse {
     database: ComponentStatus;
     redis: ComponentStatus;
   };
+  sync: SyncStatus[];
 }
 
 @Controller('health')
@@ -29,14 +36,23 @@ export class HealthController {
   /**
    * Health probe endpoint (ADR-011).
    * Returns 200 when all components are healthy, 503 when any is degraded.
+   * Includes last_sync_at per marketplace for observability.
    * Does NOT expose sensitive internal state (connection strings, stack traces).
    */
   @Get()
   async check(): Promise<HealthResponse> {
-    const [dbOk, redisOk] = await Promise.all([
+    const marketplaces = Object.values(MarketplaceType);
+
+    const [dbOk, redisOk, syncMap] = await Promise.all([
       this.checkDatabase(),
       this.redis.ping(),
+      this.redis.getAllLastSyncAt(marketplaces).catch((): Record<string, string | null> => ({})),
     ]);
+
+    const sync: SyncStatus[] = marketplaces.map((marketplace) => ({
+      marketplace,
+      lastSyncAt: syncMap[marketplace] ?? null,
+    }));
 
     const allHealthy = dbOk && redisOk;
 
@@ -48,6 +64,7 @@ export class HealthController {
         database: dbOk ? 'up' : 'down',
         redis: redisOk ? 'up' : 'down',
       },
+      sync,
     };
 
     if (!allHealthy) {

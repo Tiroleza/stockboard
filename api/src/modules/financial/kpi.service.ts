@@ -1,11 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MarketplaceType, OrderStatus } from '@prisma/client';
+import { FeeType, MarketplaceType, OrderStatus, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { MarginService } from './margin.service';
-import { ReconciliationService } from './reconciliation.service';
 import { KpiResponse, MarketplaceKpi } from './types';
-import { ReconciliationStatus } from './types';
 
 @Injectable()
 export class KpiService {
@@ -14,8 +11,6 @@ export class KpiService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
-    private readonly marginService: MarginService,
-    private readonly reconciliationService: ReconciliationService,
   ) {}
 
   /**
@@ -26,6 +21,9 @@ export class KpiService {
    *
    * KPIs computed server-side — never in the frontend (ADR-006).
    * All monetary values in centavos (ADR-006).
+   *
+   * Optimized: single Prisma query with all includes, margins and
+   * reconciliation computed in-memory (was 3 round-trips).
    */
   async computeKpis(tenantId: string): Promise<KpiResponse> {
     // 1. Cache check
@@ -45,7 +43,8 @@ export class KpiService {
       tenantId,
     });
 
-    // 2. Fetch active orders (exclude CANCELLED and RETURNED)
+    // 2. Single query: fetch orders with all relations needed for
+    //    revenue, margins, and reconciliation (replaces 3 separate round-trips)
     const activeStatuses: OrderStatus[] = [
       OrderStatus.PENDING,
       OrderStatus.PAID,
@@ -59,82 +58,113 @@ export class KpiService {
         deletedAt: null,
         status: { in: activeStatuses },
       },
-      select: {
-        id: true,
-        marketplace: true,
-        totalAmountCents: true,
+      include: {
+        items: true,
+        fees: { where: { deletedAt: null } },
+        payments: {
+          where: { deletedAt: null, status: PaymentStatus.APPROVED },
+          orderBy: { paidAt: 'desc' },
+        },
       },
     });
 
+    // 3. Compute aggregates in-memory
     const orderVolume = orders.length;
     const totalRevenueCents = orders.reduce((acc, o) => acc + o.totalAmountCents, 0);
     const averageTicketCents = orderVolume > 0 ? Math.round(totalRevenueCents / orderVolume) : 0;
 
-    // 3. Margin computation — batch fetch for efficiency
-    const orderIds = orders.map((o) => o.id);
-    const marginResults = await this.marginService.calculateMarginBatch(orderIds);
+    // 4. Margin computation in-memory (same logic as MarginService)
+    let marginSum = 0;
+    let marginCount = 0;
 
-    // Only orders with a non-null margin contribute to the average
-    const marginsWithData = marginResults.filter((m) => m.netMarginPercent !== null);
-    let averageMarginPercent: number | null = null;
-    if (marginsWithData.length > 0) {
-      const sumMargin = marginsWithData.reduce((acc, m) => acc + (m.netMarginPercent ?? 0), 0);
-      // Integer division rounded — result is still 2-decimal-place integer (e.g. 2350 = 23.50%)
-      averageMarginPercent = Math.round(sumMargin / marginsWithData.length);
-    }
+    // Per-marketplace accumulators
+    const mpData = new Map<MarketplaceType, {
+      revenueCents: number;
+      orderVolume: number;
+      marginSum: number;
+      marginCount: number;
+      matched: number;
+      total: number;
+    }>();
 
-    // 4. Reconciliation match rate
-    const reconciliationResults = await this.reconciliationService.reconcile(tenantId);
-    const totalReconItems = reconciliationResults.length;
-    const matchedCount = reconciliationResults.filter(
-      (r) => r.status === ReconciliationStatus.MATCHED,
-    ).length;
-    const matchRate = totalReconItems > 0 ? Math.round((matchedCount / totalReconItems) * 10000) / 100 : 100;
+    for (const order of orders) {
+      // ── Margin ──
+      const revenueCents = order.totalAmountCents;
+      const shippingCostCents = order.shippingCostCents;
 
-    // 5. Per-marketplace breakdown
-    const marketplaces = Object.values(MarketplaceType);
-    const byMarketplace: MarketplaceKpi[] = [];
-
-    for (const marketplace of marketplaces) {
-      const mpOrders = orders.filter((o) => o.marketplace === marketplace);
-      if (mpOrders.length === 0) continue;
-
-      const mpOrderIds = mpOrders.map((o) => o.id);
-      const mpRevenueCents = mpOrders.reduce((acc, o) => acc + o.totalAmountCents, 0);
-      const mpOrderVolume = mpOrders.length;
-      const mpAverageTicketCents =
-        mpOrderVolume > 0 ? Math.round(mpRevenueCents / mpOrderVolume) : 0;
-
-      // Margin for this marketplace's orders (already computed in bulk above)
-      const mpMarginMap = new Map(marginResults.map((m) => [m.orderId, m]));
-      const mpMarginsWithData = mpOrderIds
-        .map((id) => mpMarginMap.get(id))
-        .filter((m) => m !== undefined && m.netMarginPercent !== null);
-
-      let mpAverageMarginPercent: number | null = null;
-      if (mpMarginsWithData.length > 0) {
-        const mpSumMargin = mpMarginsWithData.reduce(
-          (acc, m) => acc + (m?.netMarginPercent ?? 0),
-          0,
-        );
-        mpAverageMarginPercent = Math.round(mpSumMargin / mpMarginsWithData.length);
+      let totalFeesCents = 0;
+      for (const fee of order.fees) {
+        if (fee.type !== FeeType.SHIPPING) {
+          totalFeesCents += fee.amountCents;
+        }
       }
 
-      // Match rate for this marketplace
-      const mpReconResults = reconciliationResults.filter((r) =>
-        r.orderId !== null && mpOrderIds.includes(r.orderId),
+      const totalItemFeeCents = order.items.reduce(
+        (acc, item) => acc + item.feeCents * item.quantity,
+        0,
       );
-      const mpTotalRecon = mpReconResults.length;
-      const mpMatched = mpReconResults.filter(
-        (r) => r.status === ReconciliationStatus.MATCHED,
-      ).length;
-      const mpMatchRate =
-        mpTotalRecon > 0 ? Math.round((mpMatched / mpTotalRecon) * 10000) / 100 : 100;
+      const productCostCents =
+        order.items.length > 0 && totalItemFeeCents > 0 ? totalItemFeeCents : null;
+
+      let netMarginPercent: number | null = null;
+      if (productCostCents !== null) {
+        const netMarginCents = revenueCents - totalFeesCents - shippingCostCents - productCostCents;
+        if (revenueCents !== 0) {
+          netMarginPercent = Math.round((netMarginCents / revenueCents) * 10000);
+        }
+      }
+
+      if (netMarginPercent !== null) {
+        marginSum += netMarginPercent;
+        marginCount++;
+      }
+
+      // ── Reconciliation (in-memory) ──
+      const approvedPayments = order.payments;
+      let isMatched = false;
+      if (approvedPayments.length > 0) {
+        isMatched = approvedPayments[0].amountCents === order.totalAmountCents;
+      }
+
+      // ── Per-marketplace accumulation ──
+      let mp = mpData.get(order.marketplace);
+      if (!mp) {
+        mp = { revenueCents: 0, orderVolume: 0, marginSum: 0, marginCount: 0, matched: 0, total: 0 };
+        mpData.set(order.marketplace, mp);
+      }
+      mp.revenueCents += order.totalAmountCents;
+      mp.orderVolume++;
+      mp.total++;
+      if (isMatched) mp.matched++;
+      if (netMarginPercent !== null) {
+        mp.marginSum += netMarginPercent;
+        mp.marginCount++;
+      }
+    }
+
+    const averageMarginPercent = marginCount > 0 ? Math.round(marginSum / marginCount) : null;
+
+    // Global match rate
+    const totalReconItems = orders.length;
+    let globalMatched = 0;
+    for (const mp of mpData.values()) {
+      globalMatched += mp.matched;
+    }
+    const matchRate = totalReconItems > 0
+      ? Math.round((globalMatched / totalReconItems) * 10000) / 100
+      : 100;
+
+    // 5. Per-marketplace breakdown
+    const byMarketplace: MarketplaceKpi[] = [];
+    for (const [marketplace, mp] of mpData) {
+      const mpAverageTicketCents = mp.orderVolume > 0 ? Math.round(mp.revenueCents / mp.orderVolume) : 0;
+      const mpAverageMarginPercent = mp.marginCount > 0 ? Math.round(mp.marginSum / mp.marginCount) : null;
+      const mpMatchRate = mp.total > 0 ? Math.round((mp.matched / mp.total) * 10000) / 100 : 100;
 
       byMarketplace.push({
         marketplace,
-        totalRevenueCents: mpRevenueCents,
-        orderVolume: mpOrderVolume,
+        totalRevenueCents: mp.revenueCents,
+        orderVolume: mp.orderVolume,
         averageTicketCents: mpAverageTicketCents,
         averageMarginPercent: mpAverageMarginPercent,
         matchRate: mpMatchRate,
