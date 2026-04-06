@@ -473,12 +473,9 @@ export default function DashboardPage() {
   }));
 
   return (
-    <div className="space-y-8 p-4 sm:p-6 lg:p-8">
+    <div className="space-y-8 md:pt-2">
       {/* Page header */}
       <div>
-        <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-          {STRINGS.app.name}
-        </p>
         <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">
           {s.title}
         </h1>
