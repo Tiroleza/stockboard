@@ -234,7 +234,7 @@ Dados realistas para demo. O seed popula o banco com dados que fluem pela stack 
 
 ---
 
-## Semana 4 — Dashboard UI
+## Semana 4 — Dashboard UI ✓ COMPLETA
 
 Todas as paginas em paralelo via subagents `ui` independentes. Cada subagent edita apenas seus proprios arquivos de rota/pagina — sem conflito.
 
@@ -286,38 +286,53 @@ Pagina principal — primeira coisa que o usuario ve apos login.
 
 ---
 
-## Semana 5 — Hardening + Reports + E2E
+## Semana 5 — Hardening + Reports + E2E ⏳ EM ANDAMENTO
 
 Tudo que foi adiado das semanas anteriores + polish para ficar production-ready. Agents operam em arquivos disjuntos — paralelismo total.
 
 **Pre-condicao:** Semana 4 completa. Todos os endpoints REST funcionando. Auth e guards operacionais.
 
-### Paralelo (agents simultaneos — arquivos disjuntos)
+### Decisoes pragmaticas (MVP)
 
-| Tarefa | Agent | Entregavel |
+| Item | Decisao | Razao |
 |---|---|---|
-| Export CSV client-side (PapaParse): datasets < 1000 rows gerados no browser, botao nas paginas de pedidos e KPIs | `financial-engine` | Arquivo CSV gerado sem round-trip ao servidor |
-| Export PDF client-side (jsPDF): mesma regra de tamanho; header obrigatorio: nome do merchant, periodo, timestamp, filtro de marketplace | `financial-engine` | PDF com cabecalho padrao; valores identicos ao dashboard |
-| Alertas configuráveis por merchant: thresholds de margem minima e % de divergencia; disparados apos ciclo de sync completo | `financial-engine` | Sistema de alertas com thresholds por tenant, nao globais |
-| OpenAPI spec gerada via NestJS Swagger decorators; endpoint `/api/docs` navegavel; spec usada como documentacao viva | `architect` | Todos os endpoints do MVP documentados |
-| `AppError` hierarchy: classes de erro padronizadas no backend; error boundaries no frontend capturando e exibindo mensagem amigavel | `architect` + `ui` | Nenhum stack trace vaza para o usuario; erros tem codigo e mensagem legivel |
-| Rate limiting nos endpoints de auth (login, register, refresh) e nos endpoints de export | `security` | Protecao contra brute force e abuso de export |
-| LGPD minimo: checkbox de consentimento no registro, soft-delete de conta com grace period, endpoint de data export do usuario | `security` | Conformidade minima documentada |
-| Audit log: tabela `AuditLog` append-only com campos obrigatorios (user_id, action, timestamp, ip, resource); middleware registrando login, logout, connect/disconnect marketplace, export | `security` | Acoes criticas rastreadas sem possibilidade de alteracao |
-| Supabase RLS: policies de `tenant_id` em todas as tabelas com dados de usuario; validacao de que queries sem `tenant_id` sao rejeitadas | `data-layer` | Isolamento de tenant no nivel do banco, nao so na aplicacao |
-| Structured logging JSON em todos os modulos: campos obrigatorios (timestamp, level, requestId, module, message); `/health` checando DB ping, Redis ping e `last_sync_at` por marketplace | `data-layer` | Observabilidade minima; `/health` retorna 200 ou 503 com detalhe do que falhou |
-| Circuit breaker real nos adapters ML + Shopee: substituir stub; threshold padrao 5 falhas / 60s; dashboard mostra dados cacheados com indicador de staleness quando OPEN | `integrations` | Resiliencia real; usuario nao ve tela de erro se um marketplace cair |
-| **Refactor:** extrair classes base para eliminar duplicacao entre adapters ML e Shopee — `BaseAdapter` (facade com circuit breaker), `BaseAuthService` (getValidToken, isNearExpiry, computeCacheTtl, persist), `BaseOrdersPersistence`, `BaseWebhookService` (verify+dedup+enqueue). ~70% do codigo e copy-paste; Amazon/Magalu vao amplificar o problema | `integrations` + `architect` | Cada novo marketplace implementa apenas a parte especifica (API calls + normalizacao); logica comum herdada |
-| **Fix:** remover todos os casts `(this.prisma as any)` nos services (auth, orders, financials, sync processor) — ajustar tipagem do PrismaService para expor os models corretamente | `data-layer` | Type-safety do Prisma restaurada; erros de campo/tipo detectados em build |
-| **Fix seguranca:** gerar dummy bcrypt hash valido no `AuthService.login()` — hash atual (`$2b$12$invalid...`) nao e formato bcrypt valido, `bcrypt.compare` falha rapido sem custo real, derrotando parcialmente a protecao contra timing attack | `security` | Timing do login consistente independente da existencia do usuario |
+| Supabase RLS | **ADIADO** | App usa PrismaPg direto, sem Supabase runtime. Tenant isolation ja funciona via `WHERE tenantId` no Prisma. |
+| Adapter refactor | **ESCOPO REDUZIDO** | Extraido apenas `BaseAdapter` (circuit breaker guard) e `BaseAuthService` (getValidToken, isNearExpiry). Orders/webhook/financials services mantidos como estao. |
+| Alertas configuraveis | **SIMPLIFICADO** | Sem tabela AlertConfig ou UI admin. Defaults hardcoded com log estruturado — futuro sprint adiciona persistencia. |
+| OpenAPI | **MINIMO** | `@ApiTags` + `@ApiOperation` nos controllers. Sem `@ApiProperty` detalhado nos DTOs. |
+| LGPD | **MINIMO** | Endpoint soft-delete conta + export JSON dos dados. Sem cron de grace period. |
 
-### Sequencial (apos paralelo — E2E nos 3 fluxos criticos)
+### Fase 1 — Paralelo (5 agents simultaneos) ✓ COMPLETA
 
-| Tarefa | Agent | Entregavel |
+| Tarefa | Agent | Status |
 |---|---|---|
-| E2E: login → connect ML → ver home com KPIs → exportar CSV de pedidos | `test-engineer` | Fluxo principal de ponta a ponta validado |
-| E2E: connect Shopee → filtrar dashboard por marketplace → comparar ML vs Shopee | `test-engineer` | Fluxo multi-marketplace validado |
-| E2E: acessar reconciliacao → filtrar por `UNMATCHED_SALE` → exportar PDF do resultado | `test-engineer` | Fluxo financeiro critico validado |
+| Fix PrismaService typing (typed delegates, elimina 102 `as any`), AuditLog schema, Health endpoint (DB+Redis ping), KpiService cache fix | `data-layer` | ✓ `4a8b418` |
+| AppError hierarchy (5 subclasses), AllExceptionsFilter (envelope ADR-014), Swagger `/api/docs` em todos controllers | `architect` | ✓ `46f1b76` |
+| @nestjs/throttler (5/min login, 3/min register), bcrypt timing fix (TIMING_SAFE_HASH), audit log interceptor, LGPD endpoints (export + soft-delete) | `security` | ✓ `a4aabed` |
+| Circuit breaker real (CLOSED→OPEN→HALF_OPEN, 5 failures/60s), BaseAdapter + BaseAuthService, ML+Shopee refatorados | `integrations` | ✓ `eeee845` |
+| CSV export (PapaParse), PDF export (jsPDF c/ header ADR-010), ErrorBoundary, Toast (Zustand), ExportButtons em 3 paginas | `ui` | ✓ `ee21efc` |
+
+### Fase 2 — Sequencial (E2E nos 3 fluxos criticos) ⏸ PENDENTE
+
+> **PONTO DE PARADA (2026-04-06):** Fase 1 completa, buildando, 119/119 testes passando, pushed para origin. Proximo passo: lançar Agent 6 (`test-engineer`) para criar testes E2E com Playwright nos 3 fluxos abaixo.
+
+| Tarefa | Agent | Status |
+|---|---|---|
+| E2E: login → dashboard → KPIs → exportar CSV de pedidos | `test-engineer` | ⏸ pendente |
+| E2E: connections → filtrar Shopee → comparativo ML vs Shopee | `test-engineer` | ⏸ pendente |
+| E2E: reconciliacao → filtrar `UNMATCHED_SALE` → exportar PDF | `test-engineer` | ⏸ pendente |
+
+### Itens adiados para Semana 6 ou backlog
+
+| Item | Razao |
+|---|---|
+| Supabase RLS | MVP usa tenant isolation no Prisma; RLS e hardening de producao |
+| BaseOrdersPersistence + BaseWebhookService | Escopo reduzido — extrair quando Amazon/Magalu forem implementados |
+| Alertas com UI admin + AlertConfig table | Simplificado para log estruturado no MVP |
+| LGPD cascade deletion cron (30d grace) | Endpoint de soft-delete existe; cron de hard-delete e TODO producao |
+| Failed login audit logging | Interceptor so dispara em sucesso; precisa de exception filter separado |
+| `as any` casts restantes nos services que nao foram tocados | PrismaService agora tem typed delegates; services de orders, payments, marketplace precisam remover casts |
+| /health com last_sync_at por marketplace | Health checa DB+Redis; sync state agregation ainda nao implementada |
 
 ---
 
@@ -332,11 +347,11 @@ Reservada para:
 
 ### Debito tecnico identificado (Semana 3 review)
 
-| # | Item | Severidade | Esforco | Agent |
-|---|---|---|---|---|
-| 1 | `KpiService` faz 3 round-trips ao DB para o mesmo tenant (orders, marginBatch, reconcile) — queries sobrepostas. Consolidar em 1 query com includes e computar em memoria | Baixa (perf no MVP, critica em escala) | Medio | `financial-engine` |
-| 2 | `KpiService.invalidateCache()` usa hack `setWithTTL(key, '', 1)` mas `RedisService.invalidateKpiCache()` ja existe e usa `del()` — remover metodo duplicado | Baixa | Trivial | `financial-engine` |
-| 3 | `AuthService._generateTokens` tem prefixo `_` mas e publico (sem `private`) — testes chamam direto; corrigir visibilidade ou extrair interface testavel | Baixa | Trivial | `security` |
+| # | Item | Severidade | Status |
+|---|---|---|---|
+| 1 | `KpiService` faz 3 round-trips ao DB — consolidar em 1 query | Baixa (perf no MVP) | ⏸ Pendente (round-trips mantidos, cache fix aplicado) |
+| 2 | `KpiService.invalidateCache()` usa hack `setWithTTL(key, '', 1)` | Baixa | ✓ Corrigido — usa `invalidateKpiCache()` agora |
+| 3 | `AuthService._generateTokens` prefixo `_` desnecessario | Baixa | ✓ Corrigido — renomeado para `generateTokens` |
 
 ---
 
@@ -388,13 +403,34 @@ Reservada para:
 | `3a75f47` | test(api) | Unit tests auth service: register, login, refresh rotation, JWT, RBAC guards | Track D |
 | `c09411a` | docs | Agent memory updates: data-layer, financial-engine, integrations | — |
 
+### Semana 4 — Dashboard UI (2026-04-06)
+
+| Commit | Tipo | Descricao |
+|---|---|---|
+| `60d07c9` | fix(api) | Ajustes auth envelope, CORS, seed credentials, kpi route prefix |
+| `e56c7e3` | feat(api) | Endpoint reconciliation com summary e filtro marketplace |
+| `828e5e2` | feat(web) | Design system, TanStack Query, Recharts, hooks, strings, rotas lazy |
+| `18d7610` | feat(web) | Dashboard home: KPI cards, PerformanceMatrix, ChannelDistribution, ComparisonTable |
+| `2dfb5cc` | feat(web) | Orders page: cursor pagination, filtros URL, detail drawer |
+| `306a393` | feat(web) | Reconciliation page: summary cards, status badges, filtros URL |
+| `2befe4c` | feat(web) | Connections page: marketplace cards, circuit breaker pill, connect sheet |
+| `58292c1` | docs | Roadmap atualizado com conclusao semana 4 |
+
+### Semana 5 — Hardening + Reports (2026-04-06, Fase 1)
+
+| Commit | Tipo | Descricao | Agent |
+|---|---|---|---|
+| `4a8b418` | feat(api) | Fix PrismaService typing, AuditLog schema, Health endpoint DB+Redis, KpiService cache fix | data-layer |
+| `46f1b76` | feat(api) | AppError hierarchy, AllExceptionsFilter, Swagger em 5 controllers | architect |
+| `a4aabed` | feat(api) | Rate limiting, audit log interceptor, LGPD endpoints, bcrypt timing fix | security |
+| `eeee845` | feat(api) | Circuit breaker real (3 estados), BaseAdapter, BaseAuthService, ML+Shopee refatorados | integrations |
+| `ee21efc` | feat(web) | CSV/PDF export, ErrorBoundary, Toast system, ExportButtons em 3 paginas | ui |
+
 ### Metricas
 
-- **Total de commits:** 24
-- **Arquivos criados/modificados:** ~185
-- **Linhas adicionadas:** ~30.700
+- **Total de commits:** 37
 - **Testes:** 119 (5 suites), todos passando
-- **Build:** `tsc --noEmit` sem erros
+- **Build:** `tsc --noEmit` sem erros em api/ e web/
 
 ---
 
@@ -434,10 +470,13 @@ Semana 3:  integrations (Shopee) ──‖── financial-engine + data-layer �
                                                │
                                                └─→ test-engineer (Shopee + financial + auth)  ✓
                         │
-Semana 4:  ui-home ‖ ui-orders ‖ ui-reconciliation ‖ ui-connections  (paralelo, arquivos disjuntos)
+Semana 4:  ui-home ‖ ui-orders ‖ ui-reconciliation ‖ ui-connections  ✓ COMPLETA
                         │
-Semana 5:  financial ‖ architect ‖ security ‖ data-layer ‖ integrations  (paralelo, arquivos disjuntos)
-                                   └─→ test-engineer (E2E x3)
+Semana 5:  data-layer ‖ architect ‖ security ‖ integrations ‖ ui  ✓ Fase 1 COMPLETA
+                                   │
+                           ⏸ PARADO AQUI (2026-04-06)
+                                   │
+                                   └─→ test-engineer (E2E x3)  ⏸ PENDENTE
                         │
 Semana 6:  ░░░░░░░░░░░░░░ buffer ░░░░░░░░░░░░░░
 ```
