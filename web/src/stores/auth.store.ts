@@ -6,6 +6,7 @@ type UserRole = 'OWNER' | 'ASSISTANT';
 interface AuthUser {
   id: string;
   email: string;
+  name?: string | null;
   role: UserRole;
   tenantId: string;
 }
@@ -14,6 +15,7 @@ interface AuthState {
   user: AuthUser | null;
   accessToken: string | null;
   setAuth: (user: AuthUser, accessToken: string) => void;
+  setUserName: (name: string) => void;
   clearAuth: () => void;
 }
 
@@ -23,6 +25,10 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       accessToken: null,
       setAuth: (user, accessToken) => set({ user, accessToken }),
+      setUserName: (name) =>
+        set((state) => ({
+          user: state.user ? { ...state.user, name } : state.user,
+        })),
       clearAuth: () => set({ user: null, accessToken: null }),
     }),
     { name: 'auth-storage' },
