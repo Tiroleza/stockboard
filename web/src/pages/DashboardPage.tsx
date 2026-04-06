@@ -1,10 +1,545 @@
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { AlertCircle, TrendingUp } from 'lucide-react';
+
+import { useKpis, type MarketplaceKpi } from '@/hooks/useKpis';
 import { STRINGS } from '@/lib/constants/strings';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+
+// ─── Constants ───────────────────────────────────────────────────────────────
+
+const MARKETPLACE_COLORS: Record<string, string> = {
+  MERCADO_LIVRE: '#4c6455',
+  SHOPEE: '#8d4e2d',
+};
+
+const DONUT_COLORS = ['#4c6455', '#8d4e2d', '#735c00'];
+
+// ─── Formatting helpers ────────────────────────────────────────────────────────
+
+function formatBRL(cents: number): string {
+  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function formatBRLCompact(cents: number): string {
+  const value = cents / 100;
+  if (value >= 1000) {
+    return `R$ ${(value / 1000).toFixed(1).replace('.', ',')}k`;
+  }
+  return formatBRL(cents);
+}
+
+function formatMargin(val: number | null): string {
+  if (val === null) return STRINGS.dashboard.kpis.marginNull;
+  return (val / 100).toFixed(1) + '%';
+}
+
+function formatMarketplaceLabel(marketplace: MarketplaceKpi['marketplace']): string {
+  return STRINGS.dashboard.marketplaceLabels[marketplace];
+}
+
+// ─── KPI Card skeleton ────────────────────────────────────────────────────────
+
+function KpiCardSkeleton() {
+  return (
+    <Card>
+      <CardContent className="p-6">
+        <div className="h-3 w-24 animate-pulse rounded bg-muted" />
+        <div className="mt-3 h-9 w-36 animate-pulse rounded bg-muted" />
+        <div className="mt-4 space-y-2">
+          <div className="h-3 w-28 animate-pulse rounded bg-muted" />
+          <div className="h-3 w-24 animate-pulse rounded bg-muted" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Chart skeleton ───────────────────────────────────────────────────────────
+
+function ChartSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="h-5 w-48 animate-pulse rounded bg-muted" />
+      </CardHeader>
+      <CardContent>
+        <div className="h-64 w-full animate-pulse rounded bg-muted" />
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Error state ──────────────────────────────────────────────────────────────
+
+function ErrorState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-4 rounded-xl bg-destructive/5 p-10 text-center">
+      <AlertCircle className="h-10 w-10 text-destructive" aria-hidden="true" />
+      <div className="space-y-1">
+        <p className="text-base font-semibold text-foreground">
+          {STRINGS.dashboard.error.title}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {STRINGS.dashboard.error.description}
+        </p>
+      </div>
+      <Button variant="outline" onClick={onRetry}>
+        {STRINGS.errors.retry}
+      </Button>
+    </div>
+  );
+}
+
+// ─── KPI Card with marketplace breakdown ─────────────────────────────────────
+
+interface KpiCardProps {
+  label: string;
+  value: string;
+  breakdown?: { marketplace: string; value: string; color: string }[];
+  trend?: string;
+}
+
+function KpiCard({ label, value, breakdown, trend }: KpiCardProps) {
+  return (
+    <Card>
+      <CardContent className="p-6">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          {label}
+        </p>
+        <p className="mt-2 font-manrope text-3xl font-bold tabular-nums tracking-tight text-foreground">
+          {value}
+        </p>
+
+        {trend && (
+          <div className="mt-2 flex items-center gap-1">
+            <TrendingUp className="h-3 w-3 text-primary" strokeWidth={2} />
+            <span className="text-xs font-medium text-primary">{trend}</span>
+          </div>
+        )}
+
+        {breakdown && breakdown.length > 0 && (
+          <div className="mt-4 space-y-1.5">
+            {breakdown.map((item) => (
+              <div key={item.marketplace} className="flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="inline-block h-2 w-2 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="text-muted-foreground">{item.marketplace}</span>
+                </div>
+                <span className="tabular-nums font-medium text-foreground">{item.value}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Performance Matrix (Bar Chart) ──────────────────────────────────────────
+
+function PerformanceMatrix({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
+  const chartData = byMarketplace.map((mp) => ({
+    name: formatMarketplaceLabel(mp.marketplace),
+    value: mp.totalRevenueCents / 100,
+    fill: MARKETPLACE_COLORS[mp.marketplace] ?? '#4c6455',
+  }));
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="font-manrope text-lg font-semibold">
+              Matriz de Performance
+            </CardTitle>
+            <CardDescription>Receita agregada por marketplace</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <ResponsiveContainer width="100%" height={280}>
+          <BarChart data={chartData} margin={{ top: 8, right: 8, left: 8, bottom: 4 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#e8e6e1" vertical={false} />
+            <XAxis
+              dataKey="name"
+              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              tickFormatter={(v: number) =>
+                v >= 1000
+                  ? `R$ ${(v / 1000).toFixed(0)}k`
+                  : `R$ ${v}`
+              }
+              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              width={72}
+            />
+            <Tooltip
+              formatter={(value: number) => [
+                value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
+                'Receita',
+              ]}
+              contentStyle={{
+                background: 'hsl(var(--popover))',
+                border: 'none',
+                boxShadow: '0 8px 30px rgba(71,71,63,0.12)',
+                borderRadius: '12px',
+                color: 'hsl(var(--popover-foreground))',
+              }}
+              cursor={{ fill: 'hsl(var(--accent))' }}
+            />
+            <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={56}>
+              {chartData.map((entry, i) => (
+                <Cell key={i} fill={entry.fill} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Channel Distribution (Donut Chart) ──────────────────────────────────────
+
+function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
+  const total = byMarketplace.reduce((sum, mp) => sum + mp.totalRevenueCents, 0);
+  const chartData = byMarketplace.map((mp) => ({
+    name: formatMarketplaceLabel(mp.marketplace),
+    value: mp.totalRevenueCents,
+    percent: total > 0 ? Math.round((mp.totalRevenueCents / total) * 100) : 0,
+  }));
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-manrope text-lg font-semibold">
+          Distribuição por Canal
+        </CardTitle>
+        <CardDescription>Alocação de receita global</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col items-center">
+          <div className="relative">
+            <ResponsiveContainer width={200} height={200}>
+              <PieChart>
+                <Pie
+                  data={chartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={85}
+                  dataKey="value"
+                  strokeWidth={0}
+                >
+                  {chartData.map((_, i) => (
+                    <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+            {/* Center label */}
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="font-manrope text-lg font-bold text-foreground">BRL</span>
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                Base moeda
+              </span>
+            </div>
+          </div>
+
+          {/* Legend */}
+          <div className="mt-4 w-full space-y-2">
+            {chartData.map((item, i) => (
+              <div key={item.name} className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="inline-block h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: DONUT_COLORS[i % DONUT_COLORS.length] }}
+                  />
+                  <span className="text-sm text-foreground">{item.name}</span>
+                </div>
+                <span className="text-sm font-semibold tabular-nums text-foreground">
+                  {item.percent}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Marketplace Hub ─────────────────────────────────────────────────────────
+
+function MarketplaceHub({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-manrope text-lg font-semibold">
+          Marketplace Hub
+        </CardTitle>
+        <CardDescription>Canais de venda conectados</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-3">
+          {byMarketplace.map((mp) => (
+            <div
+              key={mp.marketplace}
+              className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3 transition-colors hover:bg-muted"
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  className="inline-block h-3 w-3 rounded-full"
+                  style={{ backgroundColor: MARKETPLACE_COLORS[mp.marketplace] }}
+                />
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    {formatMarketplaceLabel(mp.marketplace)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {mp.orderVolume} pedidos
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-sm font-semibold tabular-nums text-foreground">
+                  {formatBRLCompact(mp.totalRevenueCents)}
+                </p>
+                <span className="inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary">
+                  Ativo
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Comparison table ─────────────────────────────────────────────────────────
+
+function ComparisonTable({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
+  const s = STRINGS.dashboard.comparison;
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle className="font-manrope text-lg font-semibold">
+            Transações Recentes
+          </CardTitle>
+          <CardDescription>Comparativo por marketplace</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="overflow-x-auto">
+        <table className="w-full text-sm" aria-label={s.title}>
+          <thead>
+            <tr className="border-b border-border/20">
+              {[s.colMarketplace, s.colRevenue, s.colOrders, s.colTicket, s.colMargin, s.colMatchRate].map(
+                (col) => (
+                  <th
+                    key={col}
+                    scope="col"
+                    className="pb-3 pr-4 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground last:pr-0"
+                  >
+                    {col}
+                  </th>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {byMarketplace.map((mp) => (
+              <tr
+                key={mp.marketplace}
+                className="transition-colors hover:bg-muted/40"
+              >
+                <td className="py-4 pr-4">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="inline-block h-2 w-2 rounded-full"
+                      style={{ backgroundColor: MARKETPLACE_COLORS[mp.marketplace] }}
+                    />
+                    <span className="font-medium text-foreground">
+                      {formatMarketplaceLabel(mp.marketplace)}
+                    </span>
+                  </div>
+                </td>
+                <td className="py-4 pr-4 tabular-nums font-medium text-foreground">
+                  {formatBRL(mp.totalRevenueCents)}
+                </td>
+                <td className="py-4 pr-4 tabular-nums text-foreground">
+                  {mp.orderVolume.toLocaleString('pt-BR')}
+                </td>
+                <td className="py-4 pr-4 tabular-nums text-foreground">
+                  {formatBRL(mp.averageTicketCents)}
+                </td>
+                <td className="py-4 pr-4 tabular-nums text-foreground">
+                  {formatMargin(mp.averageMarginPercent)}
+                </td>
+                <td className="py-4 tabular-nums text-foreground">
+                  {mp.matchRate.toFixed(1)}%
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
+  const { data, isLoading, isError, refetch } = useKpis();
+  const s = STRINGS.dashboard;
+
+  // Build KPI card breakdowns from marketplace data
+  const revenueBreakdown = data?.byMarketplace.map((mp) => ({
+    marketplace: formatMarketplaceLabel(mp.marketplace),
+    value: formatBRLCompact(mp.totalRevenueCents),
+    color: MARKETPLACE_COLORS[mp.marketplace] ?? '#4c6455',
+  }));
+
+  const orderBreakdown = data?.byMarketplace.map((mp) => ({
+    marketplace: formatMarketplaceLabel(mp.marketplace),
+    value: mp.orderVolume.toLocaleString('pt-BR'),
+    color: MARKETPLACE_COLORS[mp.marketplace] ?? '#4c6455',
+  }));
+
+  const ticketBreakdown = data?.byMarketplace.map((mp) => ({
+    marketplace: formatMarketplaceLabel(mp.marketplace),
+    value: formatBRL(mp.averageTicketCents),
+    color: MARKETPLACE_COLORS[mp.marketplace] ?? '#4c6455',
+  }));
+
+  const marginBreakdown = data?.byMarketplace.map((mp) => ({
+    marketplace: formatMarketplaceLabel(mp.marketplace),
+    value: formatMargin(mp.averageMarginPercent),
+    color: MARKETPLACE_COLORS[mp.marketplace] ?? '#4c6455',
+  }));
+
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold text-foreground">{STRINGS.dashboard.title}</h1>
-      <p className="mt-2 text-muted-foreground">{STRINGS.dashboard.subtitle}</p>
+    <div className="space-y-8 p-4 sm:p-6 lg:p-8">
+      {/* Page header */}
+      <div>
+        <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+          {STRINGS.app.name}
+        </p>
+        <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">
+          {s.title}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">{s.subtitle}</p>
+      </div>
+
+      {/* Error state */}
+      {isError && <ErrorState onRetry={refetch} />}
+
+      {/* KPI Cards — with marketplace breakdown */}
+      <section aria-label={s.kpis.totalRevenue}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {isLoading ? (
+            <>
+              <KpiCardSkeleton />
+              <KpiCardSkeleton />
+              <KpiCardSkeleton />
+              <KpiCardSkeleton />
+            </>
+          ) : data ? (
+            <>
+              <KpiCard
+                label={s.kpis.totalRevenue}
+                value={formatBRL(data.totalRevenueCents)}
+                breakdown={revenueBreakdown}
+              />
+              <KpiCard
+                label={s.kpis.averageMargin}
+                value={formatMargin(data.averageMarginPercent)}
+                breakdown={marginBreakdown}
+              />
+              <KpiCard
+                label={s.kpis.orderVolume}
+                value={data.orderVolume.toLocaleString('pt-BR')}
+                breakdown={orderBreakdown}
+              />
+              <KpiCard
+                label={s.kpis.averageTicket}
+                value={formatBRL(data.averageTicketCents)}
+                breakdown={ticketBreakdown}
+              />
+            </>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Charts row: Performance Matrix (60%) + Channel Distribution (40%) */}
+      <section aria-label="Matriz de Performance">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+          {isLoading ? (
+            <>
+              <div className="lg:col-span-3"><ChartSkeleton /></div>
+              <div className="lg:col-span-2"><ChartSkeleton /></div>
+            </>
+          ) : data ? (
+            <>
+              <div className="lg:col-span-3">
+                <PerformanceMatrix byMarketplace={data.byMarketplace} />
+              </div>
+              <div className="lg:col-span-2">
+                <ChannelDistribution byMarketplace={data.byMarketplace} />
+              </div>
+            </>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Marketplace Hub + Comparison Table */}
+      <section aria-label="Marketplace Hub">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+          {isLoading ? (
+            <>
+              <div className="lg:col-span-2"><ChartSkeleton /></div>
+              <div className="lg:col-span-3"><ChartSkeleton /></div>
+            </>
+          ) : data ? (
+            <>
+              <div className="lg:col-span-2">
+                <MarketplaceHub byMarketplace={data.byMarketplace} />
+              </div>
+              <div className="lg:col-span-3">
+                <ComparisonTable byMarketplace={data.byMarketplace} />
+              </div>
+            </>
+          ) : null}
+        </div>
+      </section>
     </div>
   );
 }
