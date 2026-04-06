@@ -3,6 +3,7 @@ import { MarginService } from './margin.service';
 import { ReconciliationService } from './reconciliation.service';
 import { KpiService } from './kpi.service';
 import { KpiController } from './kpi.controller';
+import { ReconciliationController } from './reconciliation.controller';
 
 /**
  * FinancialModule — core financial engine for StockBoard.
@@ -20,7 +21,7 @@ import { KpiController } from './kpi.controller';
  *   - report generation (MarginService.calculateMarginBatch)
  */
 @Module({
-  controllers: [KpiController],
+  controllers: [KpiController, ReconciliationController],
   providers: [MarginService, ReconciliationService, KpiService],
   exports: [MarginService, ReconciliationService, KpiService],
 })
