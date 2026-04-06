@@ -1,4 +1,5 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { randomUUID } from 'crypto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -11,6 +12,8 @@ interface JwtUser {
   role: string;
 }
 
+@ApiTags('KPIs')
+@ApiBearerAuth()
 @Controller('kpis')
 @UseGuards(JwtAuthGuard)
 export class KpiController {
@@ -24,6 +27,12 @@ export class KpiController {
    * Response envelope follows ADR-014.
    */
   @Get()
+  @ApiOperation({
+    summary: 'Get tenant KPIs',
+    description:
+      'Returns server-side computed KPI metrics (GMV, net profit, margin, ticket) ' +
+      'served from Redis cache (TTL 5 min). All monetary values are in centavos (integer).',
+  })
   async getKpis(
     @CurrentUser() user: JwtUser,
   ): Promise<{ data: KpiResponse; meta: { requestId: string; timestamp: string } }> {

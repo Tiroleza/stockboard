@@ -1,4 +1,5 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { randomUUID } from 'crypto';
 import { MarketplaceType } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -19,12 +20,23 @@ interface JwtUser {
  * Optionally filtered by marketplace and/or status.
  * Response envelope follows ADR-014.
  */
+@ApiTags('Reconciliation')
+@ApiBearerAuth()
 @Controller('reconciliation')
 @UseGuards(JwtAuthGuard)
 export class ReconciliationController {
   constructor(private readonly reconciliationService: ReconciliationService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'Get reconciliation results',
+    description:
+      'Returns order-vs-payment reconciliation for the tenant. ' +
+      'Statuses: MATCHED | UNMATCHED_SALE | UNMATCHED_PAYMENT | AMOUNT_MISMATCH. ' +
+      'Divergent amounts are expressed in centavos (integer).',
+  })
+  @ApiQuery({ name: 'marketplace', required: false, description: 'Filter by marketplace type (e.g. MERCADO_LIVRE)' })
+  @ApiQuery({ name: 'status', required: false, description: 'Filter by reconciliation status' })
   async getReconciliation(
     @CurrentUser() user: JwtUser,
     @Query('marketplace') marketplace?: string,
