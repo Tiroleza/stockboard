@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useReconciliation, type ReconciliationStatus } from '@/hooks/useReconciliation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ExportButtons } from '@/components/ExportButtons';
 import { STRINGS } from '@/lib/constants/strings';
 
 // ---------------------------------------------------------------------------
@@ -148,13 +149,35 @@ export default function ReconciliationPage() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       {/* Page header */}
-      <div>
-        <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">
-          {STRINGS.reconciliation.title}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {STRINGS.reconciliation.subtitle}
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">
+            {STRINGS.reconciliation.title}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {STRINGS.reconciliation.subtitle}
+          </p>
+        </div>
+        {items.length > 0 && (
+          <ExportButtons
+            data={items.map((item) => ({
+              orderId: item.orderId ?? STRINGS.reconciliation.nullValue,
+              paymentId: item.paymentId ?? STRINGS.reconciliation.nullValue,
+              status: STRINGS.reconciliation.statusLabels[item.status],
+              orderAmount: formatBRL(item.orderAmountCents),
+              paymentAmount: formatBRL(item.paymentAmountCents),
+              diff: item.diffCents !== null ? formatBRL(item.diffCents) : STRINGS.reconciliation.nullValue,
+            }))}
+            columns={STRINGS.reconciliation.table.columns.map((col) => ({
+              key: col.key,
+              label: col.label,
+            }))}
+            filenameBase="reconciliacao-stockboard"
+            title={STRINGS.reconciliation.title}
+            merchantName="StockBoard"
+            marketplace={marketplace || undefined}
+          />
+        )}
       </div>
 
       {/* Summary cards */}

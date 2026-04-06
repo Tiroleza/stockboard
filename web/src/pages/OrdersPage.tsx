@@ -4,6 +4,7 @@ import { AlertCircle, ChevronRight } from 'lucide-react';
 import { useOrders, type Order, type Marketplace, type OrderStatus } from '@/hooks/useOrders';
 import { STRINGS } from '@/lib/constants/strings';
 import { Button } from '@/components/ui/button';
+import { ExportButtons } from '@/components/ExportButtons';
 import {
   Sheet,
   SheetContent,
@@ -294,9 +295,35 @@ export default function OrdersPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       {/* Page header */}
-      <div className="mb-6">
-        <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">{S.pageTitle}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{S.pageSubtitle}</p>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">{S.pageTitle}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{S.pageSubtitle}</p>
+        </div>
+        {data?.data && data.data.length > 0 && (
+          <ExportButtons
+            data={data.data.map((o) => ({
+              externalId: o.externalId,
+              marketplace:
+                STRINGS.orders.marketplace[o.marketplace as Marketplace] ?? o.marketplace,
+              status: STRINGS.orders.status[o.status] ?? o.status,
+              totalAmount: formatCents(o.totalAmountCents),
+              shippingCost: formatCents(o.shippingCostCents),
+              date: formatDate(o.createdAt),
+            }))}
+            columns={[
+              { key: 'externalId', label: S.table.externalId },
+              { key: 'marketplace', label: S.table.marketplace },
+              { key: 'status', label: S.table.status },
+              { key: 'totalAmount', label: S.table.totalAmount },
+              { key: 'shippingCost', label: S.table.shippingCost },
+              { key: 'date', label: S.table.date },
+            ]}
+            filenameBase="pedidos-stockboard"
+            title={S.pageTitle}
+            merchantName="StockBoard"
+          />
+        )}
       </div>
 
       {/* Filters */}

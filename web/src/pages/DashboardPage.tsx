@@ -22,6 +22,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ExportButtons } from '@/components/ExportButtons';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -199,8 +200,8 @@ function PerformanceMatrix({ byMarketplace }: { byMarketplace: MarketplaceKpi[] 
               width={72}
             />
             <Tooltip
-              formatter={(value: number) => [
-                value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
+              formatter={(value) => [
+                Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
                 'Receita',
               ]}
               contentStyle={{
@@ -347,6 +348,24 @@ function MarketplaceHub({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) 
 function ComparisonTable({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
   const s = STRINGS.dashboard.comparison;
 
+  const exportData = byMarketplace.map((mp) => ({
+    marketplace: formatMarketplaceLabel(mp.marketplace),
+    revenue: formatBRL(mp.totalRevenueCents),
+    orders: mp.orderVolume.toLocaleString('pt-BR'),
+    ticket: formatBRL(mp.averageTicketCents),
+    margin: formatMargin(mp.averageMarginPercent),
+    matchRate: `${mp.matchRate.toFixed(1)}%`,
+  }));
+
+  const exportColumns = [
+    { key: 'marketplace', label: s.colMarketplace },
+    { key: 'revenue', label: s.colRevenue },
+    { key: 'orders', label: s.colOrders },
+    { key: 'ticket', label: s.colTicket },
+    { key: 'margin', label: s.colMargin },
+    { key: 'matchRate', label: s.colMatchRate },
+  ];
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
@@ -356,6 +375,13 @@ function ComparisonTable({ byMarketplace }: { byMarketplace: MarketplaceKpi[] })
           </CardTitle>
           <CardDescription>Comparativo por marketplace</CardDescription>
         </div>
+        <ExportButtons
+          data={exportData}
+          columns={exportColumns}
+          filenameBase="comparativo-marketplace"
+          title={s.title}
+          merchantName="StockBoard"
+        />
       </CardHeader>
       <CardContent className="overflow-x-auto">
         <table className="w-full text-sm" aria-label={s.title}>

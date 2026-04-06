@@ -3,6 +3,8 @@ import { lazy, Suspense } from 'react';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { STRINGS } from '@/lib/constants/strings';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { Toaster } from '@/components/ui/toaster';
 
 // Auth pages are included in the initial bundle (ADR-008, Rule 12)
 // Dashboard routes are lazy-loaded on demand to minimize initial bundle size
@@ -24,26 +26,29 @@ function GlobalFallback() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<GlobalFallback />}>
-        <Routes>
-          {/* Public routes */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+      <ErrorBoundary>
+        <Suspense fallback={<GlobalFallback />}>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
 
-          {/* Protected routes — require authenticated user */}
-          <Route element={<ProtectedRoute />}>
-            <Route element={<AppLayout />}>
-              <Route path="/" element={<DashboardPage />} />
-              <Route path="/orders" element={<OrdersPage />} />
-              <Route path="/connections" element={<ConnectionsPage />} />
-              <Route path="/reconciliation" element={<ReconciliationPage />} />
+            {/* Protected routes — require authenticated user */}
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<DashboardPage />} />
+                <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/connections" element={<ConnectionsPage />} />
+                <Route path="/reconciliation" element={<ReconciliationPage />} />
+              </Route>
             </Route>
-          </Route>
 
-          {/* Fallback — redirect unknown paths to home */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
+            {/* Fallback — redirect unknown paths to home */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
+      <Toaster />
     </BrowserRouter>
   );
 }

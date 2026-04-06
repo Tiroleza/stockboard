@@ -100,6 +100,15 @@ export const STRINGS = {
     generic: 'Ocorreu um erro inesperado.',
     network: 'Erro de conexão. Verifique sua internet.',
     unauthorized: 'Sessão expirada. Faça login novamente.',
+    boundaryTitle: 'Algo deu errado',
+    boundaryDescription: 'Ocorreu um erro inesperado. Tente recarregar a página.',
+  },
+
+  exports: {
+    csvSuccess: 'Arquivo CSV exportado com sucesso',
+    csvError: 'Erro ao exportar CSV. Tente novamente.',
+    pdfSuccess: 'Arquivo PDF exportado com sucesso',
+    pdfError: 'Erro ao exportar PDF. Tente novamente.',
   },
 
   connections: {
