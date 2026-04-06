@@ -13,6 +13,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
+  testMatch: '**/*.e2e-spec.ts',
 
   /* Fail fast — one failure per test, no retries on CI unless configured */
   fullyParallel: false,
