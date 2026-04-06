@@ -286,7 +286,7 @@ Pagina principal — primeira coisa que o usuario ve apos login.
 
 ---
 
-## Semana 5 — Hardening + Reports + E2E ⏳ EM ANDAMENTO
+## Semana 5 — Hardening + Reports + E2E ✓ COMPLETA
 
 Tudo que foi adiado das semanas anteriores + polish para ficar production-ready. Agents operam em arquivos disjuntos — paralelismo total.
 
@@ -312,15 +312,23 @@ Tudo que foi adiado das semanas anteriores + polish para ficar production-ready.
 | Circuit breaker real (CLOSED→OPEN→HALF_OPEN, 5 failures/60s), BaseAdapter + BaseAuthService, ML+Shopee refatorados | `integrations` | ✓ `eeee845` |
 | CSV export (PapaParse), PDF export (jsPDF c/ header ADR-010), ErrorBoundary, Toast (Zustand), ExportButtons em 3 paginas | `ui` | ✓ `ee21efc` |
 
-### Fase 2 — Sequencial (E2E nos 3 fluxos criticos) ⏸ PENDENTE
+### Fase 2 — Sequencial (E2E nos 3 fluxos criticos) ✓ COMPLETA
 
-> **PONTO DE PARADA (2026-04-06):** Fase 1 completa, buildando, 119/119 testes passando, pushed para origin. Proximo passo: lançar Agent 6 (`test-engineer`) para criar testes E2E com Playwright nos 3 fluxos abaixo.
+> **CONCLUIDA (2026-04-06):** Playwright configurado, helper de auth criado, 3 suites E2E escritas cobrindo os fluxos criticos do ADR-009. Testes nao executados em CI ainda — aguardam seed de dados e credenciais E2E no ambiente.
 
 | Tarefa | Agent | Status |
 |---|---|---|
-| E2E: login → dashboard → KPIs → exportar CSV de pedidos | `test-engineer` | ⏸ pendente |
-| E2E: connections → filtrar Shopee → comparativo ML vs Shopee | `test-engineer` | ⏸ pendente |
-| E2E: reconciliacao → filtrar `UNMATCHED_SALE` → exportar PDF | `test-engineer` | ⏸ pendente |
+| E2E: login → dashboard → KPIs → exportar CSV de pedidos | `test-engineer` | ✓ `2692cb3` |
+| E2E: connections → filtrar Shopee → comparativo ML vs Shopee | `test-engineer` | ✓ `2692cb3` |
+| E2E: reconciliacao → filtrar `UNMATCHED_SALE` → exportar PDF | `test-engineer` | ✓ `2692cb3` |
+
+### Fase 3 — Design Redesign (2026-04-06) ✓ COMPLETA
+
+| Tarefa | Agent | Status |
+|---|---|---|
+| Topbar redesenhada: logo Noto Serif, busca, icones, dropdown usuario | `ui` | ✓ `a606240` |
+| Sidebar flutuante colapsavel (w-16 → w-64 on hover, chevron tab) | `ui` | ✓ `a606240` |
+| Padding/layout delegado ao AppLayout, logo removido do Sidebar | `ui` | ✓ `a606240` |
 
 ### Itens adiados para Semana 6 ou backlog
 
@@ -426,10 +434,19 @@ Reservada para:
 | `eeee845` | feat(api) | Circuit breaker real (3 estados), BaseAdapter, BaseAuthService, ML+Shopee refatorados | integrations |
 | `ee21efc` | feat(web) | CSV/PDF export, ErrorBoundary, Toast system, ExportButtons em 3 paginas | ui |
 
+### Semana 5 — E2E + Design Redesign (2026-04-06, Fase 2 + 3)
+
+| Commit | Tipo | Descricao | Agent |
+|---|---|---|---|
+| `2692cb3` | test(web) | Setup Playwright, helper loginAs, 3 suites E2E (dashboard, connections, reconciliation) | test-engineer |
+| `a606240` | feat(web) | Redesign layout: topbar com logo/busca/dropdown, sidebar flutuante colapsavel | ui |
+| `9df367e` | build(api) | Adicao de @fastify/static | — |
+
 ### Metricas
 
-- **Total de commits:** 37
-- **Testes:** 119 (5 suites), todos passando
+- **Total de commits:** 40
+- **Testes unitarios/integracao:** 119 (5 suites), todos passando
+- **Testes E2E:** 3 suites Playwright escritas (execucao aguarda ambiente com seed)
 - **Build:** `tsc --noEmit` sem erros em api/ e web/
 
 ---
@@ -474,9 +491,9 @@ Semana 4:  ui-home ‖ ui-orders ‖ ui-reconciliation ‖ ui-connections  ✓ C
                         │
 Semana 5:  data-layer ‖ architect ‖ security ‖ integrations ‖ ui  ✓ Fase 1 COMPLETA
                                    │
-                           ⏸ PARADO AQUI (2026-04-06)
+                                   └─→ test-engineer (E2E x3)  ✓ Fase 2 COMPLETA
                                    │
-                                   └─→ test-engineer (E2E x3)  ⏸ PENDENTE
+                                   └─→ ui (redesign layout)    ✓ Fase 3 COMPLETA
                         │
 Semana 6:  ░░░░░░░░░░░░░░ buffer ░░░░░░░░░░░░░░
 ```
