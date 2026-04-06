@@ -74,14 +74,14 @@ describe('AuthService', () => {
     jest.clearAllMocks();
     service = createService();
 
-    // Default token outputs so _generateTokens doesn't throw unless overridden
+    // Default token outputs so generateTokens doesn't throw unless overridden
     mockJwtService.signAsync.mockResolvedValue('signed-token');
     mockConfigService.get.mockReturnValue('refresh-secret-value');
 
-    // _generateTokens always fetches tenantId via findUniqueOrThrow
+    // generateTokens always fetches tenantId via findUniqueOrThrow
     mockPrisma.user.findUniqueOrThrow.mockResolvedValue({ tenantId: 'tenant-uuid-1' });
 
-    // _generateTokens stores the refreshTokenHash via update
+    // generateTokens stores the refreshTokenHash via update
     mockPrisma.user.update.mockResolvedValue({});
   });
 
@@ -125,6 +125,7 @@ describe('AuthService', () => {
         id: createdUser.id,
         email: createdUser.email,
         role: createdUser.role,
+        tenantId: createdUser.tenantId,
       });
     });
 
@@ -358,15 +359,15 @@ describe('AuthService', () => {
   });
 
   // =========================================================================
-  // _generateTokens
+  // generateTokens
   // =========================================================================
 
-  describe('_generateTokens', () => {
+  describe('generateTokens', () => {
     const userId = 'user-uuid-1';
     const role = UserRole.OWNER;
 
     it('signs access token with 15m expiry', async () => {
-      await service._generateTokens(userId, role);
+      await service.generateTokens(userId, role);
 
       expect(mockJwtService.signAsync).toHaveBeenCalledWith(
         expect.any(Object),
@@ -375,7 +376,7 @@ describe('AuthService', () => {
     });
 
     it('signs refresh token with 7d expiry', async () => {
-      await service._generateTokens(userId, role);
+      await service.generateTokens(userId, role);
 
       expect(mockJwtService.signAsync).toHaveBeenCalledWith(
         expect.any(Object),
@@ -384,7 +385,7 @@ describe('AuthService', () => {
     });
 
     it('includes sub, tenantId, and role in the JWT payload', async () => {
-      await service._generateTokens(userId, role);
+      await service.generateTokens(userId, role);
 
       const firstCallPayload = mockJwtService.signAsync.mock.calls[0][0];
       expect(firstCallPayload).toEqual(
@@ -404,7 +405,7 @@ describe('AuthService', () => {
         return Promise.resolve(callCount === 1 ? 'access-token-value' : 'refresh-token-value');
       });
 
-      await service._generateTokens(userId, role);
+      await service.generateTokens(userId, role);
 
       const updateCall = mockPrisma.user.update.mock.calls[0][0];
       const storedHash: string = updateCall.data.refreshTokenHash;
@@ -420,7 +421,7 @@ describe('AuthService', () => {
     it('uses JWT_REFRESH_SECRET from config for the refresh token', async () => {
       mockConfigService.get.mockReturnValue('my-refresh-secret');
 
-      await service._generateTokens(userId, role);
+      await service.generateTokens(userId, role);
 
       expect(mockJwtService.signAsync).toHaveBeenCalledWith(
         expect.any(Object),

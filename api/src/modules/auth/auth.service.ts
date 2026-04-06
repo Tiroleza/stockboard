@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   ConflictException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -13,6 +14,17 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 
 const BCRYPT_COST = 12;
+
+/**
+ * Pre-computed valid bcrypt hash used when a user is not found.
+ * This ensures `bcrypt.compare` always runs a full hash comparison,
+ * preventing timing-based user enumeration attacks (ADR-007 Rule 10).
+ *
+ * An invalid hash format (e.g. '$2b$12$invalidhash...') causes bcrypt to
+ * short-circuit and return immediately — leaking whether the user exists.
+ * A valid hash of any string is required so bcrypt runs its full work factor.
+ */
+const TIMING_SAFE_HASH = bcrypt.hashSync('timing-attack-prevention-dummy', BCRYPT_COST);
 
 interface TokenPair {
   accessToken: string;
@@ -28,6 +40,19 @@ export interface AuthUser {
 
 interface AuthResult extends TokenPair {
   user: AuthUser;
+}
+
+export interface UserDataExport {
+  profile: {
+    id: string;
+    email: string;
+    role: string;
+    tenantId: string;
+    createdAt: Date;
+  };
+  ordersCount: number;
+  marketplaceConnections: number;
+  exportedAt: string;
 }
 
 @Injectable()
@@ -70,11 +95,11 @@ export class AuthService {
       });
 
       user = { id: result.id, email: result.email, role: result.role, tenantId: result.tenantId };
-    } catch (err) {
+    } catch {
       throw new InternalServerErrorException('Could not create account');
     }
 
-    const tokens = await this._generateTokens(user.id, user.role);
+    const tokens = await this.generateTokens(user.id, user.role);
     return { ...tokens, user };
   }
 
@@ -83,13 +108,11 @@ export class AuthService {
       where: { email: dto.email },
     });
 
-    // Compare password even when user is not found to prevent timing attacks
-    const dummyHash =
-      '$2b$12$invalidhashusedtopreventimuserenumeration0000000000000000';
-    const isValid =
-      existing !== null
-        ? await bcrypt.compare(dto.password, existing.passwordHash)
-        : await bcrypt.compare(dto.password, dummyHash).then(() => false);
+    // Always run bcrypt.compare against a valid hash to prevent timing-based
+    // user enumeration. An invalid dummy hash format causes bcrypt to exit early,
+    // leaking whether the user exists via response time differences (ADR-007 Rule 10).
+    const hash = existing ? existing.passwordHash : TIMING_SAFE_HASH;
+    const isValid = await bcrypt.compare(dto.password, hash);
 
     if (!existing || !isValid) {
       throw new UnauthorizedException('Invalid credentials');
@@ -99,7 +122,7 @@ export class AuthService {
       throw new UnauthorizedException('Account is deactivated');
     }
 
-    const tokens = await this._generateTokens(existing.id, existing.role);
+    const tokens = await this.generateTokens(existing.id, existing.role);
     return {
       ...tokens,
       user: { id: existing.id, email: existing.email, role: existing.role, tenantId: existing.tenantId },
@@ -134,7 +157,7 @@ export class AuthService {
     }
 
     // Issue new token pair (rotation)
-    return this._generateTokens(userId, user.role);
+    return this.generateTokens(userId, user.role);
   }
 
   async logout(userId: string): Promise<void> {
@@ -145,11 +168,72 @@ export class AuthService {
   }
 
   /**
+   * LGPD data portability — exports all personal data for a user (ADR-007 Rule 8).
+   * Returns aggregated data counts and profile information as JSON.
+   */
+  async exportUserData(userId: string, tenantId: string): Promise<UserDataExport> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId, tenantId, deletedAt: null },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const [ordersCount, connectionsCount] = await Promise.all([
+      this.prisma.order.count({ where: { tenantId } }),
+      this.prisma.marketplaceConnection.count({ where: { tenantId } }),
+    ]);
+
+    return {
+      profile: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        tenantId: user.tenantId,
+        createdAt: user.createdAt,
+      },
+      ordersCount,
+      marketplaceConnections: connectionsCount,
+      exportedAt: new Date().toISOString(),
+    };
+  }
+
+  /**
+   * LGPD right to deletion — soft-deletes the account by setting deletedAt.
+   * A 30-day grace period applies before permanent deletion (ADR-007 Rule 9).
+   * The actual cascade deletion of orders, financials, and connections is
+   * performed by a background job after the grace period expires.
+   */
+  async softDeleteAccount(userId: string, tenantId: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId, tenantId, deletedAt: null },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        deletedAt: new Date(),
+        // Invalidate all sessions immediately on account deletion (ADR-007 Rule 11)
+        refreshTokenHash: null,
+        updatedAt: new Date(),
+      },
+    });
+  }
+
+  /**
    * Generates a new access token (15 min) and refresh token (7 days).
    * Saves the bcrypt hash of the refresh token in the database for server-side
    * validation and rotation tracking (ADR-007 Rules 1 and 13).
+   *
+   * The JWT payload includes tenantId so guards can enforce tenant isolation
+   * without additional DB lookups.
    */
-  async _generateTokens(userId: string, role: UserRole): Promise<TokenPair> {
+  async generateTokens(userId: string, role: UserRole): Promise<TokenPair> {
     // Fetch tenantId from DB since it is needed in the access token payload
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },

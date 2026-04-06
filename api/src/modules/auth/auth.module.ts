@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { AuditLogInterceptor } from '../../common/interceptors';
 
 @Module({
   imports: [
@@ -20,7 +21,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
       }),
     }),
   ],
-  providers: [AuthService, JwtStrategy, JwtAuthGuard, RolesGuard],
+  providers: [AuthService, JwtStrategy, JwtAuthGuard, RolesGuard, AuditLogInterceptor],
   controllers: [AuthController],
   exports: [JwtAuthGuard, RolesGuard],
 })
