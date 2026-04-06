@@ -1,4 +1,4 @@
-import { Menu, Search, Bell, Settings, User, LogOut, ChevronDown } from 'lucide-react';
+import { Menu, Search, Bell, User, LogOut, ChevronDown } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { api } from '@/lib/api';
@@ -41,7 +41,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
 
   // Fallback for visual match
   const displayName = 'Sérgio Atelier';
-  const roleName = 'SÓCIO';
+  const roleName = user?.role === 'OWNER' ? 'Sócio' : user?.role === 'ASSISTANT' ? 'Funcionário' : '';
 
   return (
     <header
@@ -82,7 +82,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
           <input
             type="text"
-            placeholder="Buscar ativos ou clientes..."
+            placeholder="Buscar pedidos, marketplaces ou relatórios..."
             className="w-full h-10 bg-muted/60 hover:bg-muted/80 focus:bg-muted focus:outline-none focus:ring-1 focus:ring-primary/30 rounded-lg pl-9 pr-4 text-sm font-medium transition-colors placeholder:text-muted-foreground/60"
           />
         </div>
@@ -94,9 +94,6 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground h-9 w-9 rounded-full">
             <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
-          </Button>
-          <Button variant="ghost" size="icon" className="hidden sm:flex text-muted-foreground hover:text-foreground h-9 w-9 rounded-full">
-            <Settings className="h-[18px] w-[18px]" aria-hidden="true" />
           </Button>
         </div>
 
@@ -112,7 +109,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
           >
             <div className="hidden sm:flex flex-col text-right">
               <span className="text-sm font-bold text-foreground leading-tight">
-                {user?.email ? user.email.split('@')[0] : displayName}
+                {user?.name ?? (user?.email ? user.email.split('@')[0] : displayName)}
               </span>
               <span className="text-[10px] font-bold text-muted-foreground/80 tracking-wider uppercase mt-0.5">
                 {roleName}
