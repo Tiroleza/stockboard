@@ -175,7 +175,7 @@ Integracao final:       Atualizar app.module.ts → verificar build → commit
 
 ---
 
-## Semana 3 — Shopee Adapter + Financial Engine
+## Semana 3 — Shopee Adapter + Financial Engine ✓ COMPLETA
 
 Dois tracks independentes em paralelo maximo. Track A e Track B nao compartilham arquivos — rodam simultaneamente.
 
@@ -307,6 +307,9 @@ Tudo que foi adiado das semanas anteriores + polish para ficar production-ready.
 | Supabase RLS: policies de `tenant_id` em todas as tabelas com dados de usuario; validacao de que queries sem `tenant_id` sao rejeitadas | `data-layer` | Isolamento de tenant no nivel do banco, nao so na aplicacao |
 | Structured logging JSON em todos os modulos: campos obrigatorios (timestamp, level, requestId, module, message); `/health` checando DB ping, Redis ping e `last_sync_at` por marketplace | `data-layer` | Observabilidade minima; `/health` retorna 200 ou 503 com detalhe do que falhou |
 | Circuit breaker real nos adapters ML + Shopee: substituir stub; threshold padrao 5 falhas / 60s; dashboard mostra dados cacheados com indicador de staleness quando OPEN | `integrations` | Resiliencia real; usuario nao ve tela de erro se um marketplace cair |
+| **Refactor:** extrair classes base para eliminar duplicacao entre adapters ML e Shopee — `BaseAdapter` (facade com circuit breaker), `BaseAuthService` (getValidToken, isNearExpiry, computeCacheTtl, persist), `BaseOrdersPersistence`, `BaseWebhookService` (verify+dedup+enqueue). ~70% do codigo e copy-paste; Amazon/Magalu vao amplificar o problema | `integrations` + `architect` | Cada novo marketplace implementa apenas a parte especifica (API calls + normalizacao); logica comum herdada |
+| **Fix:** remover todos os casts `(this.prisma as any)` nos services (auth, orders, financials, sync processor) — ajustar tipagem do PrismaService para expor os models corretamente | `data-layer` | Type-safety do Prisma restaurada; erros de campo/tipo detectados em build |
+| **Fix seguranca:** gerar dummy bcrypt hash valido no `AuthService.login()` — hash atual (`$2b$12$invalid...`) nao e formato bcrypt valido, `bcrypt.compare` falha rapido sem custo real, derrotando parcialmente a protecao contra timing attack | `security` | Timing do login consistente independente da existencia do usuario |
 
 ### Sequencial (apos paralelo — E2E nos 3 fluxos criticos)
 
@@ -323,9 +326,17 @@ Tudo que foi adiado das semanas anteriores + polish para ficar production-ready.
 Reservada para:
 - Bugs encontrados no E2E
 - Ajustes de UX baseados em uso real
-- Debito tecnico acumulado
+- Debito tecnico acumulado (ver lista abaixo)
 - Performance (meta: home panel < 3s)
 - Se sobrar tempo: puxar do backlog pos-MVP
+
+### Debito tecnico identificado (Semana 3 review)
+
+| # | Item | Severidade | Esforco | Agent |
+|---|---|---|---|---|
+| 1 | `KpiService` faz 3 round-trips ao DB para o mesmo tenant (orders, marginBatch, reconcile) — queries sobrepostas. Consolidar em 1 query com includes e computar em memoria | Baixa (perf no MVP, critica em escala) | Medio | `financial-engine` |
+| 2 | `KpiService.invalidateCache()` usa hack `setWithTTL(key, '', 1)` mas `RedisService.invalidateKpiCache()` ja existe e usa `del()` — remover metodo duplicado | Baixa | Trivial | `financial-engine` |
+| 3 | `AuthService._generateTokens` tem prefixo `_` mas e publico (sem `private`) — testes chamam direto; corrigir visibilidade ou extrair interface testavel | Baixa | Trivial | `security` |
 
 ---
 
@@ -367,12 +378,22 @@ Reservada para:
 | `cca99b8` | feat(api) | ML adapter completo: fetchFinancials (Mercado Pago), handleWebhook (HMAC + Redis dedup + BullMQ), sync scheduler (cron 30min), adapter facade com circuit breaker, MercadoLivreModule wiring | Bloco 2 |
 | `1383546` | test(api) | 47 testes: contract tests (27 — Zod schema validation, centavos, enums) + integration tests (20 — normalizacao, HTTP errors 429/500/403, webhook HMAC/dedup/malformed) | Bloco 3 |
 
+### Semana 3 — Shopee Adapter + Financial Engine (2026-04-05)
+
+| Commit | Tipo | Descricao | Track |
+|---|---|---|---|
+| `b636d91` | feat(api) | Shopee adapter: OAuth HMAC, fetchOrders, fetchFinancials (escrow), webhook dedup, sync incremental, adapter registry no SyncProcessor | Track A |
+| `83c3555` | feat(api) | Financial engine: MarginService (centavos, auditavel), ReconciliationService (4 status), KpiService + controller com Redis cache | Track B |
+| `06bebe1` | feat(api) | Seed script: ~200 orders, ~180 payments, ~400 fees, PRNG deterministico, cenarios UNMATCHED_SALE e AMOUNT_MISMATCH | Track C |
+| `3a75f47` | test(api) | Unit tests auth service: register, login, refresh rotation, JWT, RBAC guards | Track D |
+| `c09411a` | docs | Agent memory updates: data-layer, financial-engine, integrations | — |
+
 ### Metricas
 
-- **Total de commits:** 19
-- **Arquivos criados/modificados:** 148
-- **Linhas adicionadas:** ~26.100
-- **Testes:** 47 (27 contract + 20 integration), todos passando
+- **Total de commits:** 24
+- **Arquivos criados/modificados:** ~185
+- **Linhas adicionadas:** ~30.700
+- **Testes:** 119 (5 suites), todos passando
 - **Build:** `tsc --noEmit` sem erros
 
 ---
@@ -409,9 +430,9 @@ Semana 2:  architect + data-layer ─┐                                  ✓ CO
                                    │
                                    └─→ test-engineer (47 tests)       ✓
                         │
-Semana 3:  integrations (Shopee) ──‖── financial-engine + data-layer ──‖── data-layer (seed)
+Semana 3:  integrations (Shopee) ──‖── financial-engine + data-layer ──‖── data-layer (seed)  ✓ COMPLETA
                                                │
-                                               └─→ test-engineer (Shopee + financial + auth)
+                                               └─→ test-engineer (Shopee + financial + auth)  ✓
                         │
 Semana 4:  ui-home ‖ ui-orders ‖ ui-reconciliation ‖ ui-connections  (paralelo, arquivos disjuntos)
                         │
