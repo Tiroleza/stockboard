@@ -1,4 +1,6 @@
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -109,6 +111,49 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+// ─── Sparkline ────────────────────────────────────────────────────────────────
+
+type SparklineVariant = 'green' | 'gray' | 'red';
+
+const SPARKLINE_PALETTE: Record<SparklineVariant, { stroke: string; fillColor: string }> = {
+  green: { stroke: '#4c6455', fillColor: '#86efac' }, // verde mais claro para o fill
+  gray:  { stroke: '#9ca3af', fillColor: '#9ca3af' },
+  red:   { stroke: '#b91c1c', fillColor: '#b91c1c' },
+};
+
+interface SparklineProps {
+  data: number[];
+  variant?: SparklineVariant;
+  uid: string;
+}
+
+function Sparkline({ data, variant = 'green', uid }: SparklineProps) {
+  const chartData = data.map((v) => ({ v }));
+  const { stroke, fillColor } = SPARKLINE_PALETTE[variant];
+  const gradientId = `spark-grad-${uid}`;
+  return (
+    <ResponsiveContainer width={102} height={52}>
+      <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={fillColor} stopOpacity={0.55} />
+            <stop offset="100%" stopColor={fillColor} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <Area
+          type="monotone"
+          dataKey="v"
+          stroke={stroke}
+          strokeWidth={1.5}
+          fill={`url(#${gradientId})`}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
+
 // ─── KPI Card with marketplace breakdown ─────────────────────────────────────
 
 interface KpiCardProps {
@@ -116,16 +161,24 @@ interface KpiCardProps {
   value: string;
   breakdown?: { marketplace: string; value: string; color: string }[];
   trend?: string;
+  sparkline?: number[];
+  sparklineVariant?: SparklineVariant;
+  sparklineUid?: string;
 }
 
-function KpiCard({ label, value, breakdown, trend }: KpiCardProps) {
+function KpiCard({ label, value, breakdown, trend, sparkline, sparklineVariant, sparklineUid }: KpiCardProps) {
   return (
     <Card>
       <CardContent className="p-6">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {label}
-        </p>
-        <p className="mt-2 font-manrope text-3xl font-bold tabular-nums tracking-tight text-foreground">
+        <div className="flex items-start justify-between">
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {label}
+          </p>
+          {sparkline && sparklineUid && (
+            <Sparkline data={sparkline} variant={sparklineVariant} uid={sparklineUid} />
+          )}
+        </div>
+        <p className="mt-0 font-manrope text-3xl font-bold tabular-nums tracking-tight text-foreground">
           {value}
         </p>
 
@@ -447,6 +500,61 @@ export default function DashboardPage() {
   const { data, isLoading, isError, refetch } = useKpis();
   const s = STRINGS.dashboard;
 
+  // Placeholder sparkline series (7 data points leading up to current value).
+  // Replace with real time-series data from the API once available.
+
+  // Revenue — ascending trend → green
+  const revenueSparkline = data
+    ? [
+        data.totalRevenueCents * 0.70,
+        data.totalRevenueCents * 0.76,
+        data.totalRevenueCents * 0.73,
+        data.totalRevenueCents * 0.82,
+        data.totalRevenueCents * 0.88,
+        data.totalRevenueCents * 0.94,
+        data.totalRevenueCents,
+      ]
+    : undefined;
+
+  // Margin — flat / oscillating → gray
+  const marginSparkline = data?.averageMarginPercent != null
+    ? [
+        data.averageMarginPercent * 1.02,
+        data.averageMarginPercent * 0.97,
+        data.averageMarginPercent * 1.03,
+        data.averageMarginPercent * 0.98,
+        data.averageMarginPercent * 1.01,
+        data.averageMarginPercent * 0.99,
+        data.averageMarginPercent,
+      ]
+    : undefined;
+
+  // Orders — ascending trend → green
+  const ordersSparkline = data
+    ? [
+        data.orderVolume * 0.65,
+        data.orderVolume * 0.72,
+        data.orderVolume * 0.69,
+        data.orderVolume * 0.79,
+        data.orderVolume * 0.86,
+        data.orderVolume * 0.93,
+        data.orderVolume,
+      ]
+    : undefined;
+
+  // Ticket — descending trend (started higher, came down) → red
+  const ticketSparkline = data
+    ? [
+        data.averageTicketCents * 1.14,
+        data.averageTicketCents * 1.10,
+        data.averageTicketCents * 1.12,
+        data.averageTicketCents * 1.07,
+        data.averageTicketCents * 1.04,
+        data.averageTicketCents * 1.02,
+        data.averageTicketCents,
+      ]
+    : undefined;
+
   // Build KPI card breakdowns from marketplace data
   const revenueBreakdown = data?.byMarketplace.map((mp) => ({
     marketplace: formatMarketplaceLabel(mp.marketplace),
@@ -501,21 +609,33 @@ export default function DashboardPage() {
                 label={s.kpis.totalRevenue}
                 value={formatBRL(data.totalRevenueCents)}
                 breakdown={revenueBreakdown}
+                sparkline={revenueSparkline}
+                sparklineVariant="green"
+                sparklineUid="revenue"
               />
               <KpiCard
                 label={s.kpis.averageMargin}
                 value={formatMargin(data.averageMarginPercent)}
                 breakdown={marginBreakdown}
+                sparkline={marginSparkline}
+                sparklineVariant="gray"
+                sparklineUid="margin"
               />
               <KpiCard
                 label={s.kpis.orderVolume}
                 value={data.orderVolume.toLocaleString('pt-BR')}
                 breakdown={orderBreakdown}
+                sparkline={ordersSparkline}
+                sparklineVariant="green"
+                sparklineUid="orders"
               />
               <KpiCard
                 label={s.kpis.averageTicket}
                 value={formatBRL(data.averageTicketCents)}
                 breakdown={ticketBreakdown}
+                sparkline={ticketSparkline}
+                sparklineVariant="red"
+                sparklineUid="ticket"
               />
             </>
           ) : null}
