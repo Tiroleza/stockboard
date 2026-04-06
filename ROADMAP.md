@@ -296,11 +296,11 @@ Tudo que foi adiado das semanas anteriores + polish para ficar production-ready.
 
 | Item | Decisao | Razao |
 |---|---|---|
-| Supabase RLS | **ADIADO** | App usa PrismaPg direto, sem Supabase runtime. Tenant isolation ja funciona via `WHERE tenantId` no Prisma. |
+| Supabase RLS | **IMPLEMENTADO** | Migration RLS criada com policies em todas as tabelas tenant-scoped. Service role bypassa RLS; policies protegem acesso direto. |
 | Adapter refactor | **ESCOPO REDUZIDO** | Extraido apenas `BaseAdapter` (circuit breaker guard) e `BaseAuthService` (getValidToken, isNearExpiry). Orders/webhook/financials services mantidos como estao. |
 | Alertas configuraveis | **SIMPLIFICADO** | Sem tabela AlertConfig ou UI admin. Defaults hardcoded com log estruturado — futuro sprint adiciona persistencia. |
 | OpenAPI | **MINIMO** | `@ApiTags` + `@ApiOperation` nos controllers. Sem `@ApiProperty` detalhado nos DTOs. |
-| LGPD | **MINIMO** | Endpoint soft-delete conta + export JSON dos dados. Sem cron de grace period. |
+| LGPD | **COMPLETO** | Soft-delete + export + cron hard-delete 30d com cascade two-pass para tenants orfaos. |
 
 ### Fase 1 — Paralelo (5 agents simultaneos) ✓ COMPLETA
 
@@ -314,7 +314,7 @@ Tudo que foi adiado das semanas anteriores + polish para ficar production-ready.
 
 ### Fase 2 — Sequencial (E2E nos 3 fluxos criticos) ✓ COMPLETA
 
-> **CONCLUIDA (2026-04-06):** Playwright configurado, helper de auth criado, 3 suites E2E escritas cobrindo os fluxos criticos do ADR-009. Testes nao executados em CI ainda — aguardam seed de dados e credenciais E2E no ambiente.
+> **CONCLUIDA (2026-04-06):** Playwright configurado, helper de auth criado, 3 suites E2E (12 testes) cobrindo os fluxos criticos do ADR-009. Fix do `testMatch` aplicado — Playwright agora detecta os arquivos `.e2e-spec.ts`. Execucao em CI aguarda seed de dados e credenciais E2E.
 
 | Tarefa | Agent | Status |
 |---|---|---|
@@ -332,15 +332,15 @@ Tudo que foi adiado das semanas anteriores + polish para ficar production-ready.
 
 ### Itens adiados para Semana 6 ou backlog
 
-| Item | Razao |
-|---|---|
-| Supabase RLS | MVP usa tenant isolation no Prisma; RLS e hardening de producao |
-| BaseOrdersPersistence + BaseWebhookService | Escopo reduzido — extrair quando Amazon/Magalu forem implementados |
-| Alertas com UI admin + AlertConfig table | Simplificado para log estruturado no MVP |
-| LGPD cascade deletion cron (30d grace) | Endpoint de soft-delete existe; cron de hard-delete e TODO producao |
-| Failed login audit logging | Interceptor so dispara em sucesso; precisa de exception filter separado |
-| `as any` casts restantes nos services que nao foram tocados | PrismaService agora tem typed delegates; services de orders, payments, marketplace precisam remover casts |
-| /health com last_sync_at por marketplace | Health checa DB+Redis; sync state agregation ainda nao implementada |
+| Item | Razao | Status |
+|---|---|---|
+| Supabase RLS | MVP usa tenant isolation no Prisma; RLS e hardening de producao | ✓ `cbbf3d1` — migration com policies em todas as tabelas |
+| BaseOrdersPersistence + BaseWebhookService | Escopo reduzido — extrair quando Amazon/Magalu forem implementados | ⏸ Backlog |
+| Alertas com UI admin + AlertConfig table | Simplificado para log estruturado no MVP | ⏸ Backlog |
+| LGPD cascade deletion cron (30d grace) | Endpoint de soft-delete existe; cron de hard-delete e TODO producao | ✓ `cbbf3d1` — LgpdCleanupService com two-pass cascade |
+| Failed login audit logging | Interceptor so dispara em sucesso; precisa de exception filter separado | ✓ `8ae929a` — AllExceptionsFilter agora loga FAILED_LOGIN |
+| `as any` casts restantes nos services que nao foram tocados | PrismaService agora tem typed delegates; services de orders, payments, marketplace precisam remover casts | ✓ `8ae929a` — removidos todos os casts restantes |
+| /health com last_sync_at por marketplace | Health checa DB+Redis; sync state agregation ainda nao implementada | ✓ `cbbf3d1` — MGET de last_sync por marketplace |
 
 ---
 
@@ -357,7 +357,7 @@ Reservada para:
 
 | # | Item | Severidade | Status |
 |---|---|---|---|
-| 1 | `KpiService` faz 3 round-trips ao DB — consolidar em 1 query | Baixa (perf no MVP) | ⏸ Pendente (round-trips mantidos, cache fix aplicado) |
+| 1 | `KpiService` faz 3 round-trips ao DB — consolidar em 1 query | Baixa (perf no MVP) | ✓ Corrigido — 1 query com includes, margin+recon in-memory |
 | 2 | `KpiService.invalidateCache()` usa hack `setWithTTL(key, '', 1)` | Baixa | ✓ Corrigido — usa `invalidateKpiCache()` agora |
 | 3 | `AuthService._generateTokens` prefixo `_` desnecessario | Baixa | ✓ Corrigido — renomeado para `generateTokens` |
 
@@ -442,11 +442,19 @@ Reservada para:
 | `a606240` | feat(web) | Redesign layout: topbar com logo/busca/dropdown, sidebar flutuante colapsavel | ui |
 | `9df367e` | build(api) | Adicao de @fastify/static | — |
 
+### Semana 5 — Itens finais + fixes (2026-04-06, Fase 4)
+
+| Commit | Tipo | Descricao |
+|---|---|---|
+| `8ae929a` | refactor(api) | Remove `as any` casts restantes e adiciona failed-login audit logging |
+| `cbbf3d1` | feat(api) | /health com last_sync_at por marketplace, KpiService 3→1 query, LGPD hard-delete cron (30d grace two-pass), Supabase RLS migration |
+| `3758bde` | fix(web) | Adiciona `testMatch` no Playwright config para detectar arquivos `.e2e-spec.ts` |
+
 ### Metricas
 
-- **Total de commits:** 40
+- **Total de commits:** 43
 - **Testes unitarios/integracao:** 119 (5 suites), todos passando
-- **Testes E2E:** 3 suites Playwright escritas (execucao aguarda ambiente com seed)
+- **Testes E2E:** 12 testes em 3 suites Playwright (detectados corretamente apos fix do testMatch)
 - **Build:** `tsc --noEmit` sem erros em api/ e web/
 
 ---
