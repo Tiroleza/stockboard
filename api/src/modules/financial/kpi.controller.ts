@@ -11,7 +11,7 @@ interface JwtUser {
   role: string;
 }
 
-@Controller('api/v1/kpis')
+@Controller('kpis')
 @UseGuards(JwtAuthGuard)
 export class KpiController {
   constructor(private readonly kpiService: KpiService) {}

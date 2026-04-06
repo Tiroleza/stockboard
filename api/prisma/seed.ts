@@ -8,10 +8,13 @@
  * Or:      npx ts-node prisma/seed.ts
  */
 
+import 'dotenv/config';
 import { PrismaClient, MarketplaceType, OrderStatus, PaymentStatus, FeeType } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import * as bcrypt from 'bcrypt';
 
-const prisma = new PrismaClient();
+const adapter = new PrismaPg(process.env.DATABASE_URL!);
+const prisma = new PrismaClient({ adapter });
 
 // ─── Seeded PRNG (mulberry32) ──────────────────────────────────────────────────
 // Deterministic pseudo-random number generator. Same seed = same data every run.
@@ -136,11 +139,11 @@ async function main() {
   // ── 3. Create User (Owner) ───────────────────────────────────────────────────
   console.log('\n[3/7] Creating owner user...');
   // ADR-007: bcrypt cost factor 12 minimum
-  const passwordHash = await bcrypt.hash('TechStore@2026', 12);
+  const passwordHash = await bcrypt.hash('stock777@', 12);
   const user = await prisma.user.create({
     data: {
       tenantId: tenant.id,
-      email: 'admin@techstore.com',
+      email: 'stockboard@visitante.com',
       passwordHash,
       role: 'OWNER',
       createdAt: new Date(NOW.getTime() - 120 * 24 * 60 * 60 * 1000),
@@ -471,7 +474,7 @@ async function main() {
   // ── Summary ──────────────────────────────────────────────────────────────────
   console.log('\n=== Seed complete ===');
   console.log(`Tenant:                   ${tenant.name}`);
-  console.log(`Login:                    admin@techstore.com / TechStore@2026`);
+  console.log(`Login:                    stockboard@visitante.com / stock777@`);
   console.log(`Orders:                   ${createdOrders.length}`);
   console.log(`Payments:                 ${paymentsData.length}`);
   console.log(`Fees:                     ${feesData.length}`);

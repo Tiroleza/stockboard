@@ -23,6 +23,7 @@ export interface AuthUser {
   id: string;
   email: string;
   role: UserRole;
+  tenantId: string;
 }
 
 interface AuthResult extends TokenPair {
@@ -68,7 +69,7 @@ export class AuthService {
         return created;
       });
 
-      user = { id: result.id, email: result.email, role: result.role };
+      user = { id: result.id, email: result.email, role: result.role, tenantId: result.tenantId };
     } catch (err) {
       throw new InternalServerErrorException('Could not create account');
     }
@@ -101,7 +102,7 @@ export class AuthService {
     const tokens = await this._generateTokens(existing.id, existing.role);
     return {
       ...tokens,
-      user: { id: existing.id, email: existing.email, role: existing.role },
+      user: { id: existing.id, email: existing.email, role: existing.role, tenantId: existing.tenantId },
     };
   }
 

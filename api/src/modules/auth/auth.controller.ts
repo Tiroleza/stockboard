@@ -56,7 +56,7 @@ export class AuthController {
 
     response.setCookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
 
-    return { accessToken, user };
+    return { data: { accessToken, user } };
   }
 
   /**
@@ -81,7 +81,7 @@ export class AuthController {
 
     response.setCookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
 
-    return { accessToken, user };
+    return { data: { accessToken, user } };
   }
 
   /**
@@ -121,7 +121,7 @@ export class AuthController {
 
     response.setCookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
 
-    return { accessToken };
+    return { data: { accessToken } };
   }
 
   /**
