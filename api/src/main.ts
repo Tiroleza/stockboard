@@ -3,7 +3,6 @@ import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify
 import fastifyCookie from '@fastify/cookie';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { AllExceptionsFilter } from './common/filters';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -17,9 +16,8 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api/v1');
 
-  // Global exception filter — converts AppError / HttpException / unknown
-  // errors to standardised envelopes without leaking internals (ADR-012, ADR-014).
-  app.useGlobalFilters(new AllExceptionsFilter());
+  // AllExceptionsFilter is registered as an APP_FILTER provider in AppModule
+  // so that PrismaService can be injected into it (ADR-007 Rule 6).
 
   // OpenAPI / Swagger spec (ADR-014: all endpoints must be documented)
   const swaggerConfig = new DocumentBuilder()

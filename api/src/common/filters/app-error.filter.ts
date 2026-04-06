@@ -3,11 +3,14 @@ import {
   Catch,
   ArgumentsHost,
   HttpException,
+  Injectable,
   Logger,
 } from '@nestjs/common';
-import { FastifyReply } from 'fastify';
+import { FastifyReply, FastifyRequest } from 'fastify';
+import { AuditAction } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AppError } from '../errors/app-error';
+import { PrismaService } from '../../modules/prisma/prisma.service';
 
 /**
  * Global exception filter (ADR-012, ADR-014).
@@ -24,20 +27,30 @@ import { AppError } from '../errors/app-error';
  * - HttpException (NestJS built-ins, class-validator) → normalise to envelope.
  * - Unknown errors → 500 with generic message; full error logged server-side.
  *   Stack traces are NEVER forwarded to the client (ADR-014).
+ *
+ * ADR-007 Rule 6: failed login attempts (POST /auth/login → 401) are written
+ * to the immutable AuditLog table before the error response is sent.
+ * The write is fire-and-forget; failures are swallowed so audit errors never
+ * affect the client response.
  */
+@Injectable()
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
 
+  constructor(private readonly prisma: PrismaService) {}
+
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<FastifyReply>();
+    const request = ctx.getRequest<FastifyRequest>();
     const requestId = randomUUID();
     const timestamp = new Date().toISOString();
 
     if (exception instanceof AppError) {
       // Operational errors: surface code + message; include details only when
       // the caller supplied them explicitly (they are trusted to be safe).
+      this.maybeLogFailedLogin(request, exception.statusCode);
       response.status(exception.statusCode).send({
         error: {
           code: exception.code,
@@ -64,6 +77,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
           : String(raw ?? exception.message);
       }
 
+      this.maybeLogFailedLogin(request, status);
       response.status(status).send({
         error: {
           code: `HTTP_${status}`,
@@ -91,5 +105,52 @@ export class AllExceptionsFilter implements ExceptionFilter {
       },
       meta: { requestId, timestamp },
     });
+  }
+
+  /**
+   * Writes a failed-login audit entry when a POST to /auth/login returns 401.
+   *
+   * Scoped only to login failures — not every 401 in the system — to avoid
+   * polluting the audit log with unrelated authorization failures (ADR-007 Rule 6).
+   *
+   * The write is intentionally not awaited: if the DB is unavailable the
+   * client still receives the correct error response and the unhandled
+   * rejection is logged by Node's default handler.
+   */
+  private maybeLogFailedLogin(request: FastifyRequest, status: number): void {
+    if (status !== 401 || !request.url.includes('/auth/login')) {
+      return;
+    }
+
+    const ip =
+      (request.headers['x-forwarded-for'] as string | undefined)
+        ?.split(',')[0]
+        ?.trim() ??
+      (request.ip ?? 'unknown');
+
+    this.prisma.auditLog
+      .create({
+        data: {
+          tenantId: 'system',
+          userId: null,
+          action: AuditAction.LOGIN,
+          resource: request.url,
+          ip,
+          metadata: {
+            success: false,
+            method: 'POST',
+            userAgent: (request.headers['user-agent'] as string | undefined) ?? null,
+          },
+        },
+      })
+      .catch((err: unknown) => {
+        // Audit log failures must never surface to the client (ADR-007 Rule 7).
+        this.logger.warn(
+          {
+            error: err instanceof Error ? err.message : String(err),
+          },
+          'Failed to write failed-login audit log entry',
+        );
+      });
   }
 }

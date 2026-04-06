@@ -102,7 +102,7 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
     });
 
     // ── 1. Look up the active marketplace connection ──────────────────────────
-    const connection = await (this.prisma as any).marketplaceConnection.findFirst({
+    const connection = await this.prisma.marketplaceConnection.findFirst({
       where: {
         tenantId,
         marketplace,
@@ -202,7 +202,7 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
     const syncedAt = new Date();
 
     try {
-      await (this.prisma as any).marketplaceConnection.updateMany({
+      await this.prisma.marketplaceConnection.updateMany({
         where: { tenantId, marketplace, deletedAt: null },
         data: { lastSyncAt: syncedAt },
       });

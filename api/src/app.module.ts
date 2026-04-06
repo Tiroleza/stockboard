@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './config/env.validation';
@@ -11,6 +12,7 @@ import { QueueModule } from './modules/queue/queue.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { FinancialModule } from './modules/financial/financial.module';
+import { AllExceptionsFilter } from './common/filters';
 
 @Module({
   imports: [
@@ -33,6 +35,16 @@ import { FinancialModule } from './modules/financial/financial.module';
     OrdersModule,
     PaymentsModule,
     FinancialModule,
+  ],
+  providers: [
+    // Register the global exception filter through the DI container so that
+    // PrismaService can be injected into it (ADR-007 Rule 6: failed-login audit).
+    // This replaces the manual `app.useGlobalFilters(new AllExceptionsFilter())`
+    // call in main.ts, which cannot participate in NestJS dependency injection.
+    {
+      provide: APP_FILTER,
+      useClass: AllExceptionsFilter,
+    },
   ],
 })
 export class AppModule {}

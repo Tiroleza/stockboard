@@ -6,7 +6,7 @@ export class MarketplaceService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findConnectionsByTenant(tenantId: string) {
-    return (this.prisma as any).marketplaceConnection.findMany({
+    return this.prisma.marketplaceConnection.findMany({
       where: { tenantId },
       select: {
         id: true,

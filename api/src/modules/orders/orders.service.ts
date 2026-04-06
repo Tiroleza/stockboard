@@ -23,7 +23,7 @@ export class OrdersService {
       ...(status ? { status } : {}),
     };
 
-    const items = await (this.prisma as any).order.findMany({
+    const items = await this.prisma.order.findMany({
       where,
       take: take + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -48,6 +48,6 @@ export class OrdersService {
       ...(filters.status ? { status: filters.status } : {}),
     };
 
-    return (this.prisma as any).order.count({ where });
+    return this.prisma.order.count({ where });
   }
 }

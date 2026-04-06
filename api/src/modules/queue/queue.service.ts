@@ -1,13 +1,14 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
+import { MarketplaceType } from '@prisma/client';
 import { Env } from '../../config/env.validation';
 
 export const SYNC_QUEUE_NAME = 'sync-queue';
 
 export interface SyncJobData {
   tenantId: string;
-  marketplace: string;
+  marketplace: MarketplaceType;
   enqueuedAt: string;
 }
 
@@ -45,7 +46,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async enqueueSync(tenantId: string, marketplace: string): Promise<void> {
+  async enqueueSync(tenantId: string, marketplace: MarketplaceType): Promise<void> {
     const jobData: SyncJobData = {
       tenantId,
       marketplace,

@@ -4,6 +4,7 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
+import { MarketplaceType } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
 import { QueueService } from '../../queue/queue.service';
@@ -68,10 +69,10 @@ export class SyncSchedulerService implements OnModuleInit, OnModuleDestroy {
       module: 'SyncSchedulerService',
     });
 
-    let connections: { id: string; tenantId: string; marketplace: string }[];
+    let connections: { id: string; tenantId: string; marketplace: MarketplaceType }[];
 
     try {
-      connections = await (this.prisma as any).marketplaceConnection.findMany({
+      connections = await this.prisma.marketplaceConnection.findMany({
         where: { deletedAt: null },
         select: { id: true, tenantId: true, marketplace: true },
       });

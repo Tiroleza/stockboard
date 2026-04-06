@@ -23,7 +23,7 @@ export class PaymentsService {
       ...(status ? { status } : {}),
     };
 
-    const items = await (this.prisma as any).payment.findMany({
+    const items = await this.prisma.payment.findMany({
       where,
       take: take + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -48,6 +48,6 @@ export class PaymentsService {
       ...(filters.status ? { status: filters.status } : {}),
     };
 
-    return (this.prisma as any).payment.count({ where });
+    return this.prisma.payment.count({ where });
   }
 }
