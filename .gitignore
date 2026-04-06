@@ -32,3 +32,7 @@ $RECYCLE.BIN/
 *.bak
 *.orig
 api/.claude/
+
+# playwright artefacts
+web/playwright-report/
+web/test-results/
