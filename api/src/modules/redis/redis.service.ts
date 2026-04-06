@@ -88,6 +88,18 @@ export class RedisService implements OnModuleDestroy {
   }
 
   /**
+   * Health probe — returns true if Redis responds to PING (ADR-011).
+   */
+  async ping(): Promise<boolean> {
+    try {
+      const result = await this.client.ping();
+      return result === 'PONG';
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Expose the underlying ioredis client for BullMQ connection reuse.
    * Do not use this for direct cache reads/writes — use the typed methods above.
    */

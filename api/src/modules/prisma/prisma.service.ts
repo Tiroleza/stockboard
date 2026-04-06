@@ -3,19 +3,67 @@ import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 @Injectable()
-export class PrismaService
-  extends PrismaClient
-  implements OnModuleInit, OnModuleDestroy
-{
+export class PrismaService implements OnModuleInit, OnModuleDestroy {
+  private readonly _client: PrismaClient;
+
   constructor() {
     const adapter = new PrismaPg(process.env.DATABASE_URL!);
-    super({ adapter });
+    this._client = new PrismaClient({ adapter });
   }
+
   async onModuleInit(): Promise<void> {
-    await this.$connect();
+    await this._client.$connect();
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.$disconnect();
+    await this._client.$disconnect();
+  }
+
+  // ── Model delegates ────────────────────────────────────────────────────────
+
+  get tenant() {
+    return this._client.tenant;
+  }
+
+  get user() {
+    return this._client.user;
+  }
+
+  get marketplaceConnection() {
+    return this._client.marketplaceConnection;
+  }
+
+  get order() {
+    return this._client.order;
+  }
+
+  get orderItem() {
+    return this._client.orderItem;
+  }
+
+  get payment() {
+    return this._client.payment;
+  }
+
+  get fee() {
+    return this._client.fee;
+  }
+
+  get auditLog() {
+    return this._client.auditLog;
+  }
+
+  // ── Utility methods ────────────────────────────────────────────────────────
+
+  get $transaction() {
+    return this._client.$transaction.bind(this._client);
+  }
+
+  get $queryRaw() {
+    return this._client.$queryRaw.bind(this._client);
+  }
+
+  get $executeRaw() {
+    return this._client.$executeRaw.bind(this._client);
   }
 }

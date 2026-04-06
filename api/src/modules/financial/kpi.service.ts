@@ -168,13 +168,10 @@ export class KpiService {
   /**
    * Invalidate the KPI cache for a tenant.
    * Called after a sync cycle completes (ADR-006: alerts dispatched only after sync).
-   *
-   * Implementation: overwrite with a 1-second TTL so the key expires immediately.
-   * A dedicated `del` method can be added to RedisService in the wiring step.
+   * Uses RedisService.invalidateKpiCache which issues a proper DEL command (ADR-004).
    */
   async invalidateCache(tenantId: string): Promise<void> {
-    // Use a 1-second TTL to effectively expire the key without modifying RedisService
-    await this.redis.setWithTTL(`kpi_cache:${tenantId}`, '', 1);
+    await this.redis.invalidateKpiCache(tenantId);
 
     this.logger.log({
       message: 'KPI cache invalidated',

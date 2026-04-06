@@ -42,6 +42,17 @@ enum FeeType {
   OTHER
 }
 
+enum AuditAction {
+  LOGIN
+  LOGOUT
+  REGISTER
+  MARKETPLACE_CONNECT
+  MARKETPLACE_DISCONNECT
+  DATA_EXPORT
+  ACCOUNT_DELETE
+  SETTINGS_CHANGE
+}
+
 // ─── Core tenant / auth models ────────────────────────────────────────────────
 
 model Tenant {
@@ -56,6 +67,7 @@ model Tenant {
   orders                 Order[]
   payments               Payment[]
   fees                   Fee[]
+  auditLogs              AuditLog[]
 
   @@map("tenants")
 }
@@ -71,22 +83,24 @@ model User {
   updatedAt        DateTime  @updatedAt @map("updated_at")
   deletedAt        DateTime? @map("deleted_at")
 
-  tenant Tenant @relation(fields: [tenantId], references: [id])
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  auditLogs AuditLog[]
 
   @@map("users")
 }
 
 model MarketplaceConnection {
-  id           String          @id @default(cuid())
-  tenantId     String          @map("tenant_id")
-  marketplace  MarketplaceType
-  accessToken  String          @map("access_token")
-  refreshToken String?         @map("refresh_token")
-  expiresAt    DateTime?       @map("expires_at")
-  lastSyncAt   DateTime?       @map("last_sync_at")
-  createdAt    DateTime        @default(now()) @map("created_at")
-  updatedAt    DateTime        @updatedAt @map("updated_at")
-  deletedAt    DateTime?       @map("deleted_at")
+  id                String          @id @default(cuid())
+  tenantId          String          @map("tenant_id")
+  marketplace       MarketplaceType
+  externalAccountId String?         @map("external_account_id")
+  accessToken       String          @map("access_token")
+  refreshToken      String?         @map("refresh_token")
+  expiresAt         DateTime?       @map("expires_at")
+  lastSyncAt        DateTime?       @map("last_sync_at")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+  deletedAt         DateTime?       @map("deleted_at")
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
@@ -167,4 +181,23 @@ model Fee {
   order  Order  @relation(fields: [orderId], references: [id])
 
   @@map("fees")
+}
+
+// ─── Audit / Compliance models ────────────────────────────────────────────────
+
+model AuditLog {
+  id         String      @id @default(uuid())
+  tenantId   String      @map("tenant_id")
+  userId     String?     @map("user_id")
+  action     AuditAction
+  resource   String?
+  resourceId String?     @map("resource_id")
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User?  @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
 }
