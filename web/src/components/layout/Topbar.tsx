@@ -26,7 +26,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
   }
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 lg:px-6">
+    <header className="flex h-16 items-center justify-between bg-background/80 backdrop-blur-xl px-4 lg:px-6">
       {/* Mobile menu trigger */}
       <Button
         variant="ghost"

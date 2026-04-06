@@ -11,6 +11,10 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        manrope: ['Manrope', 'system-ui', 'sans-serif'],
+        inter: ['Inter', 'system-ui', 'sans-serif'],
+      },
       colors: {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -45,11 +49,18 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        'surface-dim': 'hsl(var(--surface-dim))',
+        tertiary: 'hsl(var(--tertiary))',
       },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+      },
+      boxShadow: {
+        'ambient-sm': '0 2px 12px rgba(71, 71, 63, 0.04)',
+        ambient: '0 8px 30px rgba(71, 71, 63, 0.06)',
+        'ambient-lg': '0 12px 40px rgba(71, 71, 63, 0.08)',
       },
       keyframes: {
         'accordion-down': {

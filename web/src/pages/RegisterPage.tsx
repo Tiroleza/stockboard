@@ -68,7 +68,7 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <Card className="w-full max-w-sm">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold">{STRINGS.auth.register.title}</CardTitle>
+          <CardTitle className="font-manrope text-2xl font-bold">{STRINGS.auth.register.title}</CardTitle>
           <CardDescription>{STRINGS.auth.register.subtitle}</CardDescription>
         </CardHeader>
         <CardContent>

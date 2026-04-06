@@ -6,7 +6,7 @@ import { STRINGS } from '@/lib/constants/strings';
 interface NavItem {
   to: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -23,12 +23,12 @@ interface SidebarProps {
 export function Sidebar({ onNavClick }: SidebarProps) {
   return (
     <nav
-      className="flex h-full flex-col bg-card border-r border-border"
+      className="flex h-full flex-col bg-surface-dim"
       aria-label="Navegação principal"
     >
       {/* Brand */}
-      <div className="flex h-16 items-center px-6 border-b border-border">
-        <span className="text-lg font-bold text-foreground">{STRINGS.app.name}</span>
+      <div className="flex h-16 items-center px-6">
+        <span className="text-lg font-bold text-foreground font-manrope">{STRINGS.app.name}</span>
       </div>
 
       {/* Navigation links */}
@@ -41,7 +41,7 @@ export function Sidebar({ onNavClick }: SidebarProps) {
               onClick={onNavClick}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
                   isActive
                     ? 'bg-primary text-primary-foreground'
@@ -50,7 +50,7 @@ export function Sidebar({ onNavClick }: SidebarProps) {
               }
               aria-current={undefined}
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
               <span>{label}</span>
             </NavLink>
           </li>

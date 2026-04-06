@@ -59,7 +59,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <Card className="w-full max-w-sm">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold">{STRINGS.auth.login.title}</CardTitle>
+          <CardTitle className="font-manrope text-2xl font-bold">{STRINGS.auth.login.title}</CardTitle>
           <CardDescription>{STRINGS.auth.login.subtitle}</CardDescription>
         </CardHeader>
         <CardContent>

@@ -53,8 +53,46 @@ export const STRINGS = {
   },
 
   dashboard: {
-    title: 'Dashboard',
-    subtitle: 'Em construção',
+    title: 'Painel de Controle',
+    subtitle: 'Visão geral do ecossistema StockBoard. Suas métricas de hoje.',
+
+    kpis: {
+      totalRevenue: 'Receita Total',
+      averageTicket: 'Ticket Médio',
+      orderVolume: 'Volume de Pedidos',
+      averageMargin: 'Margem Média',
+      marginNull: '—',
+      computedAt: 'Atualizado em',
+    },
+
+    charts: {
+      revenueByMarketplace: 'Receita por Marketplace',
+      matchRateByMarketplace: 'Taxa de Reconciliação por Marketplace',
+      revenueAxisLabel: 'Receita (R$)',
+      matchRateAxisLabel: 'Match Rate (%)',
+      tooltipRevenue: 'Receita',
+      tooltipMatchRate: 'Match Rate',
+    },
+
+    marketplaceLabels: {
+      MERCADO_LIVRE: 'Mercado Livre',
+      SHOPEE: 'Shopee',
+    },
+
+    comparison: {
+      title: 'Comparativo por Marketplace',
+      colMarketplace: 'Marketplace',
+      colRevenue: 'Receita',
+      colOrders: 'Pedidos',
+      colTicket: 'Ticket Médio',
+      colMargin: 'Margem',
+      colMatchRate: 'Reconciliação',
+    },
+
+    error: {
+      title: 'Não foi possível carregar os dados',
+      description: 'Ocorreu um erro ao buscar os KPIs. Verifique sua conexão e tente novamente.',
+    },
   },
 
   errors: {
@@ -62,5 +100,173 @@ export const STRINGS = {
     generic: 'Ocorreu um erro inesperado.',
     network: 'Erro de conexão. Verifique sua internet.',
     unauthorized: 'Sessão expirada. Faça login novamente.',
+  },
+
+  connections: {
+    pageTitle: 'Conexões de Marketplace',
+    pageSubtitle: 'Gerencie as integrações com seus marketplaces.',
+
+    marketplace: {
+      MERCADO_LIVRE: 'Mercado Livre',
+      SHOPEE: 'Shopee',
+    },
+
+    status: {
+      connected: 'Conectado',
+      disconnected: 'Desconectado',
+    },
+
+    circuitBreaker: {
+      label: 'Circuit Breaker',
+      operational: 'Operacional',
+    },
+
+    sync: {
+      lastSync: 'Último sync',
+      never: 'Nunca sincronizado',
+      orders: 'Pedidos sincronizados',
+      ordersUnavailable: '—',
+    },
+
+    actions: {
+      connect: 'Conectar',
+      disconnect: 'Desconectar',
+      disconnectConfirm: (marketplace: string) =>
+        `Tem certeza que deseja desconectar o ${marketplace}? Esta ação interromperá a sincronização de dados.`,
+    },
+
+    connectSheet: {
+      title: (marketplace: string) => `Conectar ${marketplace}`,
+      description: (marketplace: string) =>
+        `Você será redirecionado para autorizar no ${marketplace}. Esta funcionalidade requer credenciais OAuth configuradas.`,
+      note: 'Nota: O fluxo OAuth ainda não está disponível neste ambiente. Configure as credenciais do marketplace no painel de administração para habilitar a conexão.',
+      close: 'Fechar',
+    },
+
+    error: {
+      title: 'Não foi possível carregar as conexões.',
+      description: 'Verifique sua conexão e tente novamente.',
+    },
+  },
+
+  reconciliation: {
+    title: 'Reconciliação Financeira',
+    subtitle: 'Confronto entre pedidos e pagamentos por marketplace',
+    summaryLabel: 'Resumo de reconciliação',
+    filtersLabel: 'Filtros de reconciliação',
+    tableLabel: 'Tabela de itens de reconciliação',
+    loadingLabel: 'Carregando dados de reconciliação',
+    nullValue: '—',
+    empty: 'Nenhum item encontrado para os filtros selecionados.',
+
+    statusLabels: {
+      MATCHED: 'Reconciliado',
+      UNMATCHED_SALE: 'Venda sem Pagamento',
+      UNMATCHED_PAYMENT: 'Pagamento sem Venda',
+      AMOUNT_MISMATCH: 'Divergência de Valor',
+    },
+
+    cards: {
+      matchedSubtitle: 'Pedidos com pagamento confirmado',
+      unmatchedSaleSubtitle: 'Pedidos sem pagamento correspondente',
+      unmatchedPaymentSubtitle: 'Pagamentos sem pedido correspondente',
+      amountMismatchSubtitle: 'Pedidos com valor divergente',
+      totalDivergent: 'Valor Divergente Total',
+      totalDivergentSubtitle: 'Soma das divergências em aberto',
+    },
+
+    filters: {
+      marketplaceLabel: 'Marketplace',
+      allMarketplaces: 'Todos os marketplaces',
+      mercadoLivre: 'Mercado Livre',
+      shopee: 'Shopee',
+      statusLabel: 'Status de reconciliação',
+      allStatuses: 'Todos os status',
+      matched: 'Reconciliado',
+      unmatchedSale: 'Venda sem Pagamento',
+      unmatchedPayment: 'Pagamento sem Venda',
+      amountMismatch: 'Divergência de Valor',
+    },
+
+    table: {
+      columns: [
+        { key: 'orderId', label: 'ID Pedido' },
+        { key: 'paymentId', label: 'ID Pagamento' },
+        { key: 'status', label: 'Status' },
+        { key: 'orderAmount', label: 'Valor Pedido' },
+        { key: 'paymentAmount', label: 'Valor Pagamento' },
+        { key: 'diff', label: 'Divergência' },
+      ],
+    },
+
+    error: {
+      title: 'Não foi possível carregar os dados de reconciliação',
+      description:
+        'Ocorreu um erro ao buscar os dados. Verifique sua conexão e tente novamente.',
+    },
+  },
+
+  orders: {
+    pageTitle: 'Pedidos',
+    pageSubtitle: 'Acompanhe os pedidos de todos os seus marketplaces.',
+
+    filters: {
+      label: 'Filtros',
+      marketplace: 'Marketplace',
+      status: 'Status',
+      allMarketplaces: 'Todos os marketplaces',
+      allStatuses: 'Todos os status',
+    },
+
+    marketplace: {
+      MERCADO_LIVRE: 'Mercado Livre',
+      SHOPEE: 'Shopee',
+    },
+
+    status: {
+      PENDING: 'Pendente',
+      PAID: 'Pago',
+      SHIPPED: 'Enviado',
+      DELIVERED: 'Entregue',
+      CANCELLED: 'Cancelado',
+      RETURNED: 'Devolvido',
+    },
+
+    table: {
+      externalId: 'ID Externo',
+      marketplace: 'Marketplace',
+      status: 'Status',
+      totalAmount: 'Valor Total',
+      shippingCost: 'Frete',
+      date: 'Data',
+      empty: 'Nenhum pedido encontrado para os filtros selecionados.',
+      total: (n: number) => `${n} pedido${n !== 1 ? 's' : ''} no total`,
+    },
+
+    pagination: {
+      next: 'Próxima',
+      previous: 'Anterior',
+    },
+
+    detail: {
+      drawerTitle: 'Detalhes do Pedido',
+      id: 'ID interno',
+      externalId: 'ID externo',
+      marketplace: 'Marketplace',
+      status: 'Status',
+      totalAmount: 'Valor total',
+      shippingCost: 'Frete',
+      createdAt: 'Data do pedido',
+      updatedAt: 'Última atualização',
+      items: 'Itens do pedido',
+      itemTitle: 'Produto',
+      itemQuantity: 'Qtd.',
+      itemUnitPrice: 'Preço unitário',
+    },
+
+    error: {
+      title: 'Não foi possível carregar os pedidos.',
+      description: 'Verifique sua conexão e tente novamente.',
+    },
   },
 } as const;

@@ -9,6 +9,9 @@ import { STRINGS } from '@/lib/constants/strings';
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/RegisterPage'));
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
+const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
+const ConnectionsPage = lazy(() => import('@/pages/ConnectionsPage'));
+const ReconciliationPage = lazy(() => import('@/pages/ReconciliationPage'));
 
 function GlobalFallback() {
   return (
@@ -31,6 +34,9 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />
+              <Route path="/orders" element={<OrdersPage />} />
+              <Route path="/connections" element={<ConnectionsPage />} />
+              <Route path="/reconciliation" element={<ReconciliationPage />} />
             </Route>
           </Route>
 
