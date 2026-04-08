@@ -17,7 +17,6 @@ const ConnectionsPage = lazy(() => import('@/pages/ConnectionsPage'));
 const ReconciliationPage = lazy(() => import('@/pages/ReconciliationPage'));
 const SettingsAccountPage = lazy(() => import('@/pages/settings/AccountPage'));
 const SettingsOrganizationPage = lazy(() => import('@/pages/settings/OrganizationPage'));
-const SettingsPreferencesPage = lazy(() => import('@/pages/settings/PreferencesPage'));
 const SettingsNotificationsPage = lazy(() => import('@/pages/settings/NotificationsPage'));
 const SettingsSecurityPage = lazy(() => import('@/pages/settings/SecurityPage'));
 const SettingsBillingPage = lazy(() => import('@/pages/settings/BillingPage'));
@@ -53,7 +52,6 @@ export default function App() {
                   <Route index element={<Navigate to="/settings/account" replace />} />
                   <Route path="account" element={<SettingsAccountPage />} />
                   <Route path="organization" element={<SettingsOrganizationPage />} />
-                  <Route path="preferences" element={<SettingsPreferencesPage />} />
                   <Route path="notifications" element={<SettingsNotificationsPage />} />
                   <Route path="security" element={<SettingsSecurityPage />} />
                   <Route path="billing" element={<SettingsBillingPage />} />
