@@ -458,7 +458,7 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
   })).filter((item) => item.total > 0);
 
   return (
-    <Card className="h-full">
+    <Card>
       <CardHeader>
         <CardTitle className="font-manrope text-lg font-semibold">
           Distribuição por Canal
@@ -540,42 +540,30 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
 
 function MarketplaceHub({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader>
-        <CardTitle className="font-manrope text-lg font-semibold">
-          Marketplace Hub
-        </CardTitle>
-        <CardDescription>Canais de venda conectados</CardDescription>
+        <CardTitle className="font-manrope text-lg font-semibold">Canais de Venda</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-2">
           {byMarketplace.map((mp) => (
             <div
               key={mp.marketplace}
-              className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3 transition-colors hover:bg-muted"
+              className="flex flex-col gap-1 rounded-lg border border-border bg-muted/30 px-3 py-2.5"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
                 <span
-                  className="inline-block h-3 w-3 rounded-full"
+                  className="shrink-0 h-2 w-2 rounded-full"
                   style={{ backgroundColor: MARKETPLACE_COLORS[mp.marketplace] }}
                 />
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {formatMarketplaceLabel(mp.marketplace)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {mp.orderVolume} pedidos
-                  </p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-sm font-semibold tabular-nums text-foreground">
-                  {formatBRLCompact(mp.totalRevenueCents)}
-                </p>
-                <span className="inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary">
-                  Ativo
+                <span className="text-[11px] font-medium text-muted-foreground truncate">
+                  {formatMarketplaceLabel(mp.marketplace)}
                 </span>
               </div>
+              <p className="text-sm font-bold tabular-nums text-foreground">
+                {formatBRLCompact(mp.totalRevenueCents)}
+              </p>
+              <p className="text-[10px] text-muted-foreground">{mp.orderVolume} pedidos</p>
             </div>
           ))}
         </div>
@@ -608,7 +596,7 @@ function ComparisonTable({ byMarketplace }: { byMarketplace: MarketplaceKpi[] })
   ];
 
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
           <CardTitle className="font-manrope text-lg font-semibold">
@@ -722,13 +710,13 @@ function PeriodSelector() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/50 px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
+        className="flex items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
         aria-label="Selecionar período"
         aria-expanded={open}
         aria-haspopup="listbox"
       >
         {activeLabel}
-        <ChevronDown className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform duration-150', open && 'rotate-180')} />
+        <ChevronDown className={cn('h-3.5 w-3.5 text-primary-foreground/80 transition-transform duration-150', open && 'rotate-180')} />
       </button>
 
       {open && (
@@ -847,9 +835,9 @@ export default function DashboardPage() {
   }));
 
   return (
-    <div className="space-y-8 md:pt-2">
+    <div className="space-y-8">
       {/* Page header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">
             {s.title}
@@ -911,38 +899,33 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Revenue Trend + Channel Distribution */}
-      <section aria-label="Receita por Canal">
-        <div className="grid grid-cols-1 gap-4 lg:[grid-template-columns:64%_36%] lg:items-start">
+      {/* Revenue Trend + Transactions (left) | Marketplace Hub (right) */}
+      <section aria-label="Receita e Transações">
+        <div className="grid grid-cols-1 gap-4 lg:[grid-template-columns:minmax(0,64fr)_minmax(0,36fr)]">
           {isLoading ? (
             <>
-              <ChartSkeleton />
-              <ChartSkeleton />
-            </>
-          ) : data ? (
-            <>
-              <RevenueTrendChart globalPeriod={activePeriod} />
-              <ChannelDistribution byMarketplace={data.byMarketplace} />
-            </>
-          ) : null}
-        </div>
-      </section>
-
-      {/* Marketplace Hub + Comparison Table */}
-      <section aria-label="Marketplace Hub">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-          {isLoading ? (
-            <>
-              <div className="lg:col-span-2"><ChartSkeleton /></div>
-              <div className="lg:col-span-3"><ChartSkeleton /></div>
-            </>
-          ) : data ? (
-            <>
-              <div className="lg:col-span-2">
-                <MarketplaceHub byMarketplace={data.byMarketplace} />
+              <div className="flex flex-col gap-4">
+                <ChartSkeleton />
+                <ChartSkeleton />
               </div>
-              <div className="lg:col-span-3">
-                <ComparisonTable byMarketplace={data.byMarketplace} />
+              <div className="flex flex-col gap-4">
+                <ChartSkeleton />
+                <ChartSkeleton />
+              </div>
+            </>
+          ) : data ? (
+            <>
+              <div className="flex flex-col gap-6 h-full">
+                <RevenueTrendChart globalPeriod={activePeriod} />
+                <div className="flex-1 min-h-0">
+                  <ComparisonTable byMarketplace={data.byMarketplace} />
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 h-full">
+                <ChannelDistribution byMarketplace={data.byMarketplace} />
+                <div className="flex-1 min-h-0">
+                  <MarketplaceHub byMarketplace={data.byMarketplace} />
+                </div>
               </div>
             </>
           ) : null}
