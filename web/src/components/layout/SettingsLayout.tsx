@@ -1,11 +1,10 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { User, SlidersHorizontal, Bell, Shield, CreditCard, Building2 } from 'lucide-react';
+import { User, Bell, Shield, CreditCard, Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const SETTINGS_NAV = [
   { to: '/settings/account',       label: 'Conta',          icon: User },
   { to: '/settings/organization',  label: 'Organização',    icon: Building2 },
-  { to: '/settings/preferences',   label: 'Preferências',   icon: SlidersHorizontal },
   { to: '/settings/notifications', label: 'Notificações',   icon: Bell },
   { to: '/settings/security',      label: 'Segurança',      icon: Shield },
   { to: '/settings/billing',       label: 'Plano',          icon: CreditCard },
@@ -13,18 +12,18 @@ const SETTINGS_NAV = [
 
 export function SettingsLayout() {
   return (
-    <div className="space-y-6 md:pt-2">
+    <div className="space-y-4 md:pt-1">
       {/* Page header */}
       <div>
-        <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">
+        <h1 className="font-manrope text-2xl font-bold tracking-tight text-foreground">
           Configurações
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-0.5 text-sm text-muted-foreground">
           Gerencie sua conta, preferências e integrações.
         </p>
       </div>
 
-      <div className="flex flex-col gap-6 lg:flex-row">
+      <div className="flex flex-col gap-4 lg:flex-row">
         {/* Settings sidebar */}
         <aside className="w-full shrink-0 lg:w-52">
           <nav aria-label="Menu de configurações">
