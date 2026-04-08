@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { FeeType, MarketplaceType, OrderStatus, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { KpiResponse, MarketplaceKpi } from './types';
+import { KpiResponse, MarketplaceKpi, TimelinePoint, TimelineResponse } from './types';
 
 @Injectable()
 export class KpiService {
@@ -242,6 +242,121 @@ export class KpiService {
       period: safePeriod,
       orderVolume,
       totalRevenueCents,
+    });
+
+    return response;
+  }
+
+  /**
+   * Compute revenue timeline grouped by date and marketplace.
+   *
+   * Cache key: kpi_timeline:{tenantId}:{period}
+   * TTL: 5 minutes (same as KPI cache — ADR-004).
+   *
+   * All monetary values in centavos (ADR-006).
+   * KPIs computed server-side — never in the frontend (ADR-006).
+   */
+  async computeTimeline(tenantId: string, period: string = '30'): Promise<TimelineResponse> {
+    const validPeriods = ['7', '30', '90'];
+    const safePeriod = validPeriods.includes(period) ? period : '30';
+
+    // 1. Cache check
+    const cached = await this.redis.getTimelineCache(tenantId, safePeriod);
+    if (cached) {
+      this.logger.log({
+        message: 'Timeline cache hit',
+        module: 'KpiService',
+        tenantId,
+        period: safePeriod,
+      });
+      return JSON.parse(cached) as TimelineResponse;
+    }
+
+    this.logger.log({
+      message: 'Timeline cache miss — computing from DB',
+      module: 'KpiService',
+      tenantId,
+      period: safePeriod,
+    });
+
+    // 2. Build date range
+    const activeStatuses: OrderStatus[] = [
+      OrderStatus.PENDING,
+      OrderStatus.PAID,
+      OrderStatus.SHIPPED,
+      OrderStatus.DELIVERED,
+    ];
+
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - Number(safePeriod));
+    startDate.setHours(0, 0, 0, 0);
+
+    // 3. Query — select only the fields needed for the timeline
+    const orders = await this.prisma.order.findMany({
+      where: {
+        tenantId,
+        deletedAt: null,
+        status: { in: activeStatuses },
+        createdAt: { gte: startDate },
+      },
+      select: {
+        totalAmountCents: true,
+        marketplace: true,
+        createdAt: true,
+      },
+    });
+
+    // 4. Aggregate by date → marketplace in-memory
+    // Map<dateString, Map<marketplace, revenueCents>>
+    const aggregated = new Map<string, Map<string, number>>();
+
+    for (const order of orders) {
+      const dateKey = order.createdAt.toISOString().split('T')[0];
+      if (!aggregated.has(dateKey)) {
+        aggregated.set(dateKey, new Map<string, number>());
+      }
+      const byMp = aggregated.get(dateKey)!;
+      const mp = String(order.marketplace);
+      byMp.set(mp, (byMp.get(mp) ?? 0) + order.totalAmountCents);
+    }
+
+    // 5. Generate a point for every date in the range (including days with no orders)
+    const points: TimelinePoint[] = [];
+    const cursor = new Date(startDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    while (cursor <= today) {
+      const dateKey = cursor.toISOString().split('T')[0];
+      const byMpMap = aggregated.get(dateKey);
+      const byMarketplace = byMpMap
+        ? Array.from(byMpMap.entries()).map(([marketplace, revenueCents]) => ({
+            marketplace,
+            revenueCents,
+          }))
+        : [];
+
+      points.push({ date: dateKey, byMarketplace });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    // Already in ASC order (cursor traversal is chronological)
+
+    const response: TimelineResponse = {
+      period: safePeriod,
+      points,
+      computedAt: new Date().toISOString(),
+    };
+
+    // 6. Persist to Redis cache (TTL managed by RedisService — ADR-004)
+    await this.redis.setTimelineCache(tenantId, safePeriod, JSON.stringify(response));
+
+    this.logger.log({
+      message: 'Timeline computation complete and cached',
+      module: 'KpiService',
+      tenantId,
+      period: safePeriod,
+      pointCount: points.length,
     });
 
     return response;

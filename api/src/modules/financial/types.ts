@@ -107,3 +107,21 @@ export interface KpiResponse {
   /** ISO-8601 UTC timestamp of cache computation */
   computedAt: string;
 }
+
+// ─── Timeline ──────────────────────────────────────────────────────────────────
+
+export interface TimelinePoint {
+  /** ISO date string — e.g. "2026-04-01" */
+  date: string;
+  /** Revenue in centavos per marketplace */
+  byMarketplace: Array<{
+    marketplace: string;
+    revenueCents: number;
+  }>;
+}
+
+export interface TimelineResponse {
+  period: string;
+  points: TimelinePoint[];
+  computedAt: string;
+}
