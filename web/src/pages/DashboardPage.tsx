@@ -15,6 +15,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AlertCircle, TrendingUp } from 'lucide-react';
 
 import { useKpis, type MarketplaceKpi } from '@/hooks/useKpis';
@@ -697,6 +698,50 @@ function ComparisonTable({ byMarketplace }: { byMarketplace: MarketplaceKpi[] })
   );
 }
 
+// ─── Period filter ────────────────────────────────────────────────────────────
+
+const PERIODS = [
+  { value: '7', label: '7 dias' },
+  { value: '30', label: '30 dias' },
+  { value: '90', label: '90 dias' },
+];
+
+function PeriodFilter() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activePeriod = searchParams.get('period') ?? '30';
+
+  function handleSelect(value: string) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('period', value);
+      return next;
+    });
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-sm font-medium text-muted-foreground">Período:</span>
+      <div className="flex overflow-hidden rounded-lg border border-border">
+        {PERIODS.map((p) => (
+          <button
+            key={p.value}
+            onClick={() => handleSelect(p.value)}
+            aria-pressed={activePeriod === p.value}
+            className={cn(
+              'px-3 py-1.5 text-xs font-semibold transition-colors',
+              activePeriod === p.value
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-muted-foreground hover:bg-muted/80',
+            )}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
@@ -792,6 +837,9 @@ export default function DashboardPage() {
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">{s.subtitle}</p>
       </div>
+
+      {/* Period filter */}
+      <PeriodFilter />
 
       {/* Error state */}
       {isError && <ErrorState onRetry={refetch} />}

@@ -21,6 +21,7 @@ const SettingsPreferencesPage = lazy(() => import('@/pages/settings/PreferencesP
 const SettingsNotificationsPage = lazy(() => import('@/pages/settings/NotificationsPage'));
 const SettingsSecurityPage = lazy(() => import('@/pages/settings/SecurityPage'));
 const SettingsBillingPage = lazy(() => import('@/pages/settings/BillingPage'));
+const LogsPage = lazy(() => import('@/pages/LogsPage'));
 
 function GlobalFallback() {
   return (
@@ -47,6 +48,7 @@ export default function App() {
                 <Route path="/orders" element={<OrdersPage />} />
                 <Route path="/connections" element={<ConnectionsPage />} />
                 <Route path="/reconciliation" element={<ReconciliationPage />} />
+                <Route path="/logs" element={<LogsPage />} />
 
                 {/* Settings — nested layout with its own sub-navigation */}
                 <Route path="/settings" element={<SettingsLayout />}>

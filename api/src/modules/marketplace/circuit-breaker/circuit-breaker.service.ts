@@ -74,25 +74,29 @@ export class CircuitBreakerService implements CircuitBreaker {
   /**
    * Record a failed call for the given marketplace.
    *
-   * CLOSED  → increments counter; transitions to OPEN when threshold reached.
+   * CLOSED    → increments counter; transitions to OPEN when threshold reached.
    * HALF_OPEN → immediately re-opens the circuit (probe failed).
-   * OPEN    → updates lastFailureTime to extend the open window.
+   * OPEN      → no-op; lastFailureTime must NOT be refreshed, otherwise the
+   *             reset timeout in isOpen() never elapses and the circuit stays
+   *             permanently OPEN.
    */
   recordFailure(marketplace: string): void {
     const data = this.getOrInit(marketplace);
-    data.lastFailureTime = Date.now();
 
     if (data.state === CircuitState.HALF_OPEN) {
+      data.lastFailureTime = Date.now();
       this.transitionTo(marketplace, data, CircuitState.OPEN);
       return;
     }
 
     if (data.state === CircuitState.OPEN) {
-      // Already open — just refresh the timestamp.
+      // Already open — do NOT refresh lastFailureTime, otherwise the reset
+      // timeout never elapses and the circuit gets stuck permanently OPEN.
       return;
     }
 
     // CLOSED: increment failure counter.
+    data.lastFailureTime = Date.now();
     data.failures += 1;
 
     if (data.failures >= this.failureThreshold) {
