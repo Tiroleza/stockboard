@@ -19,6 +19,7 @@ import { useSearchParams } from 'react-router-dom';
 import { AlertCircle, ChevronDown, TrendingUp } from 'lucide-react';
 
 import { useKpis, type MarketplaceKpi } from '@/hooks/useKpis';
+import { useKpiTimeline } from '@/hooks/useKpiTimeline';
 import { STRINGS } from '@/lib/constants/strings';
 import {
   Card,
@@ -233,49 +234,33 @@ function KpiCard({ label, value, breakdown, trend, sparkline, sparklineVariant, 
 
 // ─── Revenue Trend Chart ──────────────────────────────────────────────────────
 
-type Period = 'day' | 'week' | 'month';
-
-const PERIOD_LABELS: Record<Period, string> = { day: 'Dia', week: 'Semana', month: 'Mês' };
-
-function seedRand(seed: number) {
-  let s = seed;
-  return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; };
+function formatDateLabel(iso: string, totalPoints: number): string {
+  const d = new Date(iso);
+  if (totalPoints <= 9) {
+    return d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  }
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function generateTrendData(period: Period) {
-  const rand = seedRand(42);
-  const wave = (i: number, freq: number, amp: number) =>
-    Math.sin(i * freq) * amp + Math.cos(i * freq * 1.3) * amp * 0.4;
+function RevenueTrendChart({ globalPeriod }: { globalPeriod: string }) {
+  const { data: points, isLoading, isError } = useKpiTimeline(globalPeriod);
 
-  if (period === 'day') {
-    return Array.from({ length: 26 }, (_, i) => ({
-      label: `${String(i).padStart(2, '0')}h`,
-      ml: Math.max(0, Math.round(12000 + wave(i, 0.55, 8000) + rand() * 4000)),
-      shopee: Math.max(0, Math.round(6000 + wave(i, 0.7, 5000) + rand() * 3000)),
-    }));
-  }
-  if (period === 'week') {
-    const days = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom', 'Seg', 'Ter'];
-    return days.map((label, i) => ({
-      label,
-      ml: Math.max(0, Math.round(25000 + wave(i, 0.9, 14000) + rand() * 6000)),
-      shopee: Math.max(0, Math.round(12000 + wave(i, 1.1, 8000) + rand() * 4000)),
-    }));
-  }
-  // month
-  return Array.from({ length: 32 }, (_, i) => ({
-    label: `${i + 1}`,
-    ml: Math.max(0, Math.round(20000 + wave(i, 0.4, 16000) + rand() * 7000)),
-    shopee: Math.max(0, Math.round(9000 + wave(i, 0.5, 9000) + rand() * 4000)),
-  }));
-}
+  const chartData = useMemo(() => {
+    if (!points?.length) return [];
+    return points.map((pt) => {
+      const row: Record<string, string | number> = { label: formatDateLabel(pt.date, points.length) };
+      for (const { marketplace, revenueCents } of pt.byMarketplace) {
+        if (marketplace === 'MERCADO_LIVRE') row.ml = revenueCents;
+        else if (marketplace === 'SHOPEE') row.shopee = revenueCents;
+      }
+      return row;
+    });
+  }, [points]);
 
-function RevenueTrendChart() {
-  const [period, setPeriod] = useState<Period>('week');
-  const data = useMemo(() => generateTrendData(period), [period]);
+  const mlTotal = useMemo(() => chartData.reduce((s, d) => s + ((d.ml as number) ?? 0), 0), [chartData]);
+  const shopeeTotal = useMemo(() => chartData.reduce((s, d) => s + ((d.shopee as number) ?? 0), 0), [chartData]);
 
-  const mlTotal = data.reduce((s, d) => s + d.ml, 0);
-  const shopeeTotal = data.reduce((s, d) => s + d.shopee, 0);
+  const interval = chartData.length > 20 ? 4 : chartData.length > 9 ? 2 : 0;
 
   return (
     <Card>
@@ -285,98 +270,93 @@ function RevenueTrendChart() {
             <CardTitle className="font-manrope text-lg font-semibold">Receita por Canal</CardTitle>
             <CardDescription className="mt-0.5">Evolução de receita agregada por marketplace</CardDescription>
           </div>
-          {/* Period selector */}
-          <div className="flex shrink-0 overflow-hidden rounded-lg border border-border">
-            {(['day', 'week', 'month'] as Period[]).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={cn(
-                  'px-3 py-1.5 text-xs font-semibold transition-colors',
-                  period === p
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:bg-muted',
-                )}
-              >
-                {PERIOD_LABELS[p]}
-              </button>
-            ))}
-          </div>
         </div>
         {/* Compact legend + totals */}
         <div className="flex items-center gap-5 mt-2">
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-5 rounded-full" style={{ backgroundColor: '#4c6455' }} />
             <span className="text-xs text-muted-foreground">Mercado Livre</span>
-            <span className="text-xs font-semibold text-foreground ml-1">
-              {(mlTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}
-            </span>
+            {!isLoading && (
+              <span className="text-xs font-semibold text-foreground ml-1">
+                {(mlTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-5 rounded-full" style={{ backgroundColor: '#8d4e2d' }} />
             <span className="text-xs text-muted-foreground">Shopee</span>
-            <span className="text-xs font-semibold text-foreground ml-1">
-              {(shopeeTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}
-            </span>
+            {!isLoading && (
+              <span className="text-xs font-semibold text-foreground ml-1">
+                {(shopeeTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}
+              </span>
+            )}
           </div>
         </div>
       </CardHeader>
       <CardContent className="pt-0">
-        <ResponsiveContainer width="100%" height={260}>
-          <LineChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-            <XAxis
-              dataKey="label"
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-              interval={period === 'month' ? 4 : period === 'day' ? 3 : 0}
-            />
-            <YAxis
-              tickFormatter={(v: number) => {
-                const reais = v / 100;
-                return reais >= 1000 ? `R$${(reais / 1000).toFixed(0)}k` : `R$${reais.toFixed(0)}`;
-              }}
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-              width={48}
-              tickCount={4}
-            />
-            <Tooltip
-              formatter={(value, name) => [
-                Number(value / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
-                name === 'ml' ? 'Mercado Livre' : 'Shopee',
-              ]}
-              contentStyle={{
-                background: 'hsl(var(--popover))',
-                border: 'none',
-                boxShadow: '0 8px 30px rgba(71,71,63,0.12)',
-                borderRadius: '10px',
-                fontSize: '12px',
-                color: 'hsl(var(--popover-foreground))',
-                padding: '8px 12px',
-              }}
-              cursor={{ stroke: 'hsl(var(--border))', strokeWidth: 1 }}
-            />
-            <Line
-              type="monotone"
-              dataKey="ml"
-              stroke="#4c6455"
-              strokeWidth={2}
-              dot={false}
-              activeDot={{ r: 4, fill: '#4c6455', strokeWidth: 0 }}
-            />
-            <Line
-              type="monotone"
-              dataKey="shopee"
-              stroke="#8d4e2d"
-              strokeWidth={2}
-              dot={false}
-              activeDot={{ r: 4, fill: '#8d4e2d', strokeWidth: 0 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        {isLoading ? (
+          <div className="h-[260px] rounded-lg bg-muted/40 animate-pulse" />
+        ) : isError ? (
+          <div className="h-[260px] flex items-center justify-center text-sm text-muted-foreground">
+            Não foi possível carregar os dados de receita.
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+                interval={interval}
+              />
+              <YAxis
+                tickFormatter={(v: number) => {
+                  const reais = v / 100;
+                  return reais >= 1000 ? `R$${(reais / 1000).toFixed(0)}k` : `R$${reais.toFixed(0)}`;
+                }}
+                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+                width={48}
+                tickCount={4}
+              />
+              <Tooltip
+                formatter={(value, name) => [
+                  Number(value as number / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
+                  name === 'ml' ? 'Mercado Livre' : 'Shopee',
+                ]}
+                contentStyle={{
+                  background: 'hsl(var(--popover))',
+                  border: 'none',
+                  boxShadow: '0 8px 30px rgba(71,71,63,0.12)',
+                  borderRadius: '10px',
+                  fontSize: '12px',
+                  color: 'hsl(var(--popover-foreground))',
+                  padding: '8px 12px',
+                }}
+                cursor={{ stroke: 'hsl(var(--border))', strokeWidth: 1 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="ml"
+                stroke="#4c6455"
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4, fill: '#4c6455', strokeWidth: 0 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="shopee"
+                stroke="#8d4e2d"
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4, fill: '#8d4e2d', strokeWidth: 0 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
   );
@@ -937,7 +917,7 @@ export default function DashboardPage() {
             </>
           ) : data ? (
             <>
-              <RevenueTrendChart />
+              <RevenueTrendChart globalPeriod={activePeriod} />
               <ChannelDistribution byMarketplace={data.byMarketplace} />
             </>
           ) : null}
