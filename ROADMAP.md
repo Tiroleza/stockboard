@@ -337,29 +337,66 @@ Tudo que foi adiado das semanas anteriores + polish para ficar production-ready.
 | Supabase RLS | MVP usa tenant isolation no Prisma; RLS e hardening de producao | ✓ `cbbf3d1` — migration com policies em todas as tabelas |
 | BaseOrdersPersistence + BaseWebhookService | Escopo reduzido — extrair quando Amazon/Magalu forem implementados | ⏸ Backlog |
 | Alertas com UI admin + AlertConfig table | Simplificado para log estruturado no MVP | ⏸ Backlog |
-| LGPD cascade deletion cron (30d grace) | Endpoint de soft-delete existe; cron de hard-delete e TODO producao | ✓ `cbbf3d1` — LgpdCleanupService com two-pass cascade |
+| LGPD cascade deletion cron (30d grace) | LgpdCleanupService removido — hard-delete agora e on-demand via `UsersService.hardDeleteMe`. Cron de cleanup automatico movido para backlog pos-MVP | ⏸ Backlog (simplificado no MVP) |
 | Failed login audit logging | Interceptor so dispara em sucesso; precisa de exception filter separado | ✓ `8ae929a` — AllExceptionsFilter agora loga FAILED_LOGIN |
 | `as any` casts restantes nos services que nao foram tocados | PrismaService agora tem typed delegates; services de orders, payments, marketplace precisam remover casts | ✓ `8ae929a` — removidos todos os casts restantes |
 | /health com last_sync_at por marketplace | Health checa DB+Redis; sync state agregation ainda nao implementada | ✓ `cbbf3d1` — MGET de last_sync por marketplace |
 
 ---
 
-## Semana 6 — Buffer
+## Semana 6 — User Management + Settings + UI Polish ◐ EM ANDAMENTO
 
-Reservada para:
-- Bugs encontrados no E2E
-- Ajustes de UX baseados em uso real
-- Debito tecnico acumulado (ver lista abaixo)
-- Performance (meta: home panel < 3s)
-- Se sobrar tempo: puxar do backlog pos-MVP
+Escopo expandido: alem do buffer original, a semana 6 trouxe features novas de gerenciamento de usuarios, configuracoes e polish visual do dashboard.
 
-### Debito tecnico identificado (Semana 3 review)
+### Fase 1 — Backend: Users Module (2026-04-08) ✓ COMPLETA
+
+| Tarefa | Status |
+|---|---|
+| Campo `name` adicionado ao model `User` + migration | ✓ `662c412` |
+| Model `EmailChangeRequest` (code hash + TTL 15min) | ✓ `662c412` |
+| Novas `AuditAction`: PASSWORD_CHANGE, EMAIL_CHANGE_REQUEST, EMAIL_CHANGE_CONFIRM, USER_INVITE, USER_REMOVE | ✓ `662c412` |
+| `UsersService` completo: getMe, updateName, changePassword, email change (2-step code verification), hardDeleteMe (OWNER cascade), inviteUser, changeRole, removeUser | ✓ `f11cfdb` |
+| `UsersController` com guards RBAC (org endpoints = OWNER only), zod validation, audit log interceptor | ✓ `f11cfdb` |
+| LgpdCleanupService removido — hard-delete agora e on-demand via `UsersService.hardDeleteMe` | ✓ `cd9c463` |
+
+### Fase 2 — Frontend: Settings + Dashboard Polish (2026-04-08) ✓ COMPLETA
+
+| Tarefa | Status |
+|---|---|
+| `SettingsLayout` com sub-navegacao lateral (6 tabs) + rotas lazy | ✓ `939e97e` |
+| `AccountPage` funcional: edicao de nome inline, email change 2-step, change password, delete account com OWNER cascade | ✓ `939e97e` |
+| `OrganizationPage` funcional (OWNER only): lista membros, invite, change role, remove | ✓ `939e97e` |
+| 4 settings pages placeholder: Preferences, Notifications, Security, Billing | ✓ `939e97e` |
+| Sparkline area charts nos KPI cards do dashboard | ✓ `a03021c` |
+| Revenue trend chart (area chart 30d) no dashboard | ✓ `ad3f911` |
+| SupportModal (mailto flow com assunto + mensagem) | ✓ `ad3f911` |
+| Notification panel na Topbar | ✓ `ad3f911` |
+
+### Fase 3 — Proximos passos (freestyle UI + features)
+
+| # | Tarefa | Tipo | Agent |
+|---|---|---|---|
+| 1 | Settings > Security: 2FA TOTP setup, sessoes ativas, log de auditoria visivel | Feature | `ui` + `security` |
+| 2 | Settings > Notifications: preferencias de alerta (email, in-app) por tipo de evento | Feature | `ui` |
+| 3 | Settings > Preferences: tema (dark/light), idioma, timezone, formato de moeda | Feature | `ui` |
+| 4 | Settings > Billing: plano atual, upgrade flow, historico de faturas (placeholder ou Stripe) | Feature | `ui` |
+| 5 | Dashboard: filtros de periodo globais (7d, 30d, 90d, custom) com persistencia URL | Polish | `ui` |
+| 6 | Dashboard: tooltips e interatividade nos charts (click-through para detalhe) | Polish | `ui` |
+| 7 | Sidebar: badges de contagem (pedidos pendentes, alertas) | Polish | `ui` |
+| 8 | Mobile responsiveness audit (todas as settings pages + modals) | Polish | `ui` |
+| 9 | Testes unitarios para UsersService (password change, email flow, OWNER cascade) | Testes | `test-engineer` |
+| 10 | E2E: settings account flow (change name → change password → delete account) | Testes | `test-engineer` |
+
+### Debito tecnico identificado
 
 | # | Item | Severidade | Status |
 |---|---|---|---|
-| 1 | `KpiService` faz 3 round-trips ao DB — consolidar em 1 query | Baixa (perf no MVP) | ✓ Corrigido — 1 query com includes, margin+recon in-memory |
-| 2 | `KpiService.invalidateCache()` usa hack `setWithTTL(key, '', 1)` | Baixa | ✓ Corrigido — usa `invalidateKpiCache()` agora |
-| 3 | `AuthService._generateTokens` prefixo `_` desnecessario | Baixa | ✓ Corrigido — renomeado para `generateTokens` |
+| 1 | `KpiService` faz 3 round-trips ao DB — consolidar em 1 query | Baixa | ✓ Corrigido |
+| 2 | `KpiService.invalidateCache()` usa hack `setWithTTL(key, '', 1)` | Baixa | ✓ Corrigido |
+| 3 | `AuthService._generateTokens` prefixo `_` desnecessario | Baixa | ✓ Corrigido |
+| 4 | LGPD cron de hard-delete automatico (30d grace) removido — apenas on-demand | Media | ⏸ Backlog pos-MVP |
+| 5 | Circuit breakers ficam OPEN indefinidamente quando sync jobs continuam falhando (retry reinicia lastFailureTime) | Media | Pendente |
+| 6 | `RoleBadge` e helpers `sanitize`/`FieldError` duplicados entre AccountPage e OrganizationPage | Baixa | Pendente |
 
 ---
 
@@ -450,28 +487,45 @@ Reservada para:
 | `cbbf3d1` | feat(api) | /health com last_sync_at por marketplace, KpiService 3→1 query, LGPD hard-delete cron (30d grace two-pass), Supabase RLS migration |
 | `3758bde` | fix(web) | Adiciona `testMatch` no Playwright config para detectar arquivos `.e2e-spec.ts` |
 
+### Semana 6 — User Management + Settings + UI Polish (2026-04-08)
+
+| Commit | Tipo | Descricao |
+|---|---|---|
+| `662c412` | feat(api) | Campo `name` no User, model EmailChangeRequest, novas AuditActions |
+| `f11cfdb` | feat(api) | UsersModule completo: profile, org management, email change 2-step, hard delete |
+| `a03021c` | feat(web) | Sparkline area charts nos KPI cards |
+| `939e97e` | feat(web) | Settings section: SettingsLayout, AccountPage, OrganizationPage, 4 placeholders |
+| `cd9c463` | chore | Remove DESIGN_BRIEF.md, adiciona imagens de referencia UI, remove LgpdModule |
+| `ad3f911` | feat(web) | SupportModal, notification panel na Topbar, revenue trend chart |
+
 ### Metricas
 
-- **Total de commits:** 43
-- **Testes unitarios/integracao:** 119 (5 suites), todos passando
-- **Testes E2E:** 12 testes em 3 suites Playwright (detectados corretamente apos fix do testMatch)
+- **Total de commits:** 50 (inclui merge)
+- **Testes unitarios/integracao:** 119 (5 suites)
+- **Testes E2E:** 12 testes em 3 suites Playwright
 - **Build:** `tsc --noEmit` sem erros em api/ e web/
+- **Modulos backend:** 11 (Auth, Health, Marketplace, Orders, Payments, Financial, Redis, Queue, Prisma, Users, + AllExceptionsFilter global)
+- **Paginas frontend:** 11 (Dashboard, Orders, Connections, Reconciliation, Login, Register, + 6 Settings sub-paginas)
 
 ---
 
 ## Backlog Pos-MVP
 
-| Prioridade | Item | Agent |
-|---|---|---|
-| P1 | Adapter Amazon SP-API | `integrations` |
-| P1 | Adapter Magazine Luiza | `integrations` |
-| P2 | 2FA TOTP obrigatorio para Owner | `security` |
-| P2 | Server-side PDF para relatorios >1k rows | `financial-engine` |
-| P2 | Graficos comparativos avancados entre marketplaces | `ui` + `financial-engine` |
-| P2 | Notificacoes in-app (alertas financeiros) | `ui` |
-| P3 | Dashboard mobile-optimized | `ui` |
-| P3 | i18n (PT-BR default, EN stretch) | `ui` |
-| P3 | Deploy pipeline (Vercel + Railway/Fly.io) | `architect` |
+| Prioridade | Item | Agent | Notas |
+|---|---|---|---|
+| P1 | Adapter Amazon SP-API | `integrations` | — |
+| P1 | Adapter Magazine Luiza | `integrations` | — |
+| P1 | LGPD cron de hard-delete automatico (30d grace period) | `security` | Removido no MVP; apenas hard-delete on-demand existe |
+| P2 | 2FA TOTP obrigatorio para Owner | `security` | Settings > Security ja tem placeholder |
+| P2 | Server-side PDF para relatorios >1k rows | `financial-engine` | — |
+| P2 | Graficos comparativos avancados entre marketplaces | `ui` + `financial-engine` | Sparklines e revenue trend ja implementados |
+| P2 | Alertas configuraveis com UI admin + AlertConfig table | `financial-engine` + `ui` | Defaults hardcoded com log; falta persistencia |
+| P2 | Email service real (substituir mailto/console.log no email change) | `security` | Atualmente usa mailto no front e console.log no back |
+| P3 | Dashboard mobile-optimized | `ui` | — |
+| P3 | i18n (PT-BR default, EN stretch) | `ui` | — |
+| P3 | Deploy pipeline (Vercel + Railway/Fly.io) | `architect` | — |
+| P3 | BaseOrdersPersistence + BaseWebhookService | `integrations` | Extrair quando Amazon/Magalu forem implementados |
+| P3 | Stripe/billing integration para Settings > Billing | `security` + `ui` | Placeholder page existe |
 
 ---
 
@@ -503,5 +557,7 @@ Semana 5:  data-layer ‖ architect ‖ security ‖ integrations ‖ ui  ✓ Fa
                                    │
                                    └─→ ui (redesign layout)    ✓ Fase 3 COMPLETA
                         │
-Semana 6:  ░░░░░░░░░░░░░░ buffer ░░░░░░░░░░░░░░
+Semana 6:  data-layer (User schema) → security (UsersModule) → ui (Settings + Dashboard polish)  ◐ EM ANDAMENTO
+                                   │
+                                   └─→ ui (freestyle: settings placeholders, sparklines, support modal, notifications)
 ```
