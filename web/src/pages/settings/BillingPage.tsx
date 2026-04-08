@@ -212,6 +212,12 @@ export default function BillingPage() {
           onClick={() => setAnnual((v) => !v)}
           className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-1.5 hover:bg-muted transition-colors"
         >
+          <span className="text-xs font-medium text-foreground whitespace-nowrap">
+            Anual
+            {annual && (
+              <span className="ml-1.5 text-primary font-semibold">−20%</span>
+            )}
+          </span>
           <div className={cn(
             'relative h-4 w-7 rounded-full transition-colors duration-200',
             annual ? 'bg-primary' : 'bg-border',
@@ -221,12 +227,6 @@ export default function BillingPage() {
               annual ? 'translate-x-3.5' : 'translate-x-0.5',
             )} />
           </div>
-          <span className="text-xs font-medium text-foreground whitespace-nowrap">
-            Anual
-            {annual && (
-              <span className="ml-1.5 text-primary font-semibold">−20%</span>
-            )}
-          </span>
         </button>
       </div>
 
