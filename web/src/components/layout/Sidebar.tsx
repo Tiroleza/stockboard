@@ -18,9 +18,10 @@ const NAV_ITEMS: NavItem[] = [
 
 interface SidebarProps {
   onNavClick?: () => void;
+  onSupportClick?: () => void;
 }
 
-export function Sidebar({ onNavClick }: SidebarProps) {
+export function Sidebar({ onNavClick, onSupportClick }: SidebarProps) {
 
   return (
     <nav
@@ -41,7 +42,7 @@ export function Sidebar({ onNavClick }: SidebarProps) {
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
                   isActive
                     ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:shadow-sm',
+                    : 'text-muted-foreground hover:bg-primary/20 hover:text-primary hover:shadow-sm',
                 )
               }
               aria-current={undefined}
@@ -71,7 +72,7 @@ export function Sidebar({ onNavClick }: SidebarProps) {
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
               isActive
                 ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:shadow-sm',
+                : 'text-muted-foreground hover:bg-primary/20 hover:text-primary hover:shadow-sm',
             )
           }
         >
@@ -87,7 +88,7 @@ export function Sidebar({ onNavClick }: SidebarProps) {
         </NavLink>
 
         <button
-          onClick={() => window.open('mailto:suporte@stockboard.com', '_blank')}
+          onClick={onSupportClick}
           className={cn(
             'flex w-full items-center rounded-xl p-2.5 text-base font-semibold transition-all duration-200 overflow-hidden',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',

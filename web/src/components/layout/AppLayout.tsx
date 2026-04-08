@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+import { SupportModal } from '@/components/SupportModal';
 import {
   Sheet,
   SheetContent,
@@ -10,6 +11,7 @@ import {
 
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   function closeMobile() {
     setMobileOpen(false);
@@ -30,8 +32,8 @@ export function AppLayout() {
           <div className="fixed top-[88px] bottom-4 left-4 w-16 group-hover/sidebar:w-64 transition-[width] duration-300 ease-in-out pointer-events-none flex">
             
             {/* The actual internal background and text masking boundaries */}
-            <div className="w-full h-full pointer-events-auto bg-background/20 backdrop-blur border border-border/40 rounded-2xl overflow-x-hidden shadow-lg">
-              <Sidebar />
+            <div className="w-full h-full pointer-events-auto bg-background/20 backdrop-blur border border-border/40 rounded-2xl overflow-x-hidden shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)]">
+              <Sidebar onSupportClick={() => setSupportOpen(true)} />
             </div>
 
             {/* Floating arrow tab extruded from the right edge */}
@@ -46,7 +48,7 @@ export function AppLayout() {
         {/* Mobile sidebar — Sheet overlay */}
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetContent side="left" className="p-0 w-64">
-            <Sidebar onNavClick={closeMobile} />
+            <Sidebar onNavClick={closeMobile} onSupportClick={() => { closeMobile(); setSupportOpen(true); }} />
           </SheetContent>
         </Sheet>
 
@@ -55,6 +57,8 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+
+      <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
     </div>
   );
 }
