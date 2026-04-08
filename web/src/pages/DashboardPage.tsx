@@ -14,9 +14,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertCircle, TrendingUp } from 'lucide-react';
+import { AlertCircle, ChevronDown, TrendingUp } from 'lucide-react';
 
 import { useKpis, type MarketplaceKpi } from '@/hooks/useKpis';
 import { STRINGS } from '@/lib/constants/strings';
@@ -706,9 +706,23 @@ const PERIODS = [
   { value: '90', label: '90 dias' },
 ];
 
-function PeriodFilter() {
+function PeriodSelector() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activePeriod = searchParams.get('period') ?? '30';
+  const activeLabel = PERIODS.find((p) => p.value === activePeriod)?.label ?? '30 dias';
+
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   function handleSelect(value: string) {
     setSearchParams((prev) => {
@@ -716,28 +730,46 @@ function PeriodFilter() {
       next.set('period', value);
       return next;
     });
+    setOpen(false);
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-sm font-medium text-muted-foreground">Período:</span>
-      <div className="flex overflow-hidden rounded-lg border border-border">
-        {PERIODS.map((p) => (
-          <button
-            key={p.value}
-            onClick={() => handleSelect(p.value)}
-            aria-pressed={activePeriod === p.value}
-            className={cn(
-              'px-3 py-1.5 text-xs font-semibold transition-colors',
-              activePeriod === p.value
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted text-muted-foreground hover:bg-muted/80',
-            )}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/50 px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
+        aria-label="Selecionar período"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+      >
+        {activeLabel}
+        <ChevronDown className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform duration-150', open && 'rotate-180')} />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute right-0 mt-1.5 min-w-[110px] rounded-xl border border-border/40 bg-background/90 backdrop-blur shadow-[0_4px_20px_-4px_rgba(71,71,63,0.22)] py-1 z-50"
+        >
+          {PERIODS.map((p) => (
+            <button
+              key={p.value}
+              role="option"
+              aria-selected={activePeriod === p.value}
+              onClick={() => handleSelect(p.value)}
+              className={cn(
+                'w-full text-left px-3 py-2 text-sm font-medium transition-colors',
+                activePeriod === p.value
+                  ? 'text-primary bg-primary/8 font-semibold'
+                  : 'text-foreground hover:bg-muted',
+              )}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -745,7 +777,9 @@ function PeriodFilter() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
-  const { data, isLoading, isError, refetch } = useKpis();
+  const [searchParams] = useSearchParams();
+  const activePeriod = searchParams.get('period') ?? '30';
+  const { data, isLoading, isError, refetch } = useKpis(activePeriod);
   const s = STRINGS.dashboard;
 
   // Placeholder sparkline series (7 data points leading up to current value).
@@ -831,15 +865,15 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8 md:pt-2">
       {/* Page header */}
-      <div>
-        <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">
-          {s.title}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{s.subtitle}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">
+            {s.title}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">{s.subtitle}</p>
+        </div>
+        <PeriodSelector />
       </div>
-
-      {/* Period filter */}
-      <PeriodFilter />
 
       {/* Error state */}
       {isError && <ErrorState onRetry={refetch} />}

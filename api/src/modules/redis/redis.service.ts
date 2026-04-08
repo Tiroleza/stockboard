@@ -58,12 +58,12 @@ export class RedisService implements OnModuleDestroy {
 
   // ── KPI cache ──────────────────────────────────────────────────────────────
 
-  async getKpiCache(tenantId: string): Promise<string | null> {
-    return this.client.get(`kpi_cache:${tenantId}`);
+  async getKpiCache(tenantId: string, period: string): Promise<string | null> {
+    return this.client.get(`kpi_cache:${tenantId}:${period}`);
   }
 
-  async setKpiCache(tenantId: string, data: string): Promise<void> {
-    await this.client.set(`kpi_cache:${tenantId}`, data, 'EX', TTL_KPI_CACHE);
+  async setKpiCache(tenantId: string, period: string, data: string): Promise<void> {
+    await this.client.set(`kpi_cache:${tenantId}:${period}`, data, 'EX', TTL_KPI_CACHE);
   }
 
   // ── Global sync tracking (per marketplace, cross-tenant — ADR-011 /health) ─
@@ -90,7 +90,11 @@ export class RedisService implements OnModuleDestroy {
   // ── Generic helpers ────────────────────────────────────────────────────────
 
   async invalidateKpiCache(tenantId: string): Promise<void> {
-    await this.client.del(`kpi_cache:${tenantId}`);
+    await this.client.del(
+      `kpi_cache:${tenantId}:7`,
+      `kpi_cache:${tenantId}:30`,
+      `kpi_cache:${tenantId}:90`,
+    );
   }
 
   /**
