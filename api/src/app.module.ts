@@ -12,7 +12,6 @@ import { QueueModule } from './modules/queue/queue.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { FinancialModule } from './modules/financial/financial.module';
-import { LgpdModule } from './modules/lgpd/lgpd.module';
 import { UsersModule } from './modules/users/users.module';
 import { AllExceptionsFilter } from './common/filters';
 
@@ -37,7 +36,6 @@ import { AllExceptionsFilter } from './common/filters';
     OrdersModule,
     PaymentsModule,
     FinancialModule,
-    LgpdModule,
     UsersModule,
   ],
   providers: [
