@@ -86,7 +86,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
       className="
         sticky top-0 z-50
         flex h-[72px] items-center justify-between
-        bg-background/95 backdrop-blur-md
+        bg-background
         border-b border-border/40
         shadow-sm
         px-4 lg:px-8
@@ -154,7 +154,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-3 w-80 bg-background/20 backdrop-blur-xl saturate-150 border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] z-50 overflow-hidden">
+            <div className="absolute right-0 mt-3 w-80 bg-background/20 backdrop-blur border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] z-50 overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-border/40">
                 <span className="text-sm font-bold text-foreground">Notificações</span>
                 {unreadCount > 0 && (
@@ -220,7 +220,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
           </button>
 
           {dropdownOpen && (
-            <div className="absolute right-0 mt-3 w-48 bg-background/20 backdrop-blur-xl saturate-150 border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] py-1 z-50">
+            <div className="absolute right-0 mt-3 w-48 bg-background/20 backdrop-blur border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] py-1 z-50">
               <button
                 onClick={() => {
                   setDropdownOpen(false);
