@@ -913,7 +913,7 @@ export default function DashboardPage() {
 
       {/* Revenue Trend + Channel Distribution */}
       <section aria-label="Receita por Canal">
-        <div className="grid grid-cols-1 gap-4 lg:[grid-template-columns:64%_36%]">
+        <div className="grid grid-cols-1 gap-4 lg:[grid-template-columns:64%_36%] lg:items-start">
           {isLoading ? (
             <>
               <ChartSkeleton />
