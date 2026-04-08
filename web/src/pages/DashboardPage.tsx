@@ -928,25 +928,22 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Marketplace Hub + Comparison Table */}
+      {/* Comparison Table — full width, right below revenue chart */}
+      <section aria-label="Transações Recentes">
+        {isLoading ? (
+          <ChartSkeleton />
+        ) : data ? (
+          <ComparisonTable byMarketplace={data.byMarketplace} />
+        ) : null}
+      </section>
+
+      {/* Marketplace Hub */}
       <section aria-label="Marketplace Hub">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-          {isLoading ? (
-            <>
-              <div className="lg:col-span-2"><ChartSkeleton /></div>
-              <div className="lg:col-span-3"><ChartSkeleton /></div>
-            </>
-          ) : data ? (
-            <>
-              <div className="lg:col-span-2">
-                <MarketplaceHub byMarketplace={data.byMarketplace} />
-              </div>
-              <div className="lg:col-span-3">
-                <ComparisonTable byMarketplace={data.byMarketplace} />
-              </div>
-            </>
-          ) : null}
-        </div>
+        {isLoading ? (
+          <ChartSkeleton />
+        ) : data ? (
+          <MarketplaceHub byMarketplace={data.byMarketplace} />
+        ) : null}
       </section>
     </div>
   );
