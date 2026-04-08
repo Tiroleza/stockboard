@@ -4,6 +4,7 @@ import {
   ConflictException,
   InternalServerErrorException,
   NotFoundException,
+  Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -57,6 +58,8 @@ export interface UserDataExport {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
@@ -123,6 +126,16 @@ export class AuthService {
     }
 
     const tokens = await this.generateTokens(existing.id, existing.role);
+
+    // Login alert — stub: log intent, mail service to be wired later
+    if (existing.notifEmailLogin) {
+      this.logger.log({
+        message: 'Login alert email stub — mail service not yet configured',
+        module: 'AuthService',
+        userId: existing.id,
+      });
+    }
+
     return {
       ...tokens,
       user: { id: existing.id, email: existing.email, role: existing.role, tenantId: existing.tenantId },
@@ -223,6 +236,15 @@ export class AuthService {
         updatedAt: new Date(),
       },
     });
+  }
+
+  /**
+   * Revokes all existing sessions by issuing a fresh token pair.
+   * Because generateTokens overwrites the stored refreshTokenHash, all
+   * previously issued refresh tokens become invalid immediately (ADR-007 Rule 11).
+   */
+  async revokeAllSessions(userId: string, role: UserRole): Promise<TokenPair> {
+    return this.generateTokens(userId, role);
   }
 
   /**

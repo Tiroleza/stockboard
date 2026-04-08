@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Shield, Key, Smartphone, Clock, RefreshCw } from 'lucide-react';
+import { Shield, Key, Clock, RefreshCw, LogOut } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -43,10 +44,11 @@ const ROLE_LABELS: Record<string, string> = {
 interface AuditLogEntry {
   id: string;
   action: string;
-  userId: string;
-  ipAddress: string;
+  userId: string | null;
+  location: string | null;
+  browser: string | null;
+  device: string | null;
   timestamp: string;
-  details: string | null;
 }
 
 interface LogsResponse {
@@ -72,11 +74,6 @@ function formatDateTime(iso: string): string {
   }
 }
 
-function truncate(text: string | null | undefined, max = 60): string {
-  if (!text) return '—';
-  return text.length > max ? text.slice(0, max) + '…' : text;
-}
-
 // ---------------------------------------------------------------------------
 // Skeleton row
 // ---------------------------------------------------------------------------
@@ -97,10 +94,28 @@ function SkeletonRow() {
 // ---------------------------------------------------------------------------
 function SecurityOverview() {
   const user = useAuthStore((s) => s.user);
+  const setAccessToken = useAuthStore((s) => s.setAccessToken);
+  const [revoking, setRevoking] = useState(false);
+  const [revokeMsg, setRevokeMsg] = useState('');
+
+  async function handleRevokeAll() {
+    setRevoking(true);
+    setRevokeMsg('');
+    try {
+      const res = await api.post<{ data: { accessToken: string } }>('/auth/sessions/revoke-all');
+      setAccessToken(res.data.data.accessToken);
+      setRevokeMsg('Todas as outras sessões foram encerradas.');
+      setTimeout(() => setRevokeMsg(''), 4000);
+    } catch {
+      setRevokeMsg('Não foi possível encerrar as sessões.');
+    } finally {
+      setRevoking(false);
+    }
+  }
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="p-4 pb-3">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <Shield className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
           Visão Geral de Segurança
@@ -109,8 +124,8 @@ function SecurityOverview() {
           Informações sobre sua sessão atual e configurações de segurança.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <CardContent className="p-4 pt-0">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {/* Current session */}
           <div className="flex flex-col gap-1.5 rounded-lg border border-border p-4">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -126,7 +141,6 @@ function SecurityOverview() {
                 {user?.role ? (ROLE_LABELS[user.role] ?? user.role) : '—'}
               </span>
             </p>
-            <p className="text-xs text-muted-foreground">Sessão atual</p>
           </div>
 
           {/* Password */}
@@ -139,30 +153,30 @@ function SecurityOverview() {
               Última alteração: não disponível
             </p>
           </div>
+        </div>
 
-          {/* 2FA */}
-          <div className="flex flex-col gap-1.5 rounded-lg border border-border p-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <Smartphone className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-              Autenticação em Dois Fatores
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                Desativado
-              </span>
-            </div>
-            <div>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled
-                className="mt-1 text-xs"
-                title="Em breve"
-                aria-label="Ativar autenticação em dois fatores — em breve"
-              >
-                Ativar 2FA
-              </Button>
-            </div>
+        {/* Revoke all sessions */}
+        <div className="mt-4 flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-foreground">Encerrar todas as sessões</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Desconecta todos os outros dispositivos. Você permanece conectado aqui.
+            </p>
+          </div>
+          <div className="flex flex-col items-end gap-1 shrink-0 ml-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRevokeAll}
+              disabled={revoking}
+              className="gap-1.5 text-xs"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              {revoking ? 'Encerrando…' : 'Encerrar'}
+            </Button>
+            {revokeMsg && (
+              <p className="text-[11px] text-primary font-medium">{revokeMsg}</p>
+            )}
           </div>
         </div>
       </CardContent>
@@ -246,13 +260,13 @@ function AuditLogSection() {
                     scope="col"
                     className="px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap"
                   >
-                    IP
+                    Localização
                   </th>
                   <th
                     scope="col"
                     className="px-3 py-2.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap"
                   >
-                    Detalhes
+                    Navegador / Dispositivo
                   </th>
                 </tr>
               </thead>
@@ -286,14 +300,11 @@ function AuditLogSection() {
                       <td className="px-3 py-3 text-muted-foreground whitespace-nowrap">
                         {formatDateTime(entry.timestamp)}
                       </td>
-                      <td className="px-3 py-3 text-muted-foreground font-mono text-xs whitespace-nowrap">
-                        {entry.ipAddress ?? '—'}
+                      <td className="px-3 py-3 text-muted-foreground text-xs whitespace-nowrap">
+                        {entry.location ?? '—'}
                       </td>
-                      <td
-                        className="px-3 py-3 text-muted-foreground max-w-[200px] truncate"
-                        title={entry.details ?? undefined}
-                      >
-                        {truncate(entry.details)}
+                      <td className="px-3 py-3 text-muted-foreground text-xs whitespace-nowrap">
+                        {[entry.browser, entry.device].filter(Boolean).join(' · ') || '—'}
                       </td>
                     </tr>
                   ))

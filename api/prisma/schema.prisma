@@ -56,6 +56,7 @@ enum AuditAction {
   EMAIL_CHANGE_CONFIRM
   USER_INVITE
   USER_REMOVE
+  SESSION_REVOKE_ALL
 }
 
 // ─── Core tenant / auth models ────────────────────────────────────────────────
@@ -84,8 +85,9 @@ model User {
   name             String?   @map("name")
   passwordHash     String    @map("password_hash")
   refreshTokenHash String?   @map("refresh_token_hash")
-  role             UserRole  @default(ASSISTANT)
-  createdAt        DateTime  @default(now()) @map("created_at")
+  role                UserRole  @default(ASSISTANT)
+  notifEmailLogin     Boolean   @default(false) @map("notif_email_login")
+  createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
   deletedAt        DateTime? @map("deleted_at")
 

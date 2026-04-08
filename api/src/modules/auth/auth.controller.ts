@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { FastifyRequest, FastifyReply } from 'fastify';
+import { UserRole } from '@prisma/client';
 import { AuthService } from './auth.service';
 import { registerSchema, RegisterDto } from './dto/register.dto';
 import { loginSchema, LoginDto } from './dto/login.dto';
@@ -220,5 +221,30 @@ export class AuthController {
   async deleteMyAccount(@CurrentUser() user: JwtUser) {
     await this.authService.softDeleteAccount(user.id, user.tenantId);
     return { data: { message: 'Account scheduled for deletion in 30 days' } };
+  }
+
+  /**
+   * POST /auth/sessions/revoke-all
+   *
+   * Revokes all existing sessions by generating a new token pair, which
+   * invalidates every previously issued refresh token (ADR-007 Rule 11).
+   * The caller receives fresh tokens and can continue without re-authenticating.
+   */
+  @Post('sessions/revoke-all')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @AuditAction('SESSION_REVOKE_ALL')
+  async revokeAllSessions(
+    @CurrentUser() user: JwtUser,
+    @Res({ passthrough: true }) response: FastifyReply,
+  ) {
+    const { accessToken, refreshToken } = await this.authService.revokeAllSessions(
+      user.id,
+      user.role as UserRole,
+    );
+
+    response.setCookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
+
+    return { data: { accessToken, message: 'All other sessions revoked' } };
   }
 }
