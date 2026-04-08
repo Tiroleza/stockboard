@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, ShoppingCart, BarChart2, Plug, HelpCircle } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, BarChart2, Plug, HelpCircle, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { STRINGS } from '@/lib/constants/strings';
 
@@ -18,9 +18,10 @@ const NAV_ITEMS: NavItem[] = [
 
 interface SidebarProps {
   onNavClick?: () => void;
+  onSupportClick?: () => void;
 }
 
-export function Sidebar({ onNavClick }: SidebarProps) {
+export function Sidebar({ onNavClick, onSupportClick }: SidebarProps) {
 
   return (
     <nav
@@ -41,7 +42,7 @@ export function Sidebar({ onNavClick }: SidebarProps) {
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
                   isActive
                     ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:shadow-sm',
+                    : 'text-muted-foreground hover:bg-primary/20 hover:text-primary hover:shadow-sm',
                 )
               }
               aria-current={undefined}
@@ -62,8 +63,32 @@ export function Sidebar({ onNavClick }: SidebarProps) {
 
       {/* Bottom Actions */}
       <div className="mt-auto px-2 py-6 space-y-2 border-t border-border/10">
+        <NavLink
+          to="/settings"
+          onClick={onNavClick}
+          className={({ isActive }) =>
+            cn(
+              'flex w-full items-center rounded-xl p-2.5 text-base font-semibold transition-all duration-200 overflow-hidden',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+              isActive
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:bg-primary/20 hover:text-primary hover:shadow-sm',
+            )
+          }
+        >
+          <div className="flex items-center justify-center w-[26px] shrink-0">
+            <Settings className="h-[22px] w-[22px]" strokeWidth={2.25} aria-hidden="true" />
+          </div>
+          <span className={cn(
+            "ml-3.5 whitespace-nowrap transition-opacity duration-300 tracking-wide",
+            "opacity-100 lg:opacity-0 lg:group-hover/sidebar:opacity-100"
+          )}>
+            Configurações
+          </span>
+        </NavLink>
+
         <button
-          onClick={() => window.open('mailto:suporte@stockboard.com', '_blank')}
+          onClick={onSupportClick}
           className={cn(
             'flex w-full items-center rounded-xl p-2.5 text-base font-semibold transition-all duration-200 overflow-hidden',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
@@ -81,7 +106,6 @@ export function Sidebar({ onNavClick }: SidebarProps) {
             Suporte
           </span>
         </button>
-
       </div>
     </nav>
   );
