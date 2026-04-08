@@ -75,6 +75,11 @@ export interface MarketplaceKpi {
   averageTicketCents: number;
   averageMarginPercent: number | null;
   matchRate: number;
+  totalCommissionCents: number;
+  totalShippingCents: number;
+  totalOtherFeesCents: number;
+  totalProductCostCents: number;
+  netProfitCents: number;
 }
 
 export interface KpiResponse {
@@ -92,6 +97,11 @@ export interface KpiResponse {
   averageMarginPercent: number | null;
   /** Percentage of orders with MATCHED reconciliation status (0–100) */
   matchRate: number;
+  totalCommissionCents: number;
+  totalShippingCents: number;
+  totalOtherFeesCents: number;
+  totalProductCostCents: number;
+  netProfitCents: number;
   /** Per-marketplace breakdown */
   byMarketplace: MarketplaceKpi[];
   /** ISO-8601 UTC timestamp of cache computation */

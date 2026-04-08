@@ -8,6 +8,11 @@ export interface MarketplaceKpi {
   averageTicketCents: number;
   averageMarginPercent: number | null;
   matchRate: number;
+  totalCommissionCents: number;
+  totalShippingCents: number;
+  totalOtherFeesCents: number;
+  totalProductCostCents: number;
+  netProfitCents: number;
 }
 
 export interface KpisData {

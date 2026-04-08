@@ -52,38 +52,6 @@
     --tertiary: 42 100% 23%;
   }
 
-  .dark {
-    --background: 140 8% 7%;
-    --foreground: 40 11% 92%;
-
-    --card: 140 8% 10%;
-    --card-foreground: 40 11% 92%;
-
-    --popover: 140 8% 10%;
-    --popover-foreground: 40 11% 92%;
-
-    --primary: 148 16% 45%;
-    --primary-foreground: 140 8% 7%;
-
-    --secondary: 21 42% 45%;
-    --secondary-foreground: 40 33% 98%;
-
-    --muted: 140 6% 15%;
-    --muted-foreground: 40 8% 60%;
-
-    --accent: 140 6% 15%;
-    --accent-foreground: 40 11% 92%;
-
-    --destructive: 21 42% 40%;
-    --destructive-foreground: 40 33% 98%;
-
-    --border: 140 6% 18%;
-    --input: 140 6% 18%;
-    --ring: 148 16% 45%;
-
-    --surface-dim: 140 6% 12%;
-    --tertiary: 42 80% 40%;
-  }
 }
 
 @layer base {
