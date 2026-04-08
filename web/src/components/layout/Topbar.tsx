@@ -1,14 +1,46 @@
-import { Menu, Search, Bell, User, LogOut, ChevronDown } from 'lucide-react';
+import { Menu, Search, User, LogOut, ChevronDown } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth.store';
 import { STRINGS } from '@/lib/constants/strings';
+import { cn } from '@/lib/utils';
 
 interface TopbarProps {
   onMenuClick: () => void;
 }
+
+const MOCK_NOTIFICATIONS = [
+  {
+    id: '1',
+    title: 'Pedido sincronizado',
+    body: 'Mercado Livre — 3 novos pedidos importados.',
+    time: '2 min atrás',
+    read: false,
+  },
+  {
+    id: '2',
+    title: 'Reconciliação concluída',
+    body: 'Shopee — pagamentos de abril conferidos.',
+    time: '1 h atrás',
+    read: false,
+  },
+  {
+    id: '3',
+    title: 'Alerta de margem',
+    body: 'Produto "Camiseta Básica" abaixo de 10%.',
+    time: '3 h atrás',
+    read: true,
+  },
+  {
+    id: '4',
+    title: 'Novo funcionário adicionado',
+    body: 'Ana Lima foi convidada para a organização.',
+    time: 'ontem',
+    read: true,
+  },
+];
 
 export function Topbar({ onMenuClick }: TopbarProps) {
   const user = useAuthStore((s) => s.user);
@@ -18,10 +50,16 @@ export function Topbar({ onMenuClick }: TopbarProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -39,9 +77,9 @@ export function Topbar({ onMenuClick }: TopbarProps) {
     }
   }
 
-  // Fallback for visual match
   const displayName = 'Sérgio Atelier';
   const roleName = user?.role === 'OWNER' ? 'Sócio' : user?.role === 'ASSISTANT' ? 'Funcionário' : '';
+  const unreadCount = MOCK_NOTIFICATIONS.filter((n) => !n.read).length;
 
   return (
     <header
@@ -67,9 +105,9 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         </Button>
 
         {/* Logo — always visible */}
-        <Link 
+        <Link
           to="/"
-          className="text-[25.4px] font-black text-primary tracking-tighter select-none shrink-0 hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-sm inline-block transform-gpu"
+          className="text-[27.2px] font-black text-primary tracking-tighter select-none shrink-0 hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-sm inline-block transform-gpu"
           style={{ fontFamily: "'Noto Serif', serif" }}
         >
           {STRINGS.app.name}
@@ -79,30 +117,90 @@ export function Topbar({ onMenuClick }: TopbarProps) {
       {/* Center: Search */}
       <div className="hidden lg:flex flex-1 max-w-md mx-8">
         <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/50" />
           <input
             type="text"
             placeholder="Buscar pedidos, marketplaces ou relatórios..."
-            className="w-full h-10 bg-muted/60 hover:bg-muted/80 focus:bg-muted focus:outline-none focus:ring-1 focus:ring-primary/30 rounded-lg pl-9 pr-4 text-sm font-medium transition-colors placeholder:text-muted-foreground/60"
+            className="w-full h-10 bg-primary/10 hover:bg-primary/15 focus:bg-primary/20 focus:outline-none focus:ring-1 focus:ring-primary/40 rounded-lg pl-9 pr-4 text-sm font-medium transition-colors placeholder:text-primary/50 text-primary"
           />
         </div>
       </div>
 
       {/* Right side: Actions + User info */}
-      <div className="flex items-center gap-3 sm:gap-5 shrink-0">
-        {/* Icons */}
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground h-9 w-9 rounded-full">
-            <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
-          </Button>
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+
+        {/* Notifications */}
+        <div className="relative" ref={notifRef}>
+          <button
+            type="button"
+            onClick={() => setNotifOpen(!notifOpen)}
+            className="relative h-9 w-9 rounded-full flex items-center justify-center text-primary hover:bg-primary/10 transition-colors"
+            aria-label="Notificações"
+          >
+            {/* Filled bell via SVG */}
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              className="h-[18px] w-[18px]"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M12 2a7 7 0 0 0-7 7v3.17L3.41 13.76A1 1 0 0 0 4 15.5h16a1 1 0 0 0 .59-1.74L19 12.17V9a7 7 0 0 0-7-7Z" />
+              <path d="M10 18a2 2 0 0 0 4 0h-4Z" />
+            </svg>
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-secondary border border-background" />
+            )}
+          </button>
+
+          {notifOpen && (
+            <div className="absolute right-0 mt-3 w-80 bg-background/20 backdrop-blur-xl saturate-150 border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] z-50 overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-border/40">
+                <span className="text-sm font-bold text-foreground">Notificações</span>
+                {unreadCount > 0 && (
+                  <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                    {unreadCount} novas
+                  </span>
+                )}
+              </div>
+
+              <ul className="divide-y divide-border/30 max-h-[320px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                {MOCK_NOTIFICATIONS.slice(0, 10).map((n) => (
+                  <li
+                    key={n.id}
+                    className={cn(
+                      'flex gap-3 px-4 py-3 cursor-pointer hover:bg-muted/60 transition-colors',
+                      !n.read && 'bg-primary/5'
+                    )}
+                  >
+                    <div className="mt-1 shrink-0">
+                      {!n.read ? (
+                        <span className="block h-2 w-2 rounded-full bg-primary" />
+                      ) : (
+                        <span className="block h-2 w-2 rounded-full bg-border" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className={cn('text-sm leading-snug', !n.read ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground')}>
+                        {n.title}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{n.body}</p>
+                      <p className="text-[11px] text-muted-foreground/60 mt-1">{n.time}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+            </div>
+          )}
         </div>
 
         {/* Divider */}
-        <div className="hidden sm:block h-6 w-px bg-border/60" />
+        <div className="hidden sm:block h-6 w-px bg-border mx-2" />
 
         {/* User Info */}
         <div className="relative" ref={dropdownRef}>
-          <button 
+          <button
             type="button"
             className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity outline-none"
             onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -111,24 +209,24 @@ export function Topbar({ onMenuClick }: TopbarProps) {
               <span className="text-sm font-bold text-foreground leading-tight">
                 {user?.name ?? (user?.email ? user.email.split('@')[0] : displayName)}
               </span>
-              <span className="text-[10px] font-bold text-muted-foreground/80 tracking-wider uppercase mt-0.5">
+              <span className="text-[10px] font-bold text-primary tracking-wider uppercase mt-0.5">
                 {roleName}
               </span>
             </div>
-            <div className="h-10 w-10 rounded-full overflow-hidden border-2 border-border/50 shadow-sm shrink-0 bg-muted flex items-center justify-center text-muted-foreground">
+            <div className="h-10 w-10 rounded-full overflow-hidden border-2 border-primary/40 shadow-sm shrink-0 bg-primary/10 flex items-center justify-center text-primary">
               <User className="h-5 w-5" />
             </div>
-            <ChevronDown className="h-4 w-4 text-muted-foreground hidden sm:block" />
+            <ChevronDown className="h-4 w-4 text-primary/60 hidden sm:block" />
           </button>
 
           {dropdownOpen && (
-            <div className="absolute right-0 mt-3 w-48 bg-popover rounded-xl border border-border shadow-lg py-1 z-50 shadow-ambient-sm/50">
+            <div className="absolute right-0 mt-3 w-48 bg-background/20 backdrop-blur-xl saturate-150 border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] py-1 z-50">
               <button
                 onClick={() => {
                   setDropdownOpen(false);
                   navigate('/settings/account');
                 }}
-                className="w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground flex items-center gap-2.5 transition-colors"
+                className="w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-primary/20 hover:text-primary flex items-center gap-2.5 transition-colors"
                 aria-label="Conta"
               >
                 <User className="w-4 h-4 text-muted-foreground" />
