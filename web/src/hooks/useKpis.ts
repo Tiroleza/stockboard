@@ -30,15 +30,15 @@ interface KpisResponse {
   meta: { requestId: string; timestamp: string };
 }
 
-async function fetchKpis(): Promise<KpisData> {
-  const response = await api.get<KpisResponse>('/kpis');
+async function fetchKpis(period: string): Promise<KpisData> {
+  const response = await api.get<KpisResponse>(`/kpis?period=${period}`);
   return response.data.data;
 }
 
-export function useKpis() {
+export function useKpis(period: string = '30') {
   const { data, isLoading, isError, refetch } = useQuery<KpisData>({
-    queryKey: ['kpis'],
-    queryFn: fetchKpis,
+    queryKey: ['kpis', period],
+    queryFn: () => fetchKpis(period),
   });
 
   return { data, isLoading, isError, refetch };

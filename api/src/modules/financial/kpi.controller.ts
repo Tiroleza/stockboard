@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { randomUUID } from 'crypto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -35,8 +35,9 @@ export class KpiController {
   })
   async getKpis(
     @CurrentUser() user: JwtUser,
+    @Query('period') period: string = '30',
   ): Promise<{ data: KpiResponse; meta: { requestId: string; timestamp: string } }> {
-    const kpis = await this.kpiService.computeKpis(user.tenantId);
+    const kpis = await this.kpiService.computeKpis(user.tenantId, period);
 
     return {
       data: kpis,

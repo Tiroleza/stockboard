@@ -25,14 +25,18 @@ export class KpiService {
    * Optimized: single Prisma query with all includes, margins and
    * reconciliation computed in-memory (was 3 round-trips).
    */
-  async computeKpis(tenantId: string): Promise<KpiResponse> {
+  async computeKpis(tenantId: string, period: string = '30'): Promise<KpiResponse> {
+    const validPeriods = ['7', '30', '90'];
+    const safePeriod = validPeriods.includes(period) ? period : '30';
+
     // 1. Cache check
-    const cached = await this.redis.getKpiCache(tenantId);
+    const cached = await this.redis.getKpiCache(tenantId, safePeriod);
     if (cached) {
       this.logger.log({
         message: 'KPI cache hit',
         module: 'KpiService',
         tenantId,
+        period: safePeriod,
       });
       return JSON.parse(cached) as KpiResponse;
     }
@@ -41,6 +45,7 @@ export class KpiService {
       message: 'KPI cache miss — computing from DB',
       module: 'KpiService',
       tenantId,
+      period: safePeriod,
     });
 
     // 2. Single query: fetch orders with all relations needed for
@@ -52,11 +57,16 @@ export class KpiService {
       OrderStatus.DELIVERED,
     ];
 
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - Number(safePeriod));
+    startDate.setHours(0, 0, 0, 0);
+
     const orders = await this.prisma.order.findMany({
       where: {
         tenantId,
         deletedAt: null,
         status: { in: activeStatuses },
+        createdAt: { gte: startDate },
       },
       include: {
         items: true,
@@ -223,12 +233,13 @@ export class KpiService {
     };
 
     // 6. Persist to Redis cache (TTL managed by RedisService — ADR-004)
-    await this.redis.setKpiCache(tenantId, JSON.stringify(response));
+    await this.redis.setKpiCache(tenantId, safePeriod, JSON.stringify(response));
 
     this.logger.log({
       message: 'KPI computation complete and cached',
       module: 'KpiService',
       tenantId,
+      period: safePeriod,
       orderVolume,
       totalRevenueCents,
     });
