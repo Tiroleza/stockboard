@@ -1,4 +1,4 @@
-import { Menu, Search, User, LogOut, ChevronDown } from 'lucide-react';
+import { Menu, Search, User, LogOut, ChevronDown, Mail } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { api } from '@/lib/api';
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth.store';
 import { STRINGS } from '@/lib/constants/strings';
 import { cn } from '@/lib/utils';
+import { useNotifPrefs } from '@/hooks/useNotifPrefs';
 
 interface TopbarProps {
   onMenuClick: () => void;
@@ -52,6 +53,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
 
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const { prefs, setPrefs } = useNotifPrefs();
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -190,6 +192,30 @@ export function Topbar({ onMenuClick }: TopbarProps) {
                   </li>
                 ))}
               </ul>
+
+              {/* Email toggle */}
+              <div className="border-t border-border/40 px-4 py-2.5">
+                <button
+                  type="button"
+                  onClick={() => setPrefs({ emailEnabled: !prefs.emailEnabled })}
+                  className="flex w-full items-center justify-between gap-2 group"
+                  aria-pressed={prefs.emailEnabled}
+                >
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground group-hover:text-foreground transition-colors">
+                    <Mail className="h-3 w-3 shrink-0" />
+                    Receber no e-mail
+                  </div>
+                  <div className={cn(
+                    'relative h-4 w-7 rounded-full transition-colors duration-200 shrink-0',
+                    prefs.emailEnabled ? 'bg-primary' : 'bg-border'
+                  )}>
+                    <span className={cn(
+                      'absolute top-0.5 h-3 w-3 rounded-full bg-white shadow-sm transition-transform duration-200',
+                      prefs.emailEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
+                    )} />
+                  </div>
+                </button>
+              </div>
 
             </div>
           )}
