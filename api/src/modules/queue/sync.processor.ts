@@ -52,31 +52,18 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
     );
 
     this.worker.on('completed', (job: Job<SyncJobData>) => {
-      this.logger.log({
-        message: 'Sync job completed',
-        module: 'SyncProcessor',
-        jobId: job.id,
-        tenantId: job.data.tenantId,
-        marketplace: job.data.marketplace,
-      });
+      this.logger.log(
+        `✓ Job #${job.id} completed — ${job.data.marketplace} / tenant ${job.data.tenantId}`,
+      );
     });
 
     this.worker.on('failed', (job: Job<SyncJobData> | undefined, err: Error) => {
-      this.logger.error({
-        message: 'Sync job failed',
-        module: 'SyncProcessor',
-        jobId: job?.id,
-        tenantId: job?.data?.tenantId,
-        marketplace: job?.data?.marketplace,
-        attemptsMade: job?.attemptsMade,
-        error: err.message,
-      });
+      this.logger.error(
+        `✗ Job #${job?.id} FAILED — ${job?.data?.marketplace ?? 'unknown'} / tenant ${job?.data?.tenantId ?? 'unknown'} (attempt ${job?.attemptsMade ?? '?'}): ${err.message}`,
+      );
     });
 
-    this.logger.log({
-      message: `Worker for queue "${SYNC_QUEUE_NAME}" started`,
-      module: 'SyncProcessor',
-    });
+    this.logger.log(`Worker started — listening on queue "${SYNC_QUEUE_NAME}"`);
   }
 
   /**
@@ -92,15 +79,9 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
    */
   private async process(job: Job<SyncJobData>): Promise<void> {
     const { tenantId, marketplace, enqueuedAt } = job.data;
+    const startTime = Date.now();
 
-    this.logger.log({
-      message: 'Processing sync job',
-      module: 'SyncProcessor',
-      jobId: job.id,
-      tenantId,
-      marketplace,
-      enqueuedAt,
-    });
+    this.logger.log(`→ Sync started: ${marketplace} / tenant ${tenantId} (job #${job.id}, enqueued ${enqueuedAt})`);
 
     // ── 1. Look up the active marketplace connection ──────────────────────────
     const connection = await this.prisma.marketplaceConnection.findFirst({
@@ -112,26 +93,14 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
     });
 
     if (!connection) {
-      this.logger.warn({
-        message: 'Sync job skipped — no active connection found',
-        module: 'SyncProcessor',
-        jobId: job.id,
-        tenantId,
-        marketplace,
-      });
+      this.logger.warn(`⚠ Sync ${marketplace} skipped — no active connection for tenant ${tenantId}`);
       return;
     }
 
     // ── 2. Select the adapter for the requested marketplace ───────────────────
     const adapter = this.adapterRegistry.get(marketplace);
     if (!adapter) {
-      this.logger.warn({
-        message: 'Sync job skipped — no adapter registered for marketplace',
-        module: 'SyncProcessor',
-        jobId: job.id,
-        tenantId,
-        marketplace,
-      });
+      this.logger.warn(`⚠ Sync ${marketplace} skipped — no adapter registered`);
       return;
     }
     // ── 3. Short-circuit if the circuit breaker is OPEN ──────────────────────
@@ -140,13 +109,7 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
     // catch blocks below) into a single DEBUG entry.  The job completes without
     // error so BullMQ does not count it as a failure or trigger a retry.
     if (adapter instanceof BaseAdapter && adapter.isCircuitOpen()) {
-      this.logger.debug({
-        message: 'Sync skipped — circuit breaker OPEN',
-        module: 'SyncProcessor',
-        jobId: job.id,
-        marketplace,
-        tenantId,
-      });
+      this.logger.log(`⊘ Sync ${marketplace} skipped — circuit breaker OPEN`);
       return;
     }
 
@@ -159,29 +122,16 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       const orders = await adapter.fetchOrders(connection, since);
       recordsSynced += orders.length;
 
-      this.logger.log({
-        message: 'Orders sync completed',
-        module: 'SyncProcessor',
-        jobId: job.id,
-        tenantId,
-        marketplace,
-        ordersSynced: orders.length,
-        since: since?.toISOString() ?? 'full-resync',
-      });
+      this.logger.log(
+        `  orders: ${orders.length} synced (since: ${since?.toISOString() ?? 'full-resync'})`,
+      );
     } catch (err) {
       const message = (err as Error).message;
       errors.push(`fetchOrders: ${message}`);
 
-      this.logger.error({
-        message: 'Orders sync failed',
-        module: 'SyncProcessor',
-        marketplace,
-        endpoint: 'fetchOrders',
-        jobId: job.id,
-        tenantId,
-        retryCount: job.attemptsMade,
-        error: message,
-      });
+      this.logger.error(
+        `  orders FAILED [${marketplace}] attempt ${job.attemptsMade}: ${message}`,
+      );
     }
 
     // ── 4. Fetch financials (incremental) ────────────────────────────────────
@@ -189,30 +139,16 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       const financials = await adapter.fetchFinancials(connection, since);
       recordsSynced += financials.payments.length + financials.fees.length;
 
-      this.logger.log({
-        message: 'Financials sync completed',
-        module: 'SyncProcessor',
-        jobId: job.id,
-        tenantId,
-        marketplace,
-        paymentsSynced: financials.payments.length,
-        feesSynced: financials.fees.length,
-        since: since?.toISOString() ?? 'full-resync',
-      });
+      this.logger.log(
+        `  financials: ${financials.payments.length} payments, ${financials.fees.length} fees synced`,
+      );
     } catch (err) {
       const message = (err as Error).message;
       errors.push(`fetchFinancials: ${message}`);
 
-      this.logger.error({
-        message: 'Financials sync failed',
-        module: 'SyncProcessor',
-        marketplace,
-        endpoint: 'fetchFinancials',
-        jobId: job.id,
-        tenantId,
-        retryCount: job.attemptsMade,
-        error: message,
-      });
+      this.logger.error(
+        `  financials FAILED [${marketplace}] attempt ${job.attemptsMade}: ${message}`,
+      );
     }
 
     // ── 5. Persist lastSyncAt and update Redis sync state ────────────────────
@@ -224,14 +160,9 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
         data: { lastSyncAt: syncedAt },
       });
     } catch (err) {
-      this.logger.error({
-        message: 'Failed to update lastSyncAt on connection',
-        module: 'SyncProcessor',
-        jobId: job.id,
-        tenantId,
-        marketplace,
-        error: (err as Error).message,
-      });
+      this.logger.error(
+        `  Failed to update lastSyncAt [${marketplace} / tenant ${tenantId}]: ${(err as Error).message}`,
+      );
     }
 
     const syncState: SyncState = {
@@ -247,28 +178,18 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
         this.redis.setLastSyncAt(marketplace, syncedAt.toISOString()),
       ]);
     } catch (err) {
-      this.logger.error({
-        message: 'Failed to write sync state to Redis',
-        module: 'SyncProcessor',
-        jobId: job.id,
-        tenantId,
-        marketplace,
-        error: (err as Error).message,
-      });
+      this.logger.error(
+        `  Failed to write sync state to Redis [${marketplace} / tenant ${tenantId}]: ${(err as Error).message}`,
+      );
     }
 
     // ── 6. Invalidate KPI cache so dashboard reflects fresh data ───────────
     try {
       await this.redis.invalidateKpiCache(tenantId);
     } catch (err) {
-      this.logger.error({
-        message: 'Failed to invalidate KPI cache after sync',
-        module: 'SyncProcessor',
-        jobId: job.id,
-        tenantId,
-        marketplace,
-        error: (err as Error).message,
-      });
+      this.logger.error(
+        `  Failed to invalidate KPI cache [tenant ${tenantId}]: ${(err as Error).message}`,
+      );
     }
 
     // ── 7. If any adapter call failed, rethrow to trigger BullMQ retry ───────
@@ -281,19 +202,14 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    this.logger.log({
-      message: 'Sync job finished successfully',
-      module: 'SyncProcessor',
-      jobId: job.id,
-      tenantId,
-      marketplace,
-      recordsSynced,
-      syncedAt: syncedAt.toISOString(),
-    });
+    const elapsed = Date.now() - startTime;
+    this.logger.log(
+      `✓ Sync ${marketplace} — ${recordsSynced} records (orders + financials) in ${elapsed}ms`,
+    );
   }
 
   async onModuleDestroy(): Promise<void> {
     await this.worker.close();
-    this.logger.log({ message: `Worker for queue "${SYNC_QUEUE_NAME}" stopped`, module: 'SyncProcessor' });
+    this.logger.log(`Worker stopped — queue "${SYNC_QUEUE_NAME}"`);
   }
 }

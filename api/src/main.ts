@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
+import { Logger } from '@nestjs/common';
 import fastifyCookie from '@fastify/cookie';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
@@ -34,8 +35,13 @@ async function bootstrap() {
     credentials: true,
   });
 
-  await app.listen(process.env.PORT ? Number(process.env.PORT) : 3000, '0.0.0.0');
-  console.log(`API running on http://localhost:${process.env.PORT ?? 3000}`);
+  const port = process.env.PORT ? Number(process.env.PORT) : 3000;
+  await app.listen(port, '0.0.0.0');
+
+  const logger = new Logger('Bootstrap');
+  logger.log(`🚀 API running on http://localhost:${port}`);
+  logger.log(`📋 Health: http://localhost:${port}/health`);
+  logger.log(`📖 Docs:   http://localhost:${port}/api/docs`);
 }
 
 bootstrap();

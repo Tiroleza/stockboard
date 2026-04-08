@@ -143,11 +143,7 @@ export class CircuitBreakerService implements CircuitBreaker {
    */
   reset(marketplace: string): void {
     this.circuits.delete(marketplace);
-    this.logger.log({
-      message: 'Circuit breaker reset',
-      marketplace,
-      module: 'CircuitBreakerService',
-    });
+    this.logger.log(`⚡ Circuit ${marketplace}: reset → CLOSED`);
   }
 
   // ── Private helpers ─────────────────────────────────────────────────────────
@@ -184,12 +180,8 @@ export class CircuitBreakerService implements CircuitBreaker {
       data.halfOpenCalls = 0;
     }
 
-    this.logger.warn({
-      message: 'Circuit breaker state transition',
-      marketplace,
-      from: previousState,
-      to: newState,
-      module: 'CircuitBreakerService',
-    });
+    this.logger.warn(
+      `⚡ Circuit ${marketplace}: ${previousState} → ${newState}`,
+    );
   }
 }
