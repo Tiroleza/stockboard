@@ -126,23 +126,23 @@ function ProfileSection() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base font-semibold">Perfil</CardTitle>
-        <CardDescription>Nome de exibição e endereço de e-mail da conta.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {/* Role badge */}
+      <CardHeader className="flex-row items-start justify-between space-y-0 p-4 pb-3">
+        <div className="space-y-0.5">
+          <CardTitle className="text-base font-semibold">Perfil</CardTitle>
+          <CardDescription>Nome de exibição e e-mail da conta.</CardDescription>
+        </div>
         {user?.role && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col items-end gap-1 shrink-0">
             <RoleBadge role={user.role as UserRole} />
-            <span className="text-xs text-muted-foreground">
-              {user.role === 'OWNER' ? 'Acesso total à organização' : 'Acesso básico'}
+            <span className="text-[10px] text-muted-foreground">
+              {user.role === 'OWNER' ? 'Acesso total' : 'Acesso básico'}
             </span>
           </div>
         )}
-
+      </CardHeader>
+      <CardContent className="space-y-1 p-4 pt-0">
         {/* Name */}
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <Label htmlFor="display-name">Nome</Label>
           <Input
             id="display-name"
@@ -160,7 +160,7 @@ function ProfileSection() {
         </div>
 
         {/* Email */}
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <Label htmlFor="email-display">E-mail</Label>
           <Input
             id="email-display"
@@ -172,7 +172,7 @@ function ProfileSection() {
 
           {/* Email change — inline below the field */}
           {emailStep === 'idle' && (
-            <div className="flex items-center justify-end gap-3 mt-1.5">
+            <div className="flex items-center justify-end gap-3 mt-3">
               <FieldError message={emailError} />
               <Button size="sm" onClick={handleEmailRequest} disabled={emailLoading}>
                 {emailLoading ? 'Enviando…' : 'Alterar e-mail'}
@@ -281,20 +281,20 @@ function PasswordSection() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="p-4 pb-3">
         <CardTitle className="text-base font-semibold">Alterar senha</CardTitle>
         <CardDescription>Mínimo 8 caracteres. Todas as sessões serão encerradas após a troca.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-1.5">
+      <CardContent className="space-y-3 p-4 pt-0">
+        <div className="space-y-1">
           <Label htmlFor="current-password">Senha atual</Label>
           <Input id="current-password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <Label htmlFor="new-password">Nova senha</Label>
           <Input id="new-password" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <Label htmlFor="confirm-password">Confirmar nova senha</Label>
           <Input id="confirm-password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
         </div>
@@ -343,11 +343,11 @@ function DeleteSection() {
 
   return (
     <Card className="border-destructive/30">
-      <CardHeader>
+      <CardHeader className="p-4 pb-3">
         <CardTitle className="text-base font-semibold text-destructive">Zona de perigo</CardTitle>
         <CardDescription>Esta ação é permanente e não pode ser desfeita.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3 p-4 pt-0">
         {step === 'idle' && (
           <div className="flex items-center justify-between">
             <div>
@@ -415,7 +415,7 @@ function DeleteSection() {
 
 export default function AccountPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <ProfileSection />
       <PasswordSection />
       <DeleteSection />
