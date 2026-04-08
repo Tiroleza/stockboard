@@ -136,15 +136,31 @@ export abstract class BaseAdapter implements MarketplaceAdapter {
     since?: Date,
   ): Promise<NormalizedFinancials>;
 
+  // ── Circuit state helpers ───────────────────────────────────────────────────
+
+  /**
+   * Returns true when the circuit is OPEN for this adapter's marketplace.
+   * Callers (e.g. SyncProcessor) can check this before attempting any adapter
+   * call to short-circuit an entire sync job with a single debug log instead
+   * of generating per-method WARN noise (ADR-012).
+   */
+  isCircuitOpen(): boolean {
+    return this.circuitBreaker.isOpen(this.marketplace);
+  }
+
   // ── Private helpers ─────────────────────────────────────────────────────────
 
   /**
    * Throw immediately if the circuit is OPEN so that BullMQ processors can
    * route the job to the dead-letter queue instead of spinning (ADR-012).
+   *
+   * Log level is DEBUG (not WARN) because the SyncProcessor already emits a
+   * single debug entry when it skips the whole job; per-method noise here
+   * would only create duplicate log spam.
    */
   private guardCircuit(tenantId: string): void {
     if (this.circuitBreaker.isOpen(this.marketplace)) {
-      this.logger.warn({
+      this.logger.debug({
         message: 'Circuit breaker OPEN — call rejected',
         marketplace: this.marketplace,
         tenantId,

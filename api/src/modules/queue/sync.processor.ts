@@ -9,6 +9,7 @@ import { RedisService } from '../redis/redis.service';
 import { MercadoLivreAdapter } from '../marketplace/adapters/mercadolivre/mercadolivre.adapter';
 import { ShopeeAdapter } from '../marketplace/adapters/shopee/shopee.adapter';
 import { MarketplaceAdapter } from '../marketplace/interfaces/marketplace-adapter.interface';
+import { BaseAdapter } from '../marketplace/adapters/base/base-adapter';
 import { SyncState } from '../marketplace/interfaces/normalized-types';
 import { SYNC_QUEUE_NAME, SyncJobData } from './queue.service';
 
@@ -133,6 +134,22 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       });
       return;
     }
+    // ── 3. Short-circuit if the circuit breaker is OPEN ──────────────────────
+    // Checking here — before any adapter call — collapses what would otherwise
+    // be 4+ duplicate log lines (2× WARN from guardCircuit + 2× ERROR from the
+    // catch blocks below) into a single DEBUG entry.  The job completes without
+    // error so BullMQ does not count it as a failure or trigger a retry.
+    if (adapter instanceof BaseAdapter && adapter.isCircuitOpen()) {
+      this.logger.debug({
+        message: 'Sync skipped — circuit breaker OPEN',
+        module: 'SyncProcessor',
+        jobId: job.id,
+        marketplace,
+        tenantId,
+      });
+      return;
+    }
+
     const since: Date | undefined = connection.lastSyncAt ?? undefined;
     const errors: string[] = [];
     let recordsSynced = 0;
