@@ -13,6 +13,7 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { FinancialModule } from './modules/financial/financial.module';
 import { LgpdModule } from './modules/lgpd/lgpd.module';
+import { UsersModule } from './modules/users/users.module';
 import { AllExceptionsFilter } from './common/filters';
 
 @Module({
@@ -37,6 +38,7 @@ import { AllExceptionsFilter } from './common/filters';
     PaymentsModule,
     FinancialModule,
     LgpdModule,
+    UsersModule,
   ],
   providers: [
     // Register the global exception filter through the DI container so that

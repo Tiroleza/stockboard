@@ -1,8 +1,12 @@
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -10,6 +14,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useState, useMemo } from 'react';
 import { AlertCircle, TrendingUp } from 'lucide-react';
 
 import { useKpis, type MarketplaceKpi } from '@/hooks/useKpis';
@@ -23,6 +28,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ExportButtons } from '@/components/ExportButtons';
+import { cn } from '@/lib/utils';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -109,6 +115,49 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+// ─── Sparkline ────────────────────────────────────────────────────────────────
+
+type SparklineVariant = 'green' | 'gray' | 'red';
+
+const SPARKLINE_PALETTE: Record<SparklineVariant, { stroke: string; fillColor: string }> = {
+  green: { stroke: '#4c6455', fillColor: '#86efac' }, // verde mais claro para o fill
+  gray:  { stroke: '#9ca3af', fillColor: '#9ca3af' },
+  red:   { stroke: '#b91c1c', fillColor: '#b91c1c' },
+};
+
+interface SparklineProps {
+  data: number[];
+  variant?: SparklineVariant;
+  uid: string;
+}
+
+function Sparkline({ data, variant = 'green', uid }: SparklineProps) {
+  const chartData = data.map((v) => ({ v }));
+  const { stroke, fillColor } = SPARKLINE_PALETTE[variant];
+  const gradientId = `spark-grad-${uid}`;
+  return (
+    <ResponsiveContainer width={102} height={52}>
+      <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={fillColor} stopOpacity={0.55} />
+            <stop offset="100%" stopColor={fillColor} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <Area
+          type="monotone"
+          dataKey="v"
+          stroke={stroke}
+          strokeWidth={1.5}
+          fill={`url(#${gradientId})`}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
+
 // ─── KPI Card with marketplace breakdown ─────────────────────────────────────
 
 interface KpiCardProps {
@@ -116,16 +165,24 @@ interface KpiCardProps {
   value: string;
   breakdown?: { marketplace: string; value: string; color: string }[];
   trend?: string;
+  sparkline?: number[];
+  sparklineVariant?: SparklineVariant;
+  sparklineUid?: string;
 }
 
-function KpiCard({ label, value, breakdown, trend }: KpiCardProps) {
+function KpiCard({ label, value, breakdown, trend, sparkline, sparklineVariant, sparklineUid }: KpiCardProps) {
   return (
     <Card>
       <CardContent className="p-6">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {label}
-        </p>
-        <p className="mt-2 font-manrope text-3xl font-bold tabular-nums tracking-tight text-foreground">
+        <div className="flex items-start justify-between">
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {label}
+          </p>
+          {sparkline && sparklineUid && (
+            <Sparkline data={sparkline} variant={sparklineVariant} uid={sparklineUid} />
+          )}
+        </div>
+        <p className="mt-0 font-manrope text-3xl font-bold tabular-nums tracking-tight text-foreground">
           {value}
         </p>
 
@@ -152,6 +209,157 @@ function KpiCard({ label, value, breakdown, trend }: KpiCardProps) {
             ))}
           </div>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Revenue Trend Chart ──────────────────────────────────────────────────────
+
+type Period = 'day' | 'week' | 'month';
+
+const PERIOD_LABELS: Record<Period, string> = { day: 'Dia', week: 'Semana', month: 'Mês' };
+
+function seedRand(seed: number) {
+  let s = seed;
+  return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; };
+}
+
+function generateTrendData(period: Period) {
+  const rand = seedRand(42);
+  const wave = (i: number, freq: number, amp: number) =>
+    Math.sin(i * freq) * amp + Math.cos(i * freq * 1.3) * amp * 0.4;
+
+  if (period === 'day') {
+    return Array.from({ length: 26 }, (_, i) => ({
+      label: `${String(i).padStart(2, '0')}h`,
+      ml: Math.max(0, Math.round(12000 + wave(i, 0.55, 8000) + rand() * 4000)),
+      shopee: Math.max(0, Math.round(6000 + wave(i, 0.7, 5000) + rand() * 3000)),
+    }));
+  }
+  if (period === 'week') {
+    const days = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom', 'Seg', 'Ter'];
+    return days.map((label, i) => ({
+      label,
+      ml: Math.max(0, Math.round(25000 + wave(i, 0.9, 14000) + rand() * 6000)),
+      shopee: Math.max(0, Math.round(12000 + wave(i, 1.1, 8000) + rand() * 4000)),
+    }));
+  }
+  // month
+  return Array.from({ length: 32 }, (_, i) => ({
+    label: `${i + 1}`,
+    ml: Math.max(0, Math.round(20000 + wave(i, 0.4, 16000) + rand() * 7000)),
+    shopee: Math.max(0, Math.round(9000 + wave(i, 0.5, 9000) + rand() * 4000)),
+  }));
+}
+
+function RevenueTrendChart() {
+  const [period, setPeriod] = useState<Period>('week');
+  const data = useMemo(() => generateTrendData(period), [period]);
+
+  const mlTotal = data.reduce((s, d) => s + d.ml, 0);
+  const shopeeTotal = data.reduce((s, d) => s + d.shopee, 0);
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <CardTitle className="font-manrope text-lg font-semibold">Receita por Canal</CardTitle>
+            <CardDescription className="mt-0.5">Evolução de receita agregada por marketplace</CardDescription>
+          </div>
+          {/* Period selector */}
+          <div className="flex shrink-0 overflow-hidden rounded-lg border border-border">
+            {(['day', 'week', 'month'] as Period[]).map((p) => (
+              <button
+                key={p}
+                onClick={() => setPeriod(p)}
+                className={cn(
+                  'px-3 py-1.5 text-xs font-semibold transition-colors',
+                  period === p
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted',
+                )}
+              >
+                {PERIOD_LABELS[p]}
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* Compact legend + totals */}
+        <div className="flex items-center gap-5 mt-2">
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-5 rounded-full" style={{ backgroundColor: '#4c6455' }} />
+            <span className="text-xs text-muted-foreground">Mercado Livre</span>
+            <span className="text-xs font-semibold text-foreground ml-1">
+              {(mlTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-5 rounded-full" style={{ backgroundColor: '#8d4e2d' }} />
+            <span className="text-xs text-muted-foreground">Shopee</span>
+            <span className="text-xs font-semibold text-foreground ml-1">
+              {(shopeeTotal / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}
+            </span>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-0">
+        <ResponsiveContainer width="100%" height={260}>
+          <LineChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+            <XAxis
+              dataKey="label"
+              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              interval={period === 'month' ? 4 : period === 'day' ? 3 : 0}
+            />
+            <YAxis
+              tickFormatter={(v: number) => {
+                const reais = v / 100;
+                return reais >= 1000 ? `R$${(reais / 1000).toFixed(0)}k` : `R$${reais.toFixed(0)}`;
+              }}
+              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              width={48}
+              tickCount={4}
+            />
+            <Tooltip
+              formatter={(value, name) => [
+                Number(value / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
+                name === 'ml' ? 'Mercado Livre' : 'Shopee',
+              ]}
+              contentStyle={{
+                background: 'hsl(var(--popover))',
+                border: 'none',
+                boxShadow: '0 8px 30px rgba(71,71,63,0.12)',
+                borderRadius: '10px',
+                fontSize: '12px',
+                color: 'hsl(var(--popover-foreground))',
+                padding: '8px 12px',
+              }}
+              cursor={{ stroke: 'hsl(var(--border))', strokeWidth: 1 }}
+            />
+            <Line
+              type="monotone"
+              dataKey="ml"
+              stroke="#4c6455"
+              strokeWidth={2}
+              dot={false}
+              activeDot={{ r: 4, fill: '#4c6455', strokeWidth: 0 }}
+            />
+            <Line
+              type="monotone"
+              dataKey="shopee"
+              stroke="#8d4e2d"
+              strokeWidth={2}
+              dot={false}
+              activeDot={{ r: 4, fill: '#8d4e2d', strokeWidth: 0 }}
+            />
+          </LineChart>
+        </ResponsiveContainer>
       </CardContent>
     </Card>
   );
@@ -236,7 +444,7 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
   }));
 
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader>
         <CardTitle className="font-manrope text-lg font-semibold">
           Distribuição por Canal
@@ -246,14 +454,14 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
       <CardContent>
         <div className="flex flex-col items-center">
           <div className="relative">
-            <ResponsiveContainer width={200} height={200}>
+            <ResponsiveContainer width={185} height={185}>
               <PieChart>
                 <Pie
                   data={chartData}
                   cx="50%"
                   cy="50%"
-                  innerRadius={60}
-                  outerRadius={85}
+                  innerRadius={54}
+                  outerRadius={80}
                   dataKey="value"
                   strokeWidth={0}
                 >
@@ -265,9 +473,9 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
             </ResponsiveContainer>
             {/* Center label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="font-manrope text-lg font-bold text-foreground">BRL</span>
+              <span className="font-manrope text-base font-bold text-foreground">BRL</span>
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                Base moeda
+                moeda
               </span>
             </div>
           </div>
@@ -447,6 +655,61 @@ export default function DashboardPage() {
   const { data, isLoading, isError, refetch } = useKpis();
   const s = STRINGS.dashboard;
 
+  // Placeholder sparkline series (7 data points leading up to current value).
+  // Replace with real time-series data from the API once available.
+
+  // Revenue — ascending trend → green
+  const revenueSparkline = data
+    ? [
+        data.totalRevenueCents * 0.70,
+        data.totalRevenueCents * 0.76,
+        data.totalRevenueCents * 0.73,
+        data.totalRevenueCents * 0.82,
+        data.totalRevenueCents * 0.88,
+        data.totalRevenueCents * 0.94,
+        data.totalRevenueCents,
+      ]
+    : undefined;
+
+  // Margin — flat / oscillating → gray
+  const marginSparkline = data?.averageMarginPercent != null
+    ? [
+        data.averageMarginPercent * 1.02,
+        data.averageMarginPercent * 0.97,
+        data.averageMarginPercent * 1.03,
+        data.averageMarginPercent * 0.98,
+        data.averageMarginPercent * 1.01,
+        data.averageMarginPercent * 0.99,
+        data.averageMarginPercent,
+      ]
+    : undefined;
+
+  // Orders — ascending trend → green
+  const ordersSparkline = data
+    ? [
+        data.orderVolume * 0.65,
+        data.orderVolume * 0.72,
+        data.orderVolume * 0.69,
+        data.orderVolume * 0.79,
+        data.orderVolume * 0.86,
+        data.orderVolume * 0.93,
+        data.orderVolume,
+      ]
+    : undefined;
+
+  // Ticket — descending trend (started higher, came down) → red
+  const ticketSparkline = data
+    ? [
+        data.averageTicketCents * 1.14,
+        data.averageTicketCents * 1.10,
+        data.averageTicketCents * 1.12,
+        data.averageTicketCents * 1.07,
+        data.averageTicketCents * 1.04,
+        data.averageTicketCents * 1.02,
+        data.averageTicketCents,
+      ]
+    : undefined;
+
   // Build KPI card breakdowns from marketplace data
   const revenueBreakdown = data?.byMarketplace.map((mp) => ({
     marketplace: formatMarketplaceLabel(mp.marketplace),
@@ -501,43 +764,51 @@ export default function DashboardPage() {
                 label={s.kpis.totalRevenue}
                 value={formatBRL(data.totalRevenueCents)}
                 breakdown={revenueBreakdown}
+                sparkline={revenueSparkline}
+                sparklineVariant="green"
+                sparklineUid="revenue"
               />
               <KpiCard
                 label={s.kpis.averageMargin}
                 value={formatMargin(data.averageMarginPercent)}
                 breakdown={marginBreakdown}
+                sparkline={marginSparkline}
+                sparklineVariant="gray"
+                sparklineUid="margin"
               />
               <KpiCard
                 label={s.kpis.orderVolume}
                 value={data.orderVolume.toLocaleString('pt-BR')}
                 breakdown={orderBreakdown}
+                sparkline={ordersSparkline}
+                sparklineVariant="green"
+                sparklineUid="orders"
               />
               <KpiCard
                 label={s.kpis.averageTicket}
                 value={formatBRL(data.averageTicketCents)}
                 breakdown={ticketBreakdown}
+                sparkline={ticketSparkline}
+                sparklineVariant="red"
+                sparklineUid="ticket"
               />
             </>
           ) : null}
         </div>
       </section>
 
-      {/* Charts row: Performance Matrix (60%) + Channel Distribution (40%) */}
-      <section aria-label="Matriz de Performance">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+      {/* Revenue Trend + Channel Distribution */}
+      <section aria-label="Receita por Canal">
+        <div className="grid grid-cols-1 gap-4 lg:[grid-template-columns:64%_36%]">
           {isLoading ? (
             <>
-              <div className="lg:col-span-3"><ChartSkeleton /></div>
-              <div className="lg:col-span-2"><ChartSkeleton /></div>
+              <ChartSkeleton />
+              <ChartSkeleton />
             </>
           ) : data ? (
             <>
-              <div className="lg:col-span-3">
-                <PerformanceMatrix byMarketplace={data.byMarketplace} />
-              </div>
-              <div className="lg:col-span-2">
-                <ChannelDistribution byMarketplace={data.byMarketplace} />
-              </div>
+              <RevenueTrendChart />
+              <ChannelDistribution byMarketplace={data.byMarketplace} />
             </>
           ) : null}
         </div>

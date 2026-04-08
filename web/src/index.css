@@ -5,8 +5,8 @@
 @layer base {
   :root {
     /* ── Editorial Financial Design System ── */
-    /* Background: warm off-white (never pure white) */
-    --background: 40 33% 98%;
+    /* Background: warm cream */
+    --background: 40 33% 96%;
     --foreground: 140 6% 10%;
 
     /* Cards: pure white on off-white canvas */
