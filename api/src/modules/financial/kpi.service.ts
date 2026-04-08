@@ -85,7 +85,16 @@ export class KpiService {
       marginCount: number;
       matched: number;
       total: number;
+      commissionCents: number;
+      shippingCents: number;
+      otherFeesCents: number;
+      productCostCents: number;
     }>();
+
+    let globalCommissionCents = 0;
+    let globalShippingCents = 0;
+    let globalOtherFeesCents = 0;
+    let globalProductCostCents = 0;
 
     for (const order of orders) {
       // ── Margin ──
@@ -93,8 +102,17 @@ export class KpiService {
       const shippingCostCents = order.shippingCostCents;
 
       let totalFeesCents = 0;
+      let orderCommissionCents = 0;
+      let orderShippingCents = 0;
+      let orderOtherFeesCents = 0;
       for (const fee of order.fees) {
-        if (fee.type !== FeeType.SHIPPING) {
+        if (fee.type === FeeType.COMMISSION) {
+          orderCommissionCents += fee.amountCents;
+          totalFeesCents += fee.amountCents;
+        } else if (fee.type === FeeType.SHIPPING) {
+          orderShippingCents += fee.amountCents;
+        } else if (fee.type === FeeType.OTHER) {
+          orderOtherFeesCents += fee.amountCents;
           totalFeesCents += fee.amountCents;
         }
       }
@@ -105,6 +123,11 @@ export class KpiService {
       );
       const productCostCents =
         order.items.length > 0 && totalItemFeeCents > 0 ? totalItemFeeCents : null;
+
+      globalCommissionCents += orderCommissionCents;
+      globalShippingCents += orderShippingCents;
+      globalOtherFeesCents += orderOtherFeesCents;
+      globalProductCostCents += totalItemFeeCents;
 
       let netMarginPercent: number | null = null;
       if (productCostCents !== null) {
@@ -129,12 +152,16 @@ export class KpiService {
       // ── Per-marketplace accumulation ──
       let mp = mpData.get(order.marketplace);
       if (!mp) {
-        mp = { revenueCents: 0, orderVolume: 0, marginSum: 0, marginCount: 0, matched: 0, total: 0 };
+        mp = { revenueCents: 0, orderVolume: 0, marginSum: 0, marginCount: 0, matched: 0, total: 0, commissionCents: 0, shippingCents: 0, otherFeesCents: 0, productCostCents: 0 };
         mpData.set(order.marketplace, mp);
       }
       mp.revenueCents += order.totalAmountCents;
       mp.orderVolume++;
       mp.total++;
+      mp.commissionCents += orderCommissionCents;
+      mp.shippingCents += orderShippingCents;
+      mp.otherFeesCents += orderOtherFeesCents;
+      mp.productCostCents += totalItemFeeCents;
       if (isMatched) mp.matched++;
       if (netMarginPercent !== null) {
         mp.marginSum += netMarginPercent;
@@ -161,6 +188,8 @@ export class KpiService {
       const mpAverageMarginPercent = mp.marginCount > 0 ? Math.round(mp.marginSum / mp.marginCount) : null;
       const mpMatchRate = mp.total > 0 ? Math.round((mp.matched / mp.total) * 10000) / 100 : 100;
 
+      const mpNetProfitCents = mp.revenueCents - mp.commissionCents - mp.shippingCents - mp.otherFeesCents - mp.productCostCents;
+
       byMarketplace.push({
         marketplace,
         totalRevenueCents: mp.revenueCents,
@@ -168,8 +197,15 @@ export class KpiService {
         averageTicketCents: mpAverageTicketCents,
         averageMarginPercent: mpAverageMarginPercent,
         matchRate: mpMatchRate,
+        totalCommissionCents: mp.commissionCents,
+        totalShippingCents: mp.shippingCents,
+        totalOtherFeesCents: mp.otherFeesCents,
+        totalProductCostCents: mp.productCostCents,
+        netProfitCents: mpNetProfitCents,
       });
     }
+
+    const globalNetProfitCents = totalRevenueCents - globalCommissionCents - globalShippingCents - globalOtherFeesCents - globalProductCostCents;
 
     const response: KpiResponse = {
       totalRevenueCents,
@@ -177,6 +213,11 @@ export class KpiService {
       orderVolume,
       averageMarginPercent,
       matchRate,
+      totalCommissionCents: globalCommissionCents,
+      totalShippingCents: globalShippingCents,
+      totalOtherFeesCents: globalOtherFeesCents,
+      totalProductCostCents: globalProductCostCents,
+      netProfitCents: globalNetProfitCents,
       byMarketplace,
       computedAt: new Date().toISOString(),
     };

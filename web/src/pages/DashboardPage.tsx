@@ -39,6 +39,22 @@ const MARKETPLACE_COLORS: Record<string, string> = {
 
 const DONUT_COLORS = ['#4c6455', '#8d4e2d', '#735c00'];
 
+const BREAKDOWN_COLORS = {
+  profit: '#4c6455',
+  commission: '#b45309',
+  shipping: '#6b7280',
+  otherFees: '#9f1239',
+  productCost: '#475569',
+} as const;
+
+const BREAKDOWN_LABELS: Record<string, string> = {
+  profit: 'Lucro Líquido',
+  commission: 'Comissão',
+  shipping: 'Frete',
+  otherFees: 'Outras Taxas',
+  productCost: 'Custo Produto',
+};
+
 // ─── Formatting helpers ────────────────────────────────────────────────────────
 
 function formatBRL(cents: number): string {
@@ -436,12 +452,25 @@ function PerformanceMatrix({ byMarketplace }: { byMarketplace: MarketplaceKpi[] 
 // ─── Channel Distribution (Donut Chart) ──────────────────────────────────────
 
 function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
-  const total = byMarketplace.reduce((sum, mp) => sum + mp.totalRevenueCents, 0);
-  const chartData = byMarketplace.map((mp) => ({
-    name: formatMarketplaceLabel(mp.marketplace),
-    value: mp.totalRevenueCents,
-    percent: total > 0 ? Math.round((mp.totalRevenueCents / total) * 100) : 0,
-  }));
+  const totalRevenue = byMarketplace.reduce((sum, mp) => sum + mp.totalRevenueCents, 0);
+
+  const chartData = byMarketplace.flatMap((mp) => {
+    const label = formatMarketplaceLabel(mp.marketplace);
+    return [
+      { name: `${label} — Lucro`, key: 'profit', value: Math.max(0, mp.netProfitCents), mp: mp.marketplace },
+      { name: `${label} — Comissão`, key: 'commission', value: mp.totalCommissionCents, mp: mp.marketplace },
+      { name: `${label} — Frete`, key: 'shipping', value: mp.totalShippingCents, mp: mp.marketplace },
+      { name: `${label} — Outras Taxas`, key: 'otherFees', value: mp.totalOtherFeesCents, mp: mp.marketplace },
+      { name: `${label} — Custo`, key: 'productCost', value: mp.totalProductCostCents, mp: mp.marketplace },
+    ].filter((d) => d.value > 0);
+  });
+
+  const legendItems = Object.entries(BREAKDOWN_COLORS).map(([key, color]) => ({
+    key,
+    color,
+    label: BREAKDOWN_LABELS[key],
+    total: chartData.filter((d) => d.key === key).reduce((s, d) => s + d.value, 0),
+  })).filter((item) => item.total > 0);
 
   return (
     <Card className="h-full">
@@ -449,51 +478,70 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
         <CardTitle className="font-manrope text-lg font-semibold">
           Distribuição por Canal
         </CardTitle>
-        <CardDescription>Alocação de receita global</CardDescription>
+        <CardDescription>Composição de receita por marketplace</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col items-center">
           <div className="relative">
-            <ResponsiveContainer width={185} height={185}>
+            <ResponsiveContainer width={195} height={195}>
               <PieChart>
                 <Pie
                   data={chartData}
                   cx="50%"
                   cy="50%"
                   innerRadius={54}
-                  outerRadius={80}
+                  outerRadius={85}
                   dataKey="value"
-                  strokeWidth={0}
+                  strokeWidth={1}
+                  stroke="hsl(var(--background))"
                 >
-                  {chartData.map((_, i) => (
-                    <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
+                  {chartData.map((entry, i) => (
+                    <Cell key={i} fill={BREAKDOWN_COLORS[entry.key as keyof typeof BREAKDOWN_COLORS]} opacity={entry.mp === 'SHOPEE' ? 0.7 : 1} />
                   ))}
                 </Pie>
+                <Tooltip
+                  formatter={(value: number) => formatBRL(value)}
+                  contentStyle={{ fontSize: '12px', borderRadius: '8px' }}
+                />
               </PieChart>
             </ResponsiveContainer>
-            {/* Center label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="font-manrope text-base font-bold text-foreground">BRL</span>
+              <span className="font-manrope text-sm font-bold text-foreground">{formatBRLCompact(totalRevenue)}</span>
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                moeda
+                receita
               </span>
             </div>
           </div>
 
-          {/* Legend */}
-          <div className="mt-4 w-full space-y-2">
-            {chartData.map((item, i) => (
-              <div key={item.name} className="flex items-center justify-between">
+          {/* Breakdown legend */}
+          <div className="mt-4 w-full space-y-1.5">
+            {legendItems.map((item) => (
+              <div key={item.key} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span
                     className="inline-block h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: DONUT_COLORS[i % DONUT_COLORS.length] }}
+                    style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-sm text-foreground">{item.name}</span>
+                  <span className="text-xs text-foreground">{item.label}</span>
                 </div>
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  {item.percent}%
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {totalRevenue > 0 ? Math.round((item.total / totalRevenue) * 100) : 0}%
+                  </span>
+                  <span className="text-xs font-semibold tabular-nums text-foreground w-20 text-right">
+                    {formatBRLCompact(item.total)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Per-marketplace totals */}
+          <div className="mt-3 w-full border-t border-border pt-3 space-y-1">
+            {byMarketplace.map((mp) => (
+              <div key={mp.marketplace} className="flex items-center justify-between">
+                <span className="text-xs font-medium text-foreground">{formatMarketplaceLabel(mp.marketplace)}</span>
+                <span className="text-xs font-semibold tabular-nums text-foreground">{formatBRL(mp.totalRevenueCents)}</span>
               </div>
             ))}
           </div>

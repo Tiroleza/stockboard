@@ -130,7 +130,7 @@ function MarketplaceCard({ marketplace, connection, onConnectClick }: Marketplac
                       className="h-3.5 w-3.5 text-emerald-500"
                       aria-hidden="true"
                     />
-                    <span className="text-emerald-600 dark:text-emerald-400">
+                    <span className="text-emerald-600">
                       {STRINGS.connections.status.connected}
                     </span>
                   </>
@@ -149,7 +149,7 @@ function MarketplaceCard({ marketplace, connection, onConnectClick }: Marketplac
 
           {/* Circuit breaker pill — hardcoded CLOSED state (ADR-012 stub, Week 5 TODO) */}
           <span
-            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400"
+            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
             aria-label={`${STRINGS.connections.circuitBreaker.label}: ${STRINGS.connections.circuitBreaker.operational}`}
           >
             <Activity className="h-3 w-3" aria-hidden="true" />
