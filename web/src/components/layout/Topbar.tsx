@@ -12,7 +12,7 @@ interface TopbarProps {
   onMenuClick: () => void;
 }
 
-const MOCK_NOTIFICATIONS = [
+const INITIAL_NOTIFICATIONS = [
   {
     id: '1',
     title: 'Pedido sincronizado',
@@ -51,9 +51,15 @@ export function Topbar({ onMenuClick }: TopbarProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   const { prefs, setPrefs } = useNotifPrefs();
+
+  function openNotifications() {
+    setNotifOpen(true);
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -81,7 +87,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
 
   const displayName = 'Sérgio Atelier';
   const roleName = user?.role === 'OWNER' ? 'Sócio' : user?.role === 'ASSISTANT' ? 'Funcionário' : '';
-  const unreadCount = MOCK_NOTIFICATIONS.filter((n) => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
     <header
@@ -135,7 +141,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         <div className="relative" ref={notifRef}>
           <button
             type="button"
-            onClick={() => setNotifOpen(!notifOpen)}
+            onClick={() => notifOpen ? setNotifOpen(false) : openNotifications()}
             className="relative h-9 w-9 rounded-full flex items-center justify-center text-primary hover:bg-primary/10 transition-colors"
             aria-label="Notificações"
           >
@@ -157,17 +163,12 @@ export function Topbar({ onMenuClick }: TopbarProps) {
 
           {notifOpen && (
             <div className="absolute right-0 mt-3 w-80 bg-background/20 backdrop-blur border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] z-50 overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-border/40">
+              <div className="px-4 py-3 border-b border-border/40">
                 <span className="text-sm font-bold text-foreground">Notificações</span>
-                {unreadCount > 0 && (
-                  <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                    {unreadCount} novas
-                  </span>
-                )}
               </div>
 
               <ul className="divide-y divide-border/30 max-h-[320px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                {MOCK_NOTIFICATIONS.slice(0, 10).map((n) => (
+                {notifications.slice(0, 10).map((n) => (
                   <li
                     key={n.id}
                     className={cn(
