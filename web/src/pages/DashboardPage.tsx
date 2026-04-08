@@ -248,7 +248,11 @@ function RevenueTrendChart({ globalPeriod }: { globalPeriod: string }) {
   const chartData = useMemo(() => {
     if (!points?.length) return [];
     return points.map((pt) => {
-      const row: Record<string, string | number> = { label: formatDateLabel(pt.date, points.length) };
+      const row: Record<string, string | number> = {
+        label: formatDateLabel(pt.date, points.length),
+        ml: 0,
+        shopee: 0,
+      };
       for (const { marketplace, revenueCents } of pt.byMarketplace) {
         if (marketplace === 'MERCADO_LIVRE') row.ml = revenueCents;
         else if (marketplace === 'SHOPEE') row.shopee = revenueCents;
