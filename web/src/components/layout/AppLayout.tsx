@@ -53,7 +53,7 @@ export function AppLayout() {
         </Sheet>
 
         {/* Main content area */}
-        <main className="flex-1 min-w-0 p-4 lg:p-6 lg:pt-8 overflow-y-auto">
+        <main className="flex-1 min-w-0 p-4 lg:p-6 lg:pt-5 overflow-y-auto">
           <Outlet />
         </main>
       </div>
