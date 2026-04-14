@@ -1,17 +1,17 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertCircle, ChevronRight } from 'lucide-react';
-import { useOrders, type Order, type Marketplace, type OrderStatus } from '@/hooks/useOrders';
+import { useOrders, type Order, type Marketplace, type OrderStatus, type UseOrdersParams } from '@/hooks/useOrders';
 import { STRINGS } from '@/lib/constants/strings';
 import { Button } from '@/components/ui/button';
-import { ExportButtons } from '@/components/ExportButtons';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from '@/components/ui/sheet';
+import { useTopbarStore } from '@/stores/topbar.store';
+import { OrdersKpiBar } from '@/components/orders/OrdersKpiBar';
+import OrdersFiltersBar from '@/components/orders/OrdersFiltersBar';
+import { AttentionChips } from '@/components/orders/AttentionChips';
+import { OrderMarginBadge } from '@/components/orders/OrderMarginBadge';
+import { ReconciliationBadge } from '@/components/orders/ReconciliationBadge';
+import { OrderDetailDrawer } from '@/components/orders/OrderDetailDrawer';
+import { OrderCardMobile } from '@/components/orders/OrderCardMobile';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ function SkeletonRows() {
     <>
       {Array.from({ length: 8 }).map((_, i) => (
         <tr key={i} aria-hidden="true">
-          {Array.from({ length: 6 }).map((__, j) => (
+          {Array.from({ length: 8 }).map((__, j) => (
             <td key={j} className="px-4 py-3">
               <div className="h-4 w-full animate-pulse rounded bg-muted" />
             </td>
@@ -92,166 +92,56 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-// ─── Detail drawer ───────────────────────────────────────────────────────────
-
-interface DetailField {
-  label: string;
-  value: string;
-}
-
-function DetailRow({ label, value }: DetailField) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <span className="text-sm text-foreground">{value}</span>
-    </div>
-  );
-}
-
-function OrderDetailDrawer({
-  order,
-  open,
-  onClose,
-}: {
-  order: Order | null;
-  open: boolean;
-  onClose: () => void;
-}) {
-  const S = STRINGS.orders.detail;
-
-  return (
-    <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
-      <SheetContent side="right" className="w-[min(90vw,28rem)] overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle>{S.drawerTitle}</SheetTitle>
-          {order && (
-            <SheetDescription>
-              {STRINGS.orders.marketplace[order.marketplace as Marketplace] ?? order.marketplace}
-            </SheetDescription>
-          )}
-        </SheetHeader>
-
-        {order && (
-          <div className="mt-6 flex flex-col gap-5">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <DetailRow label={S.id} value={order.id} />
-              <DetailRow label={S.externalId} value={order.externalId} />
-              <DetailRow
-                label={S.marketplace}
-                value={
-                  STRINGS.orders.marketplace[order.marketplace as Marketplace] ?? order.marketplace
-                }
-              />
-              <DetailRow
-                label={S.status}
-                value={STRINGS.orders.status[order.status] ?? order.status}
-              />
-              <DetailRow label={S.totalAmount} value={formatCents(order.totalAmountCents)} />
-              <DetailRow label={S.shippingCost} value={formatCents(order.shippingCostCents)} />
-              <DetailRow label={S.createdAt} value={formatDate(order.createdAt)} />
-              <DetailRow label={S.updatedAt} value={formatDate(order.updatedAt)} />
-            </div>
-
-            {order.items && order.items.length > 0 && (
-              <section aria-label={S.items}>
-                <h3 className="mb-3 text-sm font-semibold text-foreground">{S.items}</h3>
-                <div className="flex flex-col gap-2">
-                  {order.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-md border border-border bg-muted/40 p-3"
-                    >
-                      <p className="text-sm font-medium text-foreground">{item.title}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {S.itemQuantity} {item.quantity} &middot; {S.itemUnitPrice}{' '}
-                        {formatCents(item.unitPriceCents)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-        )}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-// ─── Filter select ───────────────────────────────────────────────────────────
-
-interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
-  label: string;
-}
-
-function NativeSelect({ label, id, ...props }: NativeSelectProps) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
-        {label}
-      </label>
-      <select
-        id={id}
-        {...props}
-        className="h-9 rounded-lg border border-border/40 bg-background px-3 py-1 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {props.children}
-      </select>
-    </div>
-  );
-}
-
 // ─── Main page ───────────────────────────────────────────────────────────────
-
-const MARKETPLACES: { value: string; label: string }[] = [
-  { value: '', label: STRINGS.orders.filters.allMarketplaces },
-  { value: 'MERCADO_LIVRE', label: STRINGS.orders.marketplace.MERCADO_LIVRE },
-  { value: 'SHOPEE', label: STRINGS.orders.marketplace.SHOPEE },
-];
-
-const STATUSES: { value: string; label: string }[] = [
-  { value: '', label: STRINGS.orders.filters.allStatuses },
-  { value: 'PENDING', label: STRINGS.orders.status.PENDING },
-  { value: 'PAID', label: STRINGS.orders.status.PAID },
-  { value: 'SHIPPED', label: STRINGS.orders.status.SHIPPED },
-  { value: 'DELIVERED', label: STRINGS.orders.status.DELIVERED },
-  { value: 'CANCELLED', label: STRINGS.orders.status.CANCELLED },
-  { value: 'RETURNED', label: STRINGS.orders.status.RETURNED },
-];
 
 export default function OrdersPage() {
   const S = STRINGS.orders;
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Filters come from URL params (ADR-008)
+  // All filter params come from URL (ADR-008)
   const marketplace = searchParams.get('marketplace') ?? '';
   const status = searchParams.get('status') ?? '';
+  const search = searchParams.get('search') ?? '';
+  const dateFrom = searchParams.get('dateFrom') ?? '';
+  const dateTo = searchParams.get('dateTo') ?? '';
+  const period = searchParams.get('period') ?? '30';
+  const minAmountCents = searchParams.get('minAmount')
+    ? Number(searchParams.get('minAmount'))
+    : undefined;
+  const maxAmountCents = searchParams.get('maxAmount')
+    ? Number(searchParams.get('maxAmount'))
+    : undefined;
   const cursor = searchParams.get('cursor') ?? undefined;
+  const preset = searchParams.get('preset') ?? undefined;
 
-  // Cursor history stack so we can go back (kept in local state — not URL)
+  // Cursor history stack for back navigation (kept in local state — not URL)
   const [cursorStack, setCursorStack] = useState<string[]>([]);
 
-  const { data, isLoading, isError, refetch } = useOrders({
+  // Derive effective date range: explicit dateFrom/dateTo take priority over period
+  const effectiveDateFrom = dateFrom || (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - parseInt(period, 10));
+    return d.toISOString().slice(0, 10);
+  })();
+  const effectiveDateTo = dateTo || new Date().toISOString().slice(0, 10);
+
+  // Filter params shared between useOrders and OrdersKpiBar
+  const filterParams: UseOrdersParams = {
     marketplace: marketplace || undefined,
     status: status || undefined,
+    search: search || undefined,
+    dateFrom: effectiveDateFrom,
+    dateTo: effectiveDateTo,
+    minAmountCents,
+    maxAmountCents,
+    attentionPreset: (preset as UseOrdersParams['attentionPreset']) || undefined,
+  };
+
+  const { data, isLoading, isError, refetch } = useOrders({
+    ...filterParams,
     cursor,
     limit: 20,
   });
-
-  // ── Filter handlers ──────────────────────────────────────────────────────
-
-  function setFilter(key: 'marketplace' | 'status', value: string) {
-    const next = new URLSearchParams(searchParams);
-    if (value) {
-      next.set(key, value);
-    } else {
-      next.delete(key);
-    }
-    // Reset cursor whenever filters change
-    next.delete('cursor');
-    setCursorStack([]);
-    setSearchParams(next);
-  }
 
   // ── Pagination handlers ──────────────────────────────────────────────────
 
@@ -276,6 +166,19 @@ export default function OrdersPage() {
     setSearchParams(next);
   }
 
+  // ── Preset handler ───────────────────────────────────────────────────────
+
+  function handlePresetChange(p: string | undefined) {
+    const next = new URLSearchParams(searchParams);
+    if (p) {
+      next.set('preset', p);
+    } else {
+      next.delete('preset');
+    }
+    next.delete('cursor');
+    setSearchParams(next);
+  }
+
   // ── Detail drawer state ──────────────────────────────────────────────────
 
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -290,81 +193,76 @@ export default function OrdersPage() {
     setDrawerOpen(false);
   }
 
+  // ── Register export config in topbar ────────────────────────────────────
+
+  const setExportConfig = useTopbarStore((s) => s.setExportConfig);
+
+  useEffect(() => {
+    if (!data?.data?.length) {
+      setExportConfig(null);
+      return;
+    }
+    setExportConfig({
+      data: data.data.map((o) => ({
+        externalId: o.externalId,
+        marketplace: STRINGS.orders.marketplace[o.marketplace as Marketplace] ?? o.marketplace,
+        status: STRINGS.orders.status[o.status] ?? o.status,
+        totalAmount: formatCents(o.totalAmountCents),
+        shippingCost: formatCents(o.shippingCostCents),
+        margin: o.netMarginPercent !== null ? `${(o.netMarginPercent / 100).toFixed(2)}%` : '—',
+        reconciliation: o.reconciliationStatus
+          ? STRINGS.ordersReconciliation[o.reconciliationStatus]
+          : '—',
+        date: formatDate(o.createdAt),
+      })),
+      columns: [
+        { key: 'externalId',    label: S.table.externalId },
+        { key: 'marketplace',   label: S.table.marketplace },
+        { key: 'status',        label: S.table.status },
+        { key: 'totalAmount',   label: S.table.totalAmount },
+        { key: 'shippingCost',  label: S.table.shippingCost },
+        { key: 'margin',        label: S.table.margin },
+        { key: 'reconciliation',label: S.table.reconciliation },
+        { key: 'date',          label: S.table.date },
+      ],
+      filenameBase: 'pedidos-stockboard',
+      title: S.pageTitle,
+      merchantName: 'StockBoard',
+    });
+    return () => setExportConfig(null);
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Render ───────────────────────────────────────────────────────────────
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       {/* Page header */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">{S.pageTitle}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{S.pageSubtitle}</p>
-        </div>
-        {data?.data && data.data.length > 0 && (
-          <ExportButtons
-            data={data.data.map((o) => ({
-              externalId: o.externalId,
-              marketplace:
-                STRINGS.orders.marketplace[o.marketplace as Marketplace] ?? o.marketplace,
-              status: STRINGS.orders.status[o.status] ?? o.status,
-              totalAmount: formatCents(o.totalAmountCents),
-              shippingCost: formatCents(o.shippingCostCents),
-              date: formatDate(o.createdAt),
-            }))}
-            columns={[
-              { key: 'externalId', label: S.table.externalId },
-              { key: 'marketplace', label: S.table.marketplace },
-              { key: 'status', label: S.table.status },
-              { key: 'totalAmount', label: S.table.totalAmount },
-              { key: 'shippingCost', label: S.table.shippingCost },
-              { key: 'date', label: S.table.date },
-            ]}
-            filenameBase="pedidos-stockboard"
-            title={S.pageTitle}
-            merchantName="StockBoard"
-          />
-        )}
+      <div className="mb-6">
+        <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">{S.pageTitle}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{S.pageSubtitle}</p>
       </div>
 
-      {/* Filters */}
-      <div
-        className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end"
-        role="search"
-        aria-label={S.filters.label}
-      >
-        <NativeSelect
-          id="filter-marketplace"
-          label={S.filters.marketplace}
-          value={marketplace}
-          onChange={(e) => setFilter('marketplace', e.target.value)}
-        >
-          {MARKETPLACES.map((m) => (
-            <option key={m.value} value={m.value}>
-              {m.label}
-            </option>
-          ))}
-        </NativeSelect>
+      {/* KPI bar — recalculates with active filters */}
+      <OrdersKpiBar params={filterParams} />
 
-        <NativeSelect
-          id="filter-status"
-          label={S.filters.status}
-          value={status}
-          onChange={(e) => setFilter('status', e.target.value)}
-        >
-          {STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </NativeSelect>
+      {/* Attention chips */}
+      <AttentionChips
+        params={filterParams}
+        activePreset={preset}
+        onPresetChange={handlePresetChange}
+      />
+
+      {/* Filters */}
+      <div className="mb-6" role="search" aria-label={S.filters.label}>
+        <OrdersFiltersBar />
       </div>
 
       {/* Error state */}
       {isError && <ErrorState onRetry={() => refetch()} />}
 
-      {/* Table — responsive via overflow-x-auto on mobile */}
+      {/* Table — desktop/tablet only */}
       {!isError && (
-        <div className="overflow-x-auto rounded-xl bg-card shadow-ambient">
+        <div className="hidden md:block overflow-x-auto rounded-xl bg-card shadow-ambient">
           <table className="min-w-full divide-y divide-border" aria-label={S.pageTitle}>
             <thead className="bg-muted/40">
               <tr>
@@ -374,6 +272,8 @@ export default function OrdersPage() {
                   S.table.status,
                   S.table.totalAmount,
                   S.table.shippingCost,
+                  S.table.margin,
+                  S.table.reconciliation,
                   S.table.date,
                 ].map((col) => (
                   <th
@@ -392,7 +292,7 @@ export default function OrdersPage() {
               ) : data?.data.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={8}
                     className="px-4 py-12 text-center text-sm text-muted-foreground"
                   >
                     {S.table.empty}
@@ -431,6 +331,15 @@ export default function OrdersPage() {
                     <td className="px-4 py-3 text-sm tabular-nums text-muted-foreground">
                       {formatCents(order.shippingCostCents)}
                     </td>
+                    <td className="px-4 py-3">
+                      <OrderMarginBadge
+                        marginPercent={order.netMarginPercent}
+                        marginCents={order.netMarginCents}
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <ReconciliationBadge status={order.reconciliationStatus} />
+                    </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
                       {formatDate(order.createdAt)}
                     </td>
@@ -439,6 +348,24 @@ export default function OrdersPage() {
               )}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Mobile cards — visible only on small screens */}
+      {!isError && (
+        <div className="md:hidden flex flex-col gap-3">
+          {isLoading
+            ? Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" aria-hidden="true" />
+              ))
+            : data?.data.length === 0
+              ? (
+                <p className="text-sm text-muted-foreground text-center py-8">{S.table.empty}</p>
+              )
+              : data?.data.map((order) => (
+                  <OrderCardMobile key={order.id} order={order} onOpen={openDetail} />
+                ))
+          }
         </div>
       )}
 
