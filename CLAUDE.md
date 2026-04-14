@@ -48,6 +48,9 @@ When a new ADR is accepted, this file **must** be updated with a corresponding d
 | `security` | ADR-007, ADR-013 | Auth (JWT/2FA), RBAC (Owner/Assistant), LGPD, encryption (TLS/AES-256), audit logs, secrets management |
 | `ui` | ADR-008 | shadcn/ui components, pages, Recharts charts, filters, responsiveness, design tokens, dashboard UX |
 | `test-engineer` | ADR-009 | Unit tests, integration tests, API contract tests, coverage |
+| `data-layer` + `security` | ADR-015 | Multi-tenancy isolation: tenant context propagation, RLS, Redis namespacing |
+| `integrations` + `ui` | ADR-016 | Email delivery via Resend (pós-MVP), in-app notification persistence and polling |
+| `architect` | ADR-017 | Deployment pós-MVP: Vercel (frontend) + Railway (backend) — **Proposed, não implementado no MVP** |
 
 ### Recommended Workflows
 
@@ -403,5 +406,43 @@ Not a violation:
 
 - Different rate limits per endpoint (stricter for auth, looser for reads)
 - `204 No Content` responses without envelope (no body expected)
+
+---
+
+### ADR-015 — Multi-tenancy Isolation
+
+Violation signals:
+
+- A Prisma query on a tenant-scoped table without `tenantId` in the `where` clause
+- A service method that reads `tenantId` from a DTO or request body parameter instead of from the authenticated user context (`req.user.tenantId`)
+- A Redis key set without a `tenantId` segment for data that belongs to a specific tenant
+- A new Prisma model for tenant-scoped data that lacks a `tenantId` column
+- A new Prisma model for tenant-scoped data without a corresponding Supabase RLS policy
+- A cross-tenant query introduced without a dedicated ADR covering that access pattern
+
+Not a violation:
+
+- Infrastructure Redis keys (circuit breaker state, BullMQ job metadata) without `tenantId` — these are global by design
+- Admin endpoints gated by `role: OWNER` that still filter by the authenticated user's own `tenantId`
+
+---
+
+### ADR-016 — Email & In-App Notifications
+
+Violation signals:
+
+- Email sent inline inside an HTTP request handler (without BullMQ enqueueing), except when `EMAIL_DRY_RUN=true` in development
+- A provider-specific email SDK imported directly in application code instead of using `nodemailer`
+- An email template containing business logic (calculations, data conditionals) instead of receiving pre-formatted data
+- `sendMail` call without a `text` (plain-text) field alongside the HTML body
+- A `Notification` record created without `tenantId` (violates ADR-015)
+- An email sent from a provider domain (e.g., `@smtp-brevo.com`) in production instead of the owned domain
+- Notification polling interval set below 15 seconds without documented justification
+
+Not a violation:
+
+- `EMAIL_DRY_RUN=true` logging email content to console in development instead of sending
+- Notifications without a corresponding email (in-app only) — this is the default for operational alerts in the MVP
+- Polling interval adjusted by feature flag during an active incident
 
 ---
