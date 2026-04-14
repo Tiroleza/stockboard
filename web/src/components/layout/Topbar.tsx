@@ -1,12 +1,15 @@
-import { Menu, Search, User, LogOut, ChevronDown, Mail } from 'lucide-react';
+import { Menu, User, LogOut, ChevronDown, Mail } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth.store';
+import { useTopbarStore } from '@/stores/topbar.store';
 import { STRINGS } from '@/lib/constants/strings';
 import { cn } from '@/lib/utils';
 import { useNotifPrefs } from '@/hooks/useNotifPrefs';
+import { PeriodSelector } from '@/components/PeriodSelector';
+import { ExportMenu } from '@/components/ExportMenu';
 
 interface TopbarProps {
   onMenuClick: () => void;
@@ -43,10 +46,16 @@ const INITIAL_NOTIFICATIONS = [
   },
 ];
 
+const PERIOD_ROUTES = ['/', '/orders', '/reconciliation'];
+
 export function Topbar({ onMenuClick }: TopbarProps) {
   const user = useAuthStore((s) => s.user);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const exportConfig = useTopbarStore((s) => s.exportConfig);
+
+  const showPeriod = PERIOD_ROUTES.includes(pathname);
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -86,7 +95,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
   }
 
   const displayName = 'Sérgio Atelier';
-  const roleName = user?.role === 'OWNER' ? 'Sócio' : user?.role === 'ASSISTANT' ? 'Funcionário' : '';
+  const roleName = user?.role === 'OWNER' ? 'Sócio' : user?.role === 'ASSISTANT' ? 'Funcionário' : undefined;
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
@@ -122,20 +131,8 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         </Link>
       </div>
 
-      {/* Center: Search */}
-      <div className="hidden lg:flex flex-1 max-w-md mx-8">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/50" />
-          <input
-            type="text"
-            placeholder="Buscar pedidos, marketplaces ou relatórios..."
-            className="w-full h-10 bg-primary/10 hover:bg-primary/15 focus:bg-primary/20 focus:outline-none focus:ring-1 focus:ring-primary/40 rounded-lg pl-9 pr-4 text-sm font-medium transition-colors placeholder:text-primary/50 text-primary"
-          />
-        </div>
-      </div>
-
-      {/* Right side: Actions + User info */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+      {/* Right side: Notifications + Export + Period + Divider + User */}
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto">
 
         {/* Notifications */}
         <div className="relative" ref={notifRef}>
@@ -222,6 +219,22 @@ export function Topbar({ onMenuClick }: TopbarProps) {
           )}
         </div>
 
+        {/* Export — only when the active page registers a config */}
+        {exportConfig && (
+          <ExportMenu
+            data={exportConfig.data}
+            columns={exportConfig.columns}
+            filenameBase={exportConfig.filenameBase}
+            title={exportConfig.title}
+            merchantName={exportConfig.merchantName}
+            period={exportConfig.period}
+            marketplace={exportConfig.marketplace}
+          />
+        )}
+
+        {/* Period selector — only on data pages */}
+        {showPeriod && <PeriodSelector />}
+
         {/* Divider */}
         <div className="hidden sm:block h-6 w-px bg-border mx-2" />
 
@@ -229,25 +242,27 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
-            className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity outline-none"
+            className="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition-opacity outline-none"
             onClick={() => setDropdownOpen(!dropdownOpen)}
           >
-            <div className="hidden sm:flex flex-col text-right">
-              <span className="text-sm font-bold text-foreground leading-tight">
-                {user?.name ?? (user?.email ? user.email.split('@')[0] : displayName)}
-              </span>
-              <span className="text-[10px] font-bold text-primary tracking-wider uppercase mt-0.5">
-                {roleName}
-              </span>
-            </div>
             <div className="h-10 w-10 rounded-full overflow-hidden border-2 border-primary/40 shadow-sm shrink-0 bg-primary/10 flex items-center justify-center text-primary">
               <User className="h-5 w-5" />
             </div>
-            <ChevronDown className="h-4 w-4 text-primary/60 hidden sm:block" />
+            <ChevronDown className="h-4 w-4 text-primary/60" />
           </button>
 
           {dropdownOpen && (
             <div className="absolute right-0 mt-3 w-48 bg-background/20 backdrop-blur border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] py-1 z-50">
+              <div className="px-4 py-2.5 border-b border-border/40">
+                <p className="text-sm font-bold text-foreground leading-tight truncate">
+                  {user?.name ?? (user?.email ? user.email.split('@')[0] : displayName)}
+                </p>
+                {roleName && (
+                  <p className="text-[10px] font-bold text-primary tracking-wider uppercase mt-0.5">
+                    {roleName}
+                  </p>
+                )}
+              </div>
               <button
                 onClick={() => {
                   setDropdownOpen(false);
