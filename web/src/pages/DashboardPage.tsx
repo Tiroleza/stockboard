@@ -14,12 +14,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertCircle, ChevronDown, TrendingUp } from 'lucide-react';
+import { AlertCircle, TrendingUp } from 'lucide-react';
 
 import { useKpis, type MarketplaceKpi } from '@/hooks/useKpis';
 import { useKpiTimeline } from '@/hooks/useKpiTimeline';
+import { useChannelFees, type ChannelFee } from '@/hooks/useChannelFees';
+import { useTopbarStore } from '@/stores/topbar.store';
 import { STRINGS } from '@/lib/constants/strings';
 import {
   Card,
@@ -29,7 +31,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ExportButtons } from '@/components/ExportButtons';
 import { cn } from '@/lib/utils';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -536,213 +537,235 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
   );
 }
 
-// ─── Marketplace Hub ─────────────────────────────────────────────────────────
+// ─── Channel Fees Hub ────────────────────────────────────────────────────────
 
-function MarketplaceHub({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
+const FEE_ORDER = [
+  'commission',
+  'subsidizedShipping',
+  'fixedFee',
+  'advancePayment',
+] as const;
+
+const FEE_LABELS: Record<string, string> = {
+  commission:         'Comissão',
+  subsidizedShipping: 'Frete subsidiado',
+  fixedFee:           'Taxa fixa',
+  advancePayment:     'Antecipação',
+  adjustment:         'Ajuste',
+};
+
+function formatFeeValue(fee: ChannelFee | undefined): string {
+  if (!fee || fee.value === null) return '—';
+  if (fee.unit === 'percent') return `${(fee.value / 100).toFixed(2)}%`;
+  return (fee.value / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function MarketplaceHub() {
+  const { data, isLoading } = useChannelFees();
+
   return (
     <Card className="h-full">
-      <CardHeader>
-        <CardTitle className="font-manrope text-lg font-semibold">Canais de Venda</CardTitle>
+      <CardHeader className="pb-2">
+        <CardTitle className="font-manrope text-lg font-semibold">Taxas por Canal</CardTitle>
+        <CardDescription>Comissões e descontos por marketplace</CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-2 gap-2">
-          {byMarketplace.map((mp) => (
-            <div
-              key={mp.marketplace}
-              className="flex flex-col gap-1 rounded-lg border border-border bg-muted/30 px-3 py-2.5"
-            >
-              <div className="flex items-center gap-1.5">
-                <span
-                  className="shrink-0 h-2 w-2 rounded-full"
-                  style={{ backgroundColor: MARKETPLACE_COLORS[mp.marketplace] }}
-                />
-                <span className="text-[11px] font-medium text-muted-foreground truncate">
-                  {formatMarketplaceLabel(mp.marketplace)}
-                </span>
-              </div>
-              <p className="text-sm font-bold tabular-nums text-foreground">
-                {formatBRLCompact(mp.totalRevenueCents)}
-              </p>
-              <p className="text-[10px] text-muted-foreground">{mp.orderVolume} pedidos</p>
+      <CardContent className="pt-0">
+        {isLoading ? (
+          <div className="space-y-2">
+            <div className="flex gap-2 pb-1">
+              <div className="h-3 flex-1 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-16 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-16 animate-pulse rounded bg-muted" />
             </div>
-          ))}
-        </div>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="flex gap-2">
+                <div className="h-3 flex-1 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-16 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-16 animate-pulse rounded bg-muted" />
+              </div>
+            ))}
+          </div>
+        ) : data ? (
+          <table className="w-full text-xs" aria-label="Taxas por canal">
+            <thead>
+              <tr className="border-b border-border/60">
+                <th scope="col" className="pb-2 text-left font-medium text-muted-foreground w-1/2">
+                  Taxa
+                </th>
+                {data.map((channel) => (
+                  <th key={channel.marketplace} scope="col" className="pb-2 text-right font-medium">
+                    <div className="flex items-center justify-end gap-1">
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: MARKETPLACE_COLORS[channel.marketplace] }}
+                        aria-hidden="true"
+                      />
+                      <span className="text-foreground">
+                        {STRINGS.connections.marketplace[channel.marketplace]}
+                      </span>
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/40">
+              {FEE_ORDER.map((type) => (
+                <tr key={type} className="hover:bg-muted/30">
+                  <td className="py-2 pr-2 text-muted-foreground">
+                    {FEE_LABELS[type]}
+                  </td>
+                  {data.map((channel) => {
+                    const fee = channel.fees.find((f) => f.type === type);
+                    return (
+                      <td
+                        key={channel.marketplace}
+                        className="py-2 text-right tabular-nums font-medium text-foreground"
+                      >
+                        {formatFeeValue(fee)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
       </CardContent>
     </Card>
   );
 }
 
-// ─── Comparison table ─────────────────────────────────────────────────────────
+// ─── Margin Decomposition ─────────────────────────────────────────────────────
 
-function ComparisonTable({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
-  const s = STRINGS.dashboard.comparison;
+function pct(part: number, total: number): string {
+  if (total === 0) return '—';
+  return `${((part / total) * 100).toFixed(1)}%`;
+}
 
-  const exportData = byMarketplace.map((mp) => ({
-    marketplace: formatMarketplaceLabel(mp.marketplace),
-    revenue: formatBRL(mp.totalRevenueCents),
-    orders: mp.orderVolume.toLocaleString('pt-BR'),
-    ticket: formatBRL(mp.averageTicketCents),
-    margin: formatMargin(mp.averageMarginPercent),
-    matchRate: `${mp.matchRate.toFixed(1)}%`,
-  }));
+function MarginDecomposition({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
+  const s = STRINGS.dashboard.marginDecomposition;
 
-  const exportColumns = [
-    { key: 'marketplace', label: s.colMarketplace },
-    { key: 'revenue', label: s.colRevenue },
-    { key: 'orders', label: s.colOrders },
-    { key: 'ticket', label: s.colTicket },
-    { key: 'margin', label: s.colMargin },
-    { key: 'matchRate', label: s.colMatchRate },
+  type Row = {
+    label: string;
+    getValue: (mp: MarketplaceKpi) => number;
+    isDeduction?: boolean;
+    isResult?: boolean;
+    nullable?: boolean;
+  };
+
+  const rows: Row[] = [
+    {
+      label: s.grossRevenue,
+      getValue: (mp) => mp.totalRevenueCents,
+    },
+    {
+      label: s.commission,
+      getValue: (mp) => mp.totalCommissionCents,
+      isDeduction: true,
+    },
+    {
+      label: s.shipping,
+      getValue: (mp) => mp.totalShippingCents,
+      isDeduction: true,
+    },
+    {
+      label: s.otherFees,
+      getValue: (mp) => mp.totalOtherFeesCents,
+      isDeduction: true,
+    },
+    {
+      label: s.productCost,
+      getValue: (mp) => mp.totalProductCostCents,
+      isDeduction: true,
+      nullable: true,
+    },
+    {
+      label: s.netProfit,
+      getValue: (mp) => mp.netProfitCents,
+      isResult: true,
+    },
   ];
 
   return (
-    <Card className="h-full">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div>
-          <CardTitle className="font-manrope text-lg font-semibold">
-            Transações Recentes
-          </CardTitle>
-          <CardDescription>Comparativo por marketplace</CardDescription>
-        </div>
-        <ExportButtons
-          data={exportData}
-          columns={exportColumns}
-          filenameBase="comparativo-marketplace"
-          title={s.title}
-          merchantName="StockBoard"
-        />
+    <Card className="h-full flex flex-col">
+      <CardHeader className="pb-2 shrink-0">
+        <CardTitle className="font-manrope text-lg font-semibold">{s.title}</CardTitle>
+        <CardDescription>{s.subtitle}</CardDescription>
       </CardHeader>
-      <CardContent className="overflow-x-auto">
-        <table className="w-full text-sm" aria-label={s.title}>
+      <CardContent className="pt-0 flex-1 min-h-0 overflow-x-auto">
+        <table className="w-full h-full" aria-label={s.title}>
           <thead>
-            <tr className="border-b border-border/20">
-              {[s.colMarketplace, s.colRevenue, s.colOrders, s.colTicket, s.colMargin, s.colMatchRate].map(
-                (col) => (
-                  <th
-                    key={col}
-                    scope="col"
-                    className="pb-3 pr-4 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground last:pr-0"
-                  >
-                    {col}
-                  </th>
-                ),
-              )}
+            <tr className="border-b border-border/40">
+              <th scope="col" className="pb-1.5 w-2/5" />
+              {byMarketplace.map((mp) => (
+                <th key={mp.marketplace} scope="col" className="pb-1.5 text-right text-xs font-medium">
+                  <div className="flex items-center justify-end gap-1">
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: MARKETPLACE_COLORS[mp.marketplace] }}
+                      aria-hidden="true"
+                    />
+                    <span className="text-foreground">{formatMarketplaceLabel(mp.marketplace)}</span>
+                  </div>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {byMarketplace.map((mp) => (
-              <tr
-                key={mp.marketplace}
-                className="transition-colors hover:bg-muted/40"
-              >
-                <td className="py-4 pr-4">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="inline-block h-2 w-2 rounded-full"
-                      style={{ backgroundColor: MARKETPLACE_COLORS[mp.marketplace] }}
-                    />
-                    <span className="font-medium text-foreground">
-                      {formatMarketplaceLabel(mp.marketplace)}
-                    </span>
-                  </div>
-                </td>
-                <td className="py-4 pr-4 tabular-nums font-medium text-foreground">
-                  {formatBRL(mp.totalRevenueCents)}
-                </td>
-                <td className="py-4 pr-4 tabular-nums text-foreground">
-                  {mp.orderVolume.toLocaleString('pt-BR')}
-                </td>
-                <td className="py-4 pr-4 tabular-nums text-foreground">
-                  {formatBRL(mp.averageTicketCents)}
-                </td>
-                <td className="py-4 pr-4 tabular-nums text-foreground">
-                  {formatMargin(mp.averageMarginPercent)}
-                </td>
-                <td className="py-4 tabular-nums text-foreground">
-                  {mp.matchRate.toFixed(1)}%
-                </td>
-              </tr>
-            ))}
+            {rows.map((row, i) => {
+              const isLastBeforeResult = i === rows.length - 2;
+              return (
+                <>
+                  {isLastBeforeResult && (
+                    <tr key="divider" aria-hidden="true">
+                      <td colSpan={byMarketplace.length + 1} className="py-0.5">
+                        <div className="border-t border-border/60" />
+                      </td>
+                    </tr>
+                  )}
+                  <tr key={row.label} className={row.isResult ? 'font-semibold' : ''}>
+                    <td className={`py-1 pr-3 text-xs ${row.isResult ? 'text-foreground' : 'text-muted-foreground'}`}>
+                      <span className="mr-0.5 select-none font-mono">
+                        {row.isResult ? '=' : row.isDeduction ? '−' : '\u00A0'}
+                      </span>
+                      {row.label}
+                    </td>
+                    {byMarketplace.map((mp) => {
+                      const value = row.getValue(mp);
+                      const isNull = row.nullable && value === 0;
+                      const isNegative = row.isResult && value < 0;
+
+                      return (
+                        <td
+                          key={mp.marketplace}
+                          className={`py-1 text-right tabular-nums text-xs ${
+                            row.isResult
+                              ? isNegative ? 'text-red-600' : 'text-emerald-700'
+                              : 'text-foreground'
+                          }`}
+                        >
+                          {isNull ? (
+                            <span className="text-muted-foreground italic text-[10px]">{s.costMissing}</span>
+                          ) : (
+                            <>
+                              {formatBRL(value)}
+                              {' '}
+                              <span className={`text-[10px] ${row.isResult ? (isNegative ? 'text-red-400' : 'text-emerald-500') : 'text-muted-foreground'}`}>
+                                {row.isResult ? formatMargin(mp.averageMarginPercent) : pct(value, mp.totalRevenueCents)}
+                              </span>
+                            </>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                </>
+              );
+            })}
           </tbody>
         </table>
       </CardContent>
     </Card>
-  );
-}
-
-// ─── Period filter ────────────────────────────────────────────────────────────
-
-const PERIODS = [
-  { value: '7', label: '7 dias' },
-  { value: '30', label: '30 dias' },
-  { value: '90', label: '90 dias' },
-];
-
-function PeriodSelector() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activePeriod = searchParams.get('period') ?? '30';
-  const activeLabel = PERIODS.find((p) => p.value === activePeriod)?.label ?? '30 dias';
-
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  function handleSelect(value: string) {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('period', value);
-      return next;
-    });
-    setOpen(false);
-  }
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
-        aria-label="Selecionar período"
-        aria-expanded={open}
-        aria-haspopup="listbox"
-      >
-        {activeLabel}
-        <ChevronDown className={cn('h-3.5 w-3.5 text-primary-foreground/80 transition-transform duration-150', open && 'rotate-180')} />
-      </button>
-
-      {open && (
-        <div
-          role="listbox"
-          className="absolute right-0 mt-1.5 min-w-[110px] rounded-xl border border-border/40 bg-background/90 backdrop-blur shadow-[0_4px_20px_-4px_rgba(71,71,63,0.22)] py-1 z-50"
-        >
-          {PERIODS.map((p) => (
-            <button
-              key={p.value}
-              role="option"
-              aria-selected={activePeriod === p.value}
-              onClick={() => handleSelect(p.value)}
-              className={cn(
-                'w-full text-left px-3 py-2 text-sm font-medium transition-colors',
-                activePeriod === p.value
-                  ? 'text-primary bg-primary/8 font-semibold'
-                  : 'text-foreground hover:bg-muted',
-              )}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -834,17 +857,42 @@ export default function DashboardPage() {
     color: MARKETPLACE_COLORS[mp.marketplace] ?? '#4c6455',
   }));
 
+  const setExportConfig = useTopbarStore((s) => s.setExportConfig);
+
+  useEffect(() => {
+    if (!data) return;
+    setExportConfig({
+      data: data.byMarketplace.map((mp) => ({
+        marketplace: formatMarketplaceLabel(mp.marketplace),
+        revenue: formatBRL(mp.totalRevenueCents),
+        orders: mp.orderVolume.toLocaleString('pt-BR'),
+        ticket: formatBRL(mp.averageTicketCents),
+        margin: formatMargin(mp.averageMarginPercent),
+        matchRate: `${mp.matchRate.toFixed(1)}%`,
+      })),
+      columns: [
+        { key: 'marketplace', label: s.comparison.colMarketplace },
+        { key: 'revenue',     label: s.comparison.colRevenue },
+        { key: 'orders',      label: s.comparison.colOrders },
+        { key: 'ticket',      label: s.comparison.colTicket },
+        { key: 'margin',      label: s.comparison.colMargin },
+        { key: 'matchRate',   label: s.comparison.colMatchRate },
+      ],
+      filenameBase: 'dashboard-stockboard',
+      title: s.title,
+      merchantName: 'StockBoard',
+      period: `${activePeriod} dias`,
+    });
+    return () => setExportConfig(null);
+  }, [data, activePeriod]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <div className="space-y-8">
       {/* Page header */}
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">
-            {s.title}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{s.subtitle}</p>
-        </div>
-        <PeriodSelector />
+      <div>
+        <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">
+          {s.title}
+        </h1>
       </div>
 
       {/* Error state */}
@@ -918,13 +966,13 @@ export default function DashboardPage() {
               <div className="flex flex-col gap-6 h-full">
                 <RevenueTrendChart globalPeriod={activePeriod} />
                 <div className="flex-1 min-h-0">
-                  <ComparisonTable byMarketplace={data.byMarketplace} />
+                  <MarginDecomposition byMarketplace={data.byMarketplace} />
                 </div>
               </div>
               <div className="flex flex-col gap-2 h-full">
                 <ChannelDistribution byMarketplace={data.byMarketplace} />
                 <div className="flex-1 min-h-0">
-                  <MarketplaceHub byMarketplace={data.byMarketplace} />
+                  <MarketplaceHub />
                 </div>
               </div>
             </>
