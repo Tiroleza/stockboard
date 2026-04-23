@@ -46,7 +46,7 @@ const INITIAL_NOTIFICATIONS = [
   },
 ];
 
-const PERIOD_ROUTES = ['/', '/orders', '/reconciliation'];
+const PERIOD_ROUTES = ['/', '/orders', '/pendencias'];
 
 export function Topbar({ onMenuClick }: TopbarProps) {
   const user = useAuthStore((s) => s.user);

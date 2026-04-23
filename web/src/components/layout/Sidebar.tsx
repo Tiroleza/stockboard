@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, ShoppingCart, BarChart2, Plug, HelpCircle, Settings } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, Plug, HelpCircle, Settings, Inbox } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { STRINGS } from '@/lib/constants/strings';
 
@@ -12,7 +12,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: STRINGS.nav.dashboard, icon: LayoutDashboard },
   { to: '/orders', label: STRINGS.nav.orders, icon: ShoppingCart },
-  { to: '/reconciliation', label: STRINGS.nav.reconciliation, icon: BarChart2 },
+  { to: '/pendencias', label: STRINGS.nav.pendencias, icon: Inbox },
   { to: '/connections', label: STRINGS.nav.connections, icon: Plug },
 ];
 

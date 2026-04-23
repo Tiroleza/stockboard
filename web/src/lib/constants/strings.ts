@@ -7,7 +7,7 @@ export const STRINGS = {
   nav: {
     dashboard: 'Dashboard',
     orders: 'Pedidos',
-    reconciliation: 'Reconciliação',
+    pendencias: 'Pendências',
     connections: 'Conexões',
   },
 

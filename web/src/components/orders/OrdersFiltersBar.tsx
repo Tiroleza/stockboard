@@ -9,13 +9,7 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from '@/components/ui/select';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible';
 import { MarketplaceToggle } from '@/components/orders/MarketplaceToggle';
 import { STRINGS } from '@/lib/constants/strings';
 import { cn } from '@/lib/utils';
@@ -60,22 +54,46 @@ export default function OrdersFiltersBar() {
   const minAmountCents = searchParams.get('minAmount') ?? '';
   const maxAmountCents = searchParams.get('maxAmount') ?? '';
 
-  // Search — expandable inline bar
+  // Search — always-visible input
   const [searchInput, setSearchInput] = useState<string>(
     searchParams.get('search') ?? ''
   );
-  const [searchOpen, setSearchOpen] = useState(!!searchInput);
   const searchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Advanced filters
-  const hasAdvancedFilters = !!(dateFrom || dateTo || minAmountCents || maxAmountCents);
-  const [advancedOpen, setAdvancedOpen] = useState(hasAdvancedFilters);
+  // Advanced filters — floating popover
+  const hasAdvancedFilters = !!(
+    marketplace || status || dateFrom || dateTo || minAmountCents || maxAmountCents
+  );
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedRef = useRef<HTMLDivElement>(null);
 
-  // Focus search input when opened
+  // Close advanced panel on outside click + Escape
   useEffect(() => {
-    if (searchOpen) searchRef.current?.focus();
-  }, [searchOpen]);
+    if (!advancedOpen) return;
+
+    function handleClickOutside(e: MouseEvent) {
+      if (
+        advancedRef.current &&
+        !advancedRef.current.contains(e.target as Node)
+      ) {
+        // Ignore clicks inside portalled Radix content (Select dropdown, etc.)
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('[data-radix-popper-content-wrapper]')) return;
+        setAdvancedOpen(false);
+      }
+    }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setAdvancedOpen(false);
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [advancedOpen]);
 
   // Debounce search writes to URL
   useEffect(() => {
@@ -129,12 +147,7 @@ export default function OrdersFiltersBar() {
       return next;
     });
     setSearchInput('');
-    setSearchOpen(false);
     setAdvancedOpen(false);
-  }
-
-  function handleCloseSearch() {
-    if (!searchInput) setSearchOpen(false);
   }
 
   const hasActiveFilters = CONTROLLED_PARAMS.filter((k) => k !== 'cursor').some(
@@ -145,7 +158,7 @@ export default function OrdersFiltersBar() {
   const maxAmountDisplay = maxAmountCents ? String(parseInt(maxAmountCents, 10) / 100) : '';
 
   const dateInputClass =
-    'h-9 w-36 rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+    'h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
   const selectedStatusLabel = status
     ? STRINGS.orders.status[status as OrderStatus]
@@ -159,122 +172,190 @@ export default function OrdersFiltersBar() {
     <div className="space-y-0">
       {/* Primary filters row */}
       <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
-        {/* Search icon / expandable bar */}
+        {/* Search — always expanded */}
         <div className="shrink-0">
-          {searchOpen ? (
-            <div className="relative w-56 transition-all">
-              <Search
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-                size={14}
-                aria-hidden="true"
-              />
-              <Input
-                ref={searchRef}
-                type="search"
-                className="h-9 pl-8 pr-8 text-sm"
-                placeholder={STRINGS.orders.filters.searchPlaceholder}
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onBlur={handleCloseSearch}
-                aria-label={STRINGS.orders.filters.searchPlaceholder}
-              />
-              {searchInput && (
-                <button
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  onClick={() => { setSearchInput(''); searchRef.current?.focus(); }}
-                  aria-label="Limpar busca"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          ) : (
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-9 w-9 shrink-0"
-              onClick={() => setSearchOpen(true)}
+          <div className="relative w-56">
+            <Search
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+              size={14}
+              aria-hidden="true"
+            />
+            <Input
+              ref={searchRef}
+              type="search"
+              className="h-9 pl-8 pr-8 text-sm"
+              placeholder={STRINGS.orders.filters.searchPlaceholder}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
               aria-label={STRINGS.orders.filters.searchPlaceholder}
-            >
-              <Search size={15} />
-            </Button>
-          )}
+            />
+            {searchInput && (
+              <button
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                onClick={() => { setSearchInput(''); searchRef.current?.focus(); }}
+                aria-label="Limpar busca"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 lg:ml-auto lg:justify-end">
-          {/* Marketplace toggle */}
-          <MarketplaceToggle
-            value={marketplace}
-            onChange={(v) => updateParam('marketplace', v)}
-          />
-
-          {/* Status */}
-          <Select
-            value={status || '__all__'}
-            onValueChange={(value) =>
-              updateParam('status', value === '__all__' ? '' : value)
-            }
-          >
-            <SelectTrigger className="h-9 w-44" aria-label={STRINGS.orders.filters.status}>
-              <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className={cn('h-2.5 w-2.5 shrink-0 rounded-full', selectedStatusDotClass)}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{selectedStatusLabel}</span>
-              </div>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                value="__all__"
-                hideIndicator
-                className="data-[state=checked]:bg-emerald-50 data-[state=checked]:text-emerald-900 data-[state=checked]:font-medium"
-              >
-                <span className="flex items-center gap-2">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-slate-400"
-                    aria-hidden="true"
-                  />
-                  <span>{STRINGS.orders.filters.allStatuses}</span>
+          {/* Advanced toggle — anchors the floating popover */}
+          <div className="relative" ref={advancedRef}>
+            <Button
+              variant={hasAdvancedFilters ? 'default' : 'outline'}
+              size="sm"
+              className="h-9 gap-1.5"
+              onClick={() => setAdvancedOpen((v) => !v)}
+              aria-expanded={advancedOpen}
+              aria-haspopup="dialog"
+            >
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              {STRINGS.orders.filters.advanced}
+              {hasAdvancedFilters && (
+                <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary-foreground text-[10px] font-bold text-primary">
+                  {[marketplace, status, dateFrom, dateTo, minAmountCents, maxAmountCents].filter(Boolean).length}
                 </span>
-              </SelectItem>
-              {ORDER_STATUSES.map((s) => (
-                <SelectItem
-                  key={s}
-                  value={s}
-                  hideIndicator
-                  className="data-[state=checked]:bg-emerald-50 data-[state=checked]:text-emerald-900 data-[state=checked]:font-medium"
-                >
-                  <span className="flex items-center gap-2">
-                    <span
-                      className={cn('h-2.5 w-2.5 shrink-0 rounded-full', STATUS_DOT_CLASSES[s])}
-                      aria-hidden="true"
-                    />
-                    <span>{STRINGS.orders.status[s]}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              )}
+            </Button>
 
-          {/* Advanced toggle */}
-          <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-            <CollapsibleTrigger asChild>
-              <Button
-                variant={hasAdvancedFilters ? 'default' : 'outline'}
-                size="sm"
-                className="h-9 gap-1.5"
+            {advancedOpen && (
+              <div
+                role="dialog"
+                aria-label={STRINGS.orders.filters.advanced}
+                className="absolute right-0 mt-3 w-[min(calc(100vw-2rem),420px)] bg-background/20 backdrop-blur border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] z-50 overflow-hidden"
               >
-                <SlidersHorizontal size={14} aria-hidden="true" />
-                {STRINGS.orders.filters.advanced}
-                {hasAdvancedFilters && (
-                  <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary-foreground text-[10px] font-bold text-primary">
-                    {[dateFrom, dateTo, minAmountCents, maxAmountCents].filter(Boolean).length}
-                  </span>
-                )}
-              </Button>
-            </CollapsibleTrigger>
-          </Collapsible>
+                <div className="flex flex-col gap-3 p-4">
+                  {/* Marketplace toggle */}
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium text-muted-foreground">
+                      {STRINGS.orders.filters.marketplace}
+                    </label>
+                    <MarketplaceToggle
+                      value={marketplace}
+                      onChange={(v) => updateParam('marketplace', v)}
+                    />
+                  </div>
+
+                  {/* Status */}
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium text-muted-foreground">
+                      {STRINGS.orders.filters.status}
+                    </label>
+                    <Select
+                      value={status || '__all__'}
+                      onValueChange={(value) =>
+                        updateParam('status', value === '__all__' ? '' : value)
+                      }
+                    >
+                      <SelectTrigger className="h-9 w-full" aria-label={STRINGS.orders.filters.status}>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className={cn('h-2.5 w-2.5 shrink-0 rounded-full', selectedStatusDotClass)}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{selectedStatusLabel}</span>
+                        </div>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem
+                          value="__all__"
+                          hideIndicator
+                          className="data-[state=checked]:bg-emerald-50 data-[state=checked]:text-emerald-900 data-[state=checked]:font-medium"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full bg-slate-400"
+                              aria-hidden="true"
+                            />
+                            <span>{STRINGS.orders.filters.allStatuses}</span>
+                          </span>
+                        </SelectItem>
+                        {ORDER_STATUSES.map((s) => (
+                          <SelectItem
+                            key={s}
+                            value={s}
+                            hideIndicator
+                            className="data-[state=checked]:bg-emerald-50 data-[state=checked]:text-emerald-900 data-[state=checked]:font-medium"
+                          >
+                            <span className="flex items-center gap-2">
+                              <span
+                                className={cn('h-2.5 w-2.5 shrink-0 rounded-full', STATUS_DOT_CLASSES[s])}
+                                aria-hidden="true"
+                              />
+                              <span>{STRINGS.orders.status[s]}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Date range */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-medium text-muted-foreground">
+                        {STRINGS.orders.filters.dateFrom}
+                      </label>
+                      <input
+                        type="date"
+                        className={dateInputClass}
+                        value={dateFrom}
+                        onChange={(e) => updateParam('dateFrom', e.target.value)}
+                        aria-label={STRINGS.orders.filters.dateFrom}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-medium text-muted-foreground">
+                        {STRINGS.orders.filters.dateTo}
+                      </label>
+                      <input
+                        type="date"
+                        className={dateInputClass}
+                        value={dateTo}
+                        onChange={(e) => updateParam('dateTo', e.target.value)}
+                        aria-label={STRINGS.orders.filters.dateTo}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Amount range */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-medium text-muted-foreground">
+                        {STRINGS.orders.filters.minAmount}
+                      </label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        className="h-9 w-full"
+                        value={minAmountDisplay}
+                        onChange={handleMinAmountChange}
+                        aria-label={STRINGS.orders.filters.minAmount}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-medium text-muted-foreground">
+                        {STRINGS.orders.filters.maxAmount}
+                      </label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        className="h-9 w-full"
+                        value={maxAmountDisplay}
+                        onChange={handleMaxAmountChange}
+                        aria-label={STRINGS.orders.filters.maxAmount}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -294,66 +375,6 @@ export default function OrdersFiltersBar() {
           </button>
         </div>
       </div>
-
-      {/* Advanced filters — collapsible */}
-      <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-        <CollapsibleContent>
-          <div className="flex flex-wrap gap-3 items-end rounded-lg border border-border/40 bg-muted/20 p-3">
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                {STRINGS.orders.filters.dateFrom}
-              </label>
-              <input
-                type="date"
-                className={dateInputClass}
-                value={dateFrom}
-                onChange={(e) => updateParam('dateFrom', e.target.value)}
-                aria-label={STRINGS.orders.filters.dateFrom}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                {STRINGS.orders.filters.dateTo}
-              </label>
-              <input
-                type="date"
-                className={dateInputClass}
-                value={dateTo}
-                onChange={(e) => updateParam('dateTo', e.target.value)}
-                aria-label={STRINGS.orders.filters.dateTo}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                {STRINGS.orders.filters.minAmount}
-              </label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                className="w-24 h-9"
-                value={minAmountDisplay}
-                onChange={handleMinAmountChange}
-                aria-label={STRINGS.orders.filters.minAmount}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                {STRINGS.orders.filters.maxAmount}
-              </label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                className="w-24 h-9"
-                value={maxAmountDisplay}
-                onChange={handleMaxAmountChange}
-                aria-label={STRINGS.orders.filters.maxAmount}
-              />
-            </div>
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
     </div>
   );
 }
