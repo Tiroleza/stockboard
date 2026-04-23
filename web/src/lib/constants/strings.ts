@@ -1,12 +1,6 @@
-/**
- * Centralized UI strings — externalized for i18n readiness (ADR-008, Rule 13).
- * All user-facing text must be referenced from here, never hardcoded inline.
- */
-
 export const STRINGS = {
   app: {
     name: 'StockBoard',
-    tagline: 'Painel multichannel para e-commerce',
     loading: 'Carregando...',
   },
 
@@ -29,6 +23,100 @@ export const STRINGS = {
       submittingButton: 'Entrando...',
       registerLink: 'Não tem conta? Cadastre-se',
       genericError: 'Credenciais inválidas. Tente novamente.',
+      landing: {
+        navLinks: [
+          { label: 'Produto', href: '#produto' },
+          { label: 'Benefícios', href: '#beneficios' },
+          { label: 'Contato', href: '#contato' },
+        ],
+        announcement: 'Clareza para quem vende em marketplaces',
+        heroTitleLead: 'Ver',
+        heroTitle:
+          'pedidos, taxas e margem com a elegância que a sua operação merece.',
+        heroSubtitle:
+          'O StockBoard foi desenhado para comerciantes que precisam ver rápido, entender melhor e decidir sem ruído.',
+        loginButton: 'Login',
+        heroPrimaryCta: 'Ver o produto',
+        heroSecondaryCta: 'Ver benefícios',
+        trustLabel:
+          'Shopee e Mercado Livre em uma leitura única, limpa e profissional.',
+        marketplaces: ['Shopee', 'Mercado Livre', 'Visão unificada'],
+        heroHighlights: [
+          'Receita em visão clara',
+          'Margem sem planilha paralela',
+          'Alertas para agir rápido',
+        ],
+        galleryEyebrow: 'Produto',
+        galleryTitle: 'Espaços prontos para as imagens reais da plataforma.',
+        previewSubtitle:
+          'Troque os placeholders abaixo por capturas reais da dashboard quando vocês fecharem o visual final.',
+        galleryItems: [
+          {
+            kicker: 'Foto 01',
+            title: 'Dashboard geral',
+            description: 'Use uma captura ampla com KPIs, gráfico principal e visão executiva.',
+          },
+          {
+            kicker: 'Foto 02',
+            title: 'Pedidos e operação',
+            description: 'Use uma imagem com lista de pedidos, filtros ou estados importantes.',
+          },
+          {
+            kicker: 'Foto 03',
+            title: 'Financeiro e margem',
+            description: 'Use uma captura com repasses, taxas, margem ou leitura financeira.',
+          },
+        ],
+        featureEyebrow: 'Benefícios',
+        featureTitle: 'Minimalismo para ver o que realmente importa.',
+        featureSubtitle:
+          'Uma interface pensada para reduzir distração e valorizar leitura, foco e decisão.',
+        flowEyebrow: 'Fluxo',
+        flowTitle: 'Ver, entender e agir em poucos movimentos.',
+        flowSubtitle:
+          'Uma leitura visual criada para transformar operação dispersa em direção clara.',
+        flowSteps: [
+          {
+            kicker: '01',
+            title: 'Ver o que mudou',
+            description:
+              'A abertura do painel destaca o que merece atenção sem te afogar em excesso.',
+          },
+          {
+            kicker: '02',
+            title: 'Ver com contexto',
+            description:
+              'Pedidos, taxas e margem aparecem conectados para a leitura fazer sentido rápido.',
+          },
+          {
+            kicker: '03',
+            title: 'Ver para decidir',
+            description:
+              'Menos ruído visual, mais clareza para priorizar o que move a operação.',
+          },
+        ],
+        features: {
+          multichannelTitle: 'Ver tudo em uma leitura',
+          multichannelDescription:
+            'Shopee e Mercado Livre lado a lado em uma experiência contínua e objetiva.',
+          financeTitle: 'Ver o financeiro com contexto',
+          financeDescription:
+            'Margem, taxas e repasses com uma leitura que ajuda a decidir sem fricção.',
+          alertsTitle: 'Ver sinais antes do problema',
+          alertsDescription:
+            'Descubra desvios, oportunidades e gargalos antes que eles virem problema operacional.',
+        },
+        formEyebrow: 'Acesse sua operação',
+        formSubtitle: 'Entre no painel com uma experiência simples e direta.',
+        registerButton: 'Criar cadastro',
+        footerEyebrow: 'Contato',
+        footerTitle: 'Ver melhor é operar melhor.',
+        footerSubtitle:
+          'Uma experiência criada para quem quer clareza, foco visual e leitura profissional.',
+        footerPrimaryCta: 'Abrir login',
+        footerSecondaryCta: 'Ver o produto',
+        footerCopyright: '© 2026 StockBoard. Todos os direitos reservados.',
+      },
     },
     register: {
       title: 'Criar conta',
