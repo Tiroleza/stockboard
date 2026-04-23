@@ -69,7 +69,11 @@ export function ExportMenu({
           {label}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className="bg-background/20 backdrop-blur border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)]"
+      >
         <DropdownMenuItem onClick={handleCsv}>
           <FileSpreadsheet className="mr-2 h-4 w-4" />
           Exportar CSV

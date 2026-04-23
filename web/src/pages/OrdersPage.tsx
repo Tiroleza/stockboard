@@ -253,7 +253,7 @@ export default function OrdersPage() {
       />
 
       {/* Filters */}
-      <div className="mb-6" role="search" aria-label={S.filters.label}>
+      <div className="mb-1" role="search" aria-label={S.filters.label}>
         <OrdersFiltersBar />
       </div>
 

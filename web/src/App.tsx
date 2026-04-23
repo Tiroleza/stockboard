@@ -14,7 +14,7 @@ const RegisterPage = lazy(() => import('@/pages/RegisterPage'));
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
 const ConnectionsPage = lazy(() => import('@/pages/ConnectionsPage'));
-const ReconciliationPage = lazy(() => import('@/pages/ReconciliationPage'));
+const PendenciasPage = lazy(() => import('@/pages/PendenciasPage'));
 const SettingsAccountPage = lazy(() => import('@/pages/settings/AccountPage'));
 const SettingsOrganizationPage = lazy(() => import('@/pages/settings/OrganizationPage'));
 const SettingsNotificationsPage = lazy(() => import('@/pages/settings/NotificationsPage'));
@@ -45,7 +45,7 @@ export default function App() {
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/orders" element={<OrdersPage />} />
                 <Route path="/connections" element={<ConnectionsPage />} />
-                <Route path="/reconciliation" element={<ReconciliationPage />} />
+                <Route path="/pendencias" element={<PendenciasPage />} />
 
                 {/* Settings — nested layout with its own sub-navigation */}
                 <Route path="/settings" element={<SettingsLayout />}>
