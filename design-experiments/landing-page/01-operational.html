@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockBoard — Operação multichannel em um painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;450;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0A0A0A;
+    --ink-80: #1C1C1C;
+    --ink-60: #4A4A4A;
+    --ink-40: #787878;
+    --ink-20: #B8B8B0;
+    --paper: #FAFAF7;
+    --paper-warm: #F2EFE6;
+    --rule: #DDD9CE;
+    --rule-soft: #E9E5DA;
+    --accent: #1546D6;
+    --accent-soft: #E6EBFA;
+    --positive: #1F7A4C;
+    --negative: #B2342C;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    font-feature-settings: 'ss01', 'cv11', 'tnum';
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 40px; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum'; }
+  .serif { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-60);
+    font-weight: 500;
+  }
+
+  /* ── HEADER ─────────────────────────────── */
+  header {
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 0;
+  }
+  .logo {
+    font-family: 'Instrument Serif', serif;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .logo-mark {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-40);
+    letter-spacing: 0.1em;
+  }
+  .nav-links {
+    display: flex; gap: 32px; list-style: none;
+    font-size: 14px; color: var(--ink-80);
+  }
+  .nav-links a { color: inherit; text-decoration: none; }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-cta {
+    display: flex; align-items: center; gap: 14px;
+    font-size: 13px;
+  }
+  .nav-cta a { color: var(--ink-80); text-decoration: none; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--ink);
+    color: var(--paper);
+    text-decoration: none;
+    border-radius: 2px;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--accent); }
+  .btn-ghost {
+    padding: 9px 16px;
+    font-size: 13px; font-weight: 500;
+    color: var(--ink); text-decoration: none;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+  }
+  .btn-ghost:hover { border-color: var(--ink); }
+
+  /* ── HERO ───────────────────────────────── */
+  .hero { padding: 88px 0 72px; border-bottom: 1px solid var(--rule); }
+  .hero-meta {
+    display: flex; justify-content: space-between;
+    padding-bottom: 48px;
+    border-bottom: 1px solid var(--rule-soft);
+    margin-bottom: 56px;
+  }
+  .hero-meta-item { font-size: 11px; }
+  .hero-meta-item .eyebrow { display: block; margin-bottom: 4px; }
+  .hero-meta-item .val { font-family: 'JetBrains Mono', monospace; color: var(--ink); }
+  h1.hero-title {
+    font-family: 'Instrument Serif', serif;
+    font-weight: 400;
+    font-size: clamp(48px, 7vw, 104px);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    max-width: 1100px;
+  }
+  h1.hero-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .hero-sub {
+    margin-top: 36px;
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--ink-60);
+    max-width: 620px;
+  }
+  .hero-actions {
+    margin-top: 40px;
+    display: flex; gap: 12px;
+  }
+
+  /* marketplaces strip */
+  .mk-strip {
+    margin-top: 80px;
+    padding-top: 28px;
+    border-top: 1px solid var(--rule-soft);
+    display: grid;
+    grid-template-columns: 180px repeat(4, 1fr);
+    align-items: center;
+    gap: 32px;
+  }
+  .mk-strip .label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-40); }
+  .mk-item {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--ink-80);
+    border-left: 1px solid var(--rule);
+    padding-left: 20px;
+  }
+  .mk-item .sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 10px;
+    color: var(--ink-40);
+    display: block;
+    margin-top: 2px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── SECTION SCAFFOLD ───────────────────── */
+  section.block { padding: 96px 0; border-bottom: 1px solid var(--rule); }
+  .block-head {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 48px;
+    align-items: baseline;
+    padding-bottom: 48px;
+    margin-bottom: 56px;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .block-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-40);
+    letter-spacing: 0.12em;
+  }
+  .block-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(32px, 4vw, 52px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .block-title em { font-style: italic; color: var(--accent); }
+
+  /* ── PROBLEM: 4 symptoms ────────────────── */
+  .symptoms {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--ink);
+  }
+  .symptom {
+    padding: 32px 24px 40px;
+    border-right: 1px solid var(--rule);
+  }
+  .symptom:last-child { border-right: none; }
+  .symptom-num {
+    font-family: 'Instrument Serif', serif;
+    font-size: 64px;
+    line-height: 1;
+    color: var(--ink);
+    display: block;
+    margin-bottom: 16px;
+  }
+  .symptom-num .unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--ink-40);
+    margin-left: 6px;
+  }
+  .symptom-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--ink);
+  }
+  .symptom-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-60);
+  }
+
+  /* ── FEATURES: 4 col prose ──────────────── */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+  }
+  .feature {
+    padding: 40px 40px 40px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .feature:nth-child(2n) { padding-right: 0; padding-left: 40px; border-left: 1px solid var(--rule); }
+  .feature:nth-child(1), .feature:nth-child(2) { border-top-color: var(--ink); }
+  .feature-index {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--ink-40);
+    margin-bottom: 16px;
+  }
+  .feature-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 32px;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    letter-spacing: -0.01em;
+  }
+  .feature-body {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-60);
+    margin-bottom: 20px;
+    max-width: 440px;
+  }
+  .feature-spec {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-40);
+    display: flex;
+    gap: 16px;
+    letter-spacing: 0.05em;
+  }
+  .feature-spec span::before { content: '— '; }
+
+  /* ── HOW IT WORKS (3 steps) ─────────────── */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--rule);
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+  }
+  .step {
+    background: var(--paper);
+    padding: 48px 32px;
+    min-height: 280px;
+  }
+  .step-num {
+    font-family: 'Instrument Serif', serif;
+    font-size: 96px;
+    line-height: 1;
+    color: var(--accent);
+    margin-bottom: 24px;
+    display: block;
+  }
+  .step-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 28px;
+    margin-bottom: 12px;
+    letter-spacing: -0.01em;
+  }
+  .step-body {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink-60);
+    max-width: 280px;
+  }
+
+  /* ── KPI DATA STRIP ─────────────────────── */
+  .data-strip {
+    padding: 64px 0;
+    background: var(--ink);
+    color: var(--paper);
+    border-bottom: 1px solid var(--ink);
+  }
+  .data-strip .eyebrow { color: var(--ink-20); }
+  .data-grid {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 48px;
+    border-top: 1px solid #2A2A2A;
+    padding-top: 40px;
+  }
+  .data-item .val {
+    font-family: 'Instrument Serif', serif;
+    font-size: 72px;
+    line-height: 0.95;
+    color: var(--paper);
+    letter-spacing: -0.02em;
+  }
+  .data-item .val .suffix {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--ink-20);
+    margin-left: 6px;
+    letter-spacing: 0.04em;
+  }
+  .data-item .lab {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--ink-20);
+    max-width: 200px;
+    line-height: 1.4;
+  }
+
+  /* ── FINAL CTA ──────────────────────────── */
+  .final {
+    padding: 120px 0;
+    text-align: left;
+  }
+  .final h2 {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(40px, 5vw, 80px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    max-width: 900px;
+  }
+  .final h2 em { font-style: italic; color: var(--accent); }
+  .final p {
+    margin-top: 24px;
+    font-size: 17px;
+    color: var(--ink-60);
+    max-width: 560px;
+  }
+  .final .hero-actions { margin-top: 40px; }
+
+  /* ── FOOTER ─────────────────────────────── */
+  footer {
+    border-top: 1px solid var(--rule);
+    padding: 48px 0 32px;
+    font-size: 12px;
+    color: var(--ink-40);
+  }
+  .foot-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 48px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .foot-grid h4 {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-60);
+    margin-bottom: 16px;
+    font-weight: 500;
+  }
+  .foot-grid ul { list-style: none; }
+  .foot-grid li { margin-bottom: 10px; }
+  .foot-grid a { color: var(--ink-60); text-decoration: none; }
+  .foot-grid a:hover { color: var(--ink); }
+  .foot-brand {
+    font-family: 'Instrument Serif', serif;
+    font-size: 28px;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .foot-brand-sub { font-size: 13px; line-height: 1.5; color: var(--ink-60); max-width: 320px; }
+  .foot-bottom {
+    padding-top: 24px;
+    display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 900px) {
+    .block-head, .mk-strip, .symptoms, .features-grid, .steps, .data-grid, .foot-grid {
+      grid-template-columns: 1fr !important;
+    }
+    .symptom, .feature { border-right: none; border-left: none !important; padding: 32px 0 !important; }
+    .wrap { padding: 0 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <div class="logo">
+        StockBoard
+        <span class="logo-mark">v0.1</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="#produto">Produto</a></li>
+        <li><a href="#metodo">Método</a></li>
+        <li><a href="#precos">Preços</a></li>
+        <li><a href="#changelog">Changelog</a></li>
+      </ul>
+      <div class="nav-cta">
+        <a href="#entrar">Entrar</a>
+        <a href="#start" class="btn">Conectar conta →</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-meta">
+      <div class="hero-meta-item">
+        <span class="eyebrow">Documento</span>
+        <span class="val">SB-ONE.001 — Operação consolidada</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="eyebrow">Integrações</span>
+        <span class="val">04 marketplaces · 01 painel</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="eyebrow">Atualizado</span>
+        <span class="val">23 · ABR · 2026</span>
+      </div>
+    </div>
+
+    <h1 class="hero-title">
+      Quatro marketplaces.<br>
+      Um painel.<br>
+      <em>Zero adivinhação.</em>
+    </h1>
+
+    <p class="hero-sub">
+      StockBoard consolida Mercado Livre, Shopee, Amazon e Magazine Luiza em
+      um único painel operacional — com margem líquida real por produto,
+      reconciliação automática de pagamentos e alertas quando algo diverge
+      da sua expectativa.
+    </p>
+
+    <div class="hero-actions">
+      <a href="#start" class="btn">Conectar minha conta →</a>
+      <a href="#demo" class="btn-ghost">Ver demo de 3 min</a>
+    </div>
+
+    <div class="mk-strip">
+      <span class="label">Integrações diretas</span>
+      <div class="mk-item">Mercado Livre<span class="sub">OAUTH · ORDERS · MP</span></div>
+      <div class="mk-item">Shopee<span class="sub">OPENAPI 2.0 · ESCROW</span></div>
+      <div class="mk-item">Amazon<span class="sub">SP-API · FINANCES</span></div>
+      <div class="mk-item">Magazine Luiza<span class="sub">OPEN API · TRANSFERS</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="produto">
+  <div class="wrap">
+    <div class="block-head">
+      <div class="block-num">01 — A OPERAÇÃO HOJE</div>
+      <h2 class="block-title">
+        Você abre quatro painéis, exporta três planilhas
+        e ainda <em>não sabe</em> sua margem real.
+      </h2>
+    </div>
+
+    <div class="symptoms">
+      <div class="symptom">
+        <span class="symptom-num">04<span class="unit">painéis</span></span>
+        <div class="symptom-title">Um painel por marketplace</div>
+        <div class="symptom-desc">Cada plataforma com sua fórmula de taxa, seu calendário de repasse, sua lógica de reembolso.</div>
+      </div>
+      <div class="symptom">
+        <span class="symptom-num">~7h<span class="unit">/semana</span></span>
+        <div class="symptom-title">Reconciliação manual no Excel</div>
+        <div class="symptom-desc">Bater venda contra repasse, somar frete, descontar taxa — com fórmulas que quebram no mês seguinte.</div>
+      </div>
+      <div class="symptom">
+        <span class="symptom-num">?<span class="unit">%</span></span>
+        <div class="symptom-title">Margem líquida aproximada</div>
+        <div class="symptom-desc">"Acho que dá 18%". Decisão de pricing tomada no feeling, não no número.</div>
+      </div>
+      <div class="symptom">
+        <span class="symptom-num">+12<span class="unit">dias</span></span>
+        <div class="symptom-title">Divergência descoberta tarde</div>
+        <div class="symptom-desc">Um repasse que não caiu vira dor de cabeça duas semanas depois, quando já esfriou.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="metodo">
+  <div class="wrap">
+    <div class="block-head">
+      <div class="block-num">02 — O QUE O STOCKBOARD FAZ</div>
+      <h2 class="block-title">
+        Dados normalizados de quatro APIs em
+        <em>uma única tabela</em> que você consegue auditar.
+      </h2>
+    </div>
+
+    <div class="features-grid">
+      <article class="feature">
+        <div class="feature-index">F.01 / MARGEM</div>
+        <h3 class="feature-title">Margem líquida real, por produto.</h3>
+        <p class="feature-body">
+          Receita bruta, taxa de marketplace decomposta (comissão, anúncio, frete subsidiado),
+          custo do produto, frete ao cliente, impostos. Cada centavo é rastreável até sua
+          fonte — pedido, pagamento, registro de taxa.
+        </p>
+        <div class="feature-spec">
+          <span>aritmética inteira</span>
+          <span>cálculo server-side</span>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="feature-index">F.02 / RECONCILIAÇÃO</div>
+        <h3 class="feature-title">Venda × pagamento, automaticamente.</h3>
+        <p class="feature-body">
+          Todo pedido é cruzado com o repasse correspondente. Quatro status possíveis:
+          MATCHED, UNMATCHED_SALE, UNMATCHED_PAYMENT, AMOUNT_MISMATCH. Você vê apenas
+          os que exigem atenção — o resto se resolve sozinho.
+        </p>
+        <div class="feature-spec">
+          <span>ciclo a cada 15 min</span>
+          <span>auditável</span>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="feature-index">F.03 / ALERTAS</div>
+        <h3 class="feature-title">Alertas configuráveis por limiar.</h3>
+        <p class="feature-body">
+          Você define o que é anormal: divergência acima de 2%, repasse atrasado mais
+          de 3 dias, queda de margem de um SKU abaixo de 10%. O painel avisa —
+          in-app e por email — antes do problema virar prejuízo.
+        </p>
+        <div class="feature-spec">
+          <span>thresholds por loja</span>
+          <span>email + in-app</span>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="feature-index">F.04 / EXPORT</div>
+        <h3 class="feature-title">Relatórios que seu contador entende.</h3>
+        <p class="feature-body">
+          PDF e CSV, com cabeçalho, período, filtro aplicado e timestamp de geração.
+          Os números batem com o painel — nada de caminho paralelo de cálculo. Export
+          ficou em auditoria, como tudo que importa.
+        </p>
+        <div class="feature-spec">
+          <span>PDF · CSV</span>
+          <span>auditado</span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="como">
+  <div class="wrap">
+    <div class="block-head">
+      <div class="block-num">03 — COMO FUNCIONA</div>
+      <h2 class="block-title">
+        Três passos. Quinze minutos.
+      </h2>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <span class="step-num">01</span>
+        <h3 class="step-title">Conecta</h3>
+        <p class="step-body">
+          Login OAuth em cada marketplace. Seus tokens ficam criptografados (AES-256),
+          revogáveis a qualquer momento. Não pedimos sua senha — e nunca poderíamos.
+        </p>
+      </div>
+      <div class="step">
+        <span class="step-num">02</span>
+        <h3 class="step-title">Consolida</h3>
+        <p class="step-body">
+          Puxamos pedidos, taxas e repasses via API oficial. Primeira sincronização
+          completa em 10–20 min. Depois, incremental a cada 15 minutos, resiliente a falhas.
+        </p>
+      </div>
+      <div class="step">
+        <span class="step-num">03</span>
+        <h3 class="step-title">Opera</h3>
+        <p class="step-body">
+          Você passa a abrir um painel em vez de quatro. Toma decisão olhando número,
+          não memória. Fecha o mês sem sustos.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="data-strip">
+  <div class="wrap">
+    <span class="eyebrow">Por trás do painel</span>
+    <div class="data-grid">
+      <div class="data-item">
+        <div class="val">04<span class="suffix">APIs</span></div>
+        <div class="lab">Integrações oficiais com os quatro principais marketplaces do Brasil.</div>
+      </div>
+      <div class="data-item">
+        <div class="val">15<span class="suffix">MIN</span></div>
+        <div class="lab">Intervalo de sincronização — operação quase em tempo real, sem custo de throttling.</div>
+      </div>
+      <div class="data-item">
+        <div class="val">100<span class="suffix">%</span></div>
+        <div class="lab">Rastreabilidade: todo valor exibido aponta para pedido e pagamento de origem.</div>
+      </div>
+      <div class="data-item">
+        <div class="val">0<span class="suffix">PLANILHAS</span></div>
+        <div class="lab">Exports são consequência do painel, não substituto. Excel vira destino, não ferramenta.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="final" id="start">
+  <div class="wrap">
+    <h2>
+      Pare de adivinhar.<br>
+      Comece a <em>operar.</em>
+    </h2>
+    <p>
+      Cadastro em 2 minutos. Conecte uma loja para ver o painel funcionando antes de pagar
+      qualquer coisa — o plano gratuito cobre até 1.000 pedidos/mês por marketplace.
+    </p>
+    <div class="hero-actions">
+      <a href="#signup" class="btn">Conectar minha primeira loja →</a>
+      <a href="#docs" class="btn-ghost">Ler a documentação</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand">StockBoard</div>
+        <p class="foot-brand-sub">Painel consolidado de operação para lojistas multichannel no Brasil. Desenvolvido em São Paulo.</p>
+      </div>
+      <div>
+        <h4>Produto</h4>
+        <ul>
+          <li><a href="#">Painel</a></li>
+          <li><a href="#">Reconciliação</a></li>
+          <li><a href="#">Alertas</a></li>
+          <li><a href="#">Relatórios</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Empresa</h4>
+        <ul>
+          <li><a href="#">Sobre</a></li>
+          <li><a href="#">Changelog</a></li>
+          <li><a href="#">Segurança</a></li>
+          <li><a href="#">LGPD</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contato</h4>
+        <ul>
+          <li><a href="#">oi@stockboard.app</a></li>
+          <li><a href="#">Documentação</a></li>
+          <li><a href="#">Status</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 · STOCKBOARD · SP/BR</span>
+      <span>DIR. 01 · OPERATIONAL INTELLIGENCE</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,3120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockBoard — Operação multichannel, consolidada.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* ── TOKENS (matched to web/src/index.css) ─────────────── */
+  :root {
+    /* Surfaces */
+    --bg: hsl(40 33% 96%);              /* cream background */
+    --bg-raised: hsl(0 0% 100%);         /* pure white card */
+    --bg-muted: hsl(40 11% 95%);         /* surface-container-low */
+    --bg-elevated: hsl(40 11% 92%);      /* surface-dim */
+    --bg-deep: hsl(40 20% 88%);          /* slightly deeper cream */
+
+    /* Text */
+    --ink: hsl(140 6% 10%);              /* foreground */
+    --ink-soft: hsl(140 4% 40%);         /* muted-foreground */
+    --ink-dim: hsl(140 4% 55%);
+    --ink-faint: hsl(140 4% 72%);
+
+    /* Borders */
+    --border: hsl(36 12% 84%);           /* warm ghost border */
+    --border-soft: hsl(36 14% 90%);
+    --border-strong: hsl(36 10% 72%);
+
+    /* Brand colors */
+    --sage: hsl(148 16% 33%);            /* primary · sage green */
+    --sage-soft: hsl(148 14% 42%);
+    --sage-deep: hsl(148 20% 26%);
+    --sage-tint: hsl(148 20% 94%);       /* very light sage wash */
+
+    --terracota: hsl(21 52% 37%);        /* secondary */
+    --terracota-soft: hsl(21 48% 45%);
+    --terracota-tint: hsl(21 40% 94%);
+
+    --gold: hsl(42 100% 23%);            /* tertiary */
+    --gold-soft: hsl(42 70% 32%);
+    --gold-tint: hsl(42 60% 94%);
+
+    --crimson: hsl(345 70% 32%);         /* for negative delta */
+
+    /* Marketplace brand colors (from dashboard) */
+    --mk-ml: #4c6455;    /* Mercado Livre */
+    --mk-shp: #8d4e2d;   /* Shopee */
+    --mk-amz: #475569;   /* Amazon */
+    --mk-mgl: #735c00;   /* Magalu */
+
+    /* Elevation (warm shadows — from tailwind config) */
+    --shadow-sm: 0 2px 12px rgba(71, 71, 63, 0.04);
+    --shadow: 0 8px 30px rgba(71, 71, 63, 0.06);
+    --shadow-lg: 0 12px 40px rgba(71, 71, 63, 0.08);
+    --shadow-xl: 0 24px 60px -16px rgba(71, 71, 63, 0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'ss01', 'cv11', 'tnum';
+    letter-spacing: -0.005em;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum'; }
+  .manrope { font-family: 'Manrope', sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 32px; }
+
+  /* ── AMBIENT BG (warm, very subtle) ─────────────────── */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 900px 600px at 78% -10%, hsla(148, 25%, 60%, 0.10) 0%, transparent 60%),
+      radial-gradient(ellipse 700px 500px at 12% 80%, hsla(21, 45%, 55%, 0.06) 0%, transparent 65%),
+      var(--bg);
+  }
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(to right, rgba(71, 71, 63, 0.10) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(71, 71, 63, 0.10) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 100% 80% at 50% 20%, #000 55%, transparent 95%);
+  }
+  .grid-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(71, 71, 63, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(71, 71, 63, 0.05) 1px, transparent 1px);
+    background-size: 12px 12px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 30%, transparent 80%);
+  }
+
+  /* ── HEADER ─────────────────────────────────────────── */
+  header {
+    position: sticky; top: 0;
+    z-index: 50;
+    padding: 18px 0 10px;
+    background: transparent;
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 28px;
+    padding: 14px 18px 14px 22px;
+    background:
+      linear-gradient(180deg, hsla(0, 0%, 100%, 0.88) 0%, hsla(40, 33%, 98%, 0.78) 100%);
+    border: 1px solid hsla(36, 12%, 84%, 0.85);
+    border-radius: 999px;
+    backdrop-filter: blur(18px) saturate(1.35);
+    box-shadow:
+      0 1px 0 hsla(0, 0%, 100%, 0.9) inset,
+      0 18px 40px -24px rgba(71, 71, 63, 0.55),
+      0 10px 24px -18px rgba(71, 71, 63, 0.4);
+  }
+  .brand {
+    display: inline-flex; align-items: center;
+    font-family: 'Noto Serif', serif;
+    font-size: 28px; font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: var(--sage);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .nav-links {
+    display: flex; gap: 28px; list-style: none;
+    font-size: 13px; color: var(--ink-soft);
+    font-weight: 500;
+  }
+  .nav-links a {
+    color: inherit; text-decoration: none; transition: color 0.15s, opacity 0.15s;
+    opacity: 0.9;
+  }
+  .nav-links a:hover { color: var(--ink); opacity: 1; }
+  .nav-right { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .nav-right a { color: var(--ink-soft); text-decoration: none; font-weight: 500; }
+  .nav-right a:hover { color: var(--ink); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 18px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 13px; font-weight: 600;
+    border-radius: 10px;
+    text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary {
+    background: linear-gradient(180deg, var(--sage-soft) 0%, var(--sage) 100%);
+    color: #F5F3EE;
+    box-shadow:
+      0 0 0 1px hsla(148, 18%, 30%, 0.2),
+      0 8px 20px -6px hsla(148, 16%, 33%, 0.35);
+  }
+  .btn-primary:hover {
+    box-shadow:
+      0 0 0 1px hsla(148, 18%, 30%, 0.3),
+      0 12px 28px -8px hsla(148, 16%, 33%, 0.45);
+  }
+  .btn-ghost {
+    padding: 9px 18px;
+    background: var(--bg-raised);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-decoration: none;
+    font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 8px;
+    box-shadow: var(--shadow-sm);
+  }
+  .btn-ghost:hover { border-color: var(--border-strong); }
+
+  /* ── HERO ─────────────────────────────────────────── */
+  .hero {
+    padding: 52px 0 28px;
+    position: relative;
+  }
+  .hero-inner {
+    display: block;
+  }
+  .hero-video-shell {
+    position: relative;
+    min-height: 660px;
+    padding: 18px 0 102px;
+    overflow: visible;
+    isolation: isolate;
+  }
+  .hero-video-shell.is-paused *,
+  .hero-video-shell.is-paused *::before,
+  .hero-video-shell.is-paused *::after {
+    animation-play-state: paused !important;
+  }
+  .hero-video-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0 -8% 10%;
+    background:
+      radial-gradient(circle at 16% 18%, hsla(148, 25%, 55%, 0.18), transparent 26%),
+      radial-gradient(circle at 82% 24%, hsla(21, 45%, 52%, 0.13), transparent 26%),
+      radial-gradient(circle at 52% 68%, hsla(42, 48%, 66%, 0.11), transparent 34%);
+    filter: blur(12px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .hero-video-frame {
+    position: relative;
+    min-height: 560px;
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .hero-video-stage {
+    position: relative;
+    z-index: 1;
+    min-height: 560px;
+    padding: 0 0 88px;
+  }
+  .scene-deck {
+    position: relative;
+    min-height: 560px;
+  }
+  .scene {
+    --scene-delay: 0s;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+    animation: sceneCycle 48s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .scene--intro {
+    --scene-delay: -1.2s;
+    animation-delay: -1.2s;
+  }
+  .scene:nth-child(2) { animation-delay: 12s; --scene-delay: 12s; }
+  .scene:nth-child(3) { animation-delay: 24s; --scene-delay: 24s; }
+  .scene:nth-child(4) { animation-delay: 36s; --scene-delay: 36s; }
+  .scene-inner {
+    position: relative;
+    width: 100%;
+    min-height: 560px;
+  }
+  .hero-video-scrim {
+    position: absolute;
+    inset: -4% -6%;
+    background:
+      radial-gradient(circle at 50% 48%, hsla(40, 33%, 97%, 0.22), transparent 58%),
+      linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0));
+    pointer-events: none;
+    z-index: 0;
+  }
+  .scene-eyebrow {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: hsla(140, 4%, 42%, 0.96);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .scene-title {
+    margin-top: 16px;
+    font-family: 'Noto Serif', serif;
+    font-size: clamp(34px, 4.8vw, 68px);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+    font-weight: 800;
+    text-wrap: balance;
+    overflow: visible;
+  }
+  .type-stack {
+    display: grid;
+    gap: 0.02em;
+  }
+  .type-line {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    padding-bottom: 0.12em;
+    opacity: 0;
+    transform: translateY(14px);
+    animation: lineFadeUp 48s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    animation-delay: calc(var(--scene-delay) + var(--line-delay, 0s));
+  }
+  .scene-body .type-line {
+    width: auto;
+    max-width: 100%;
+  }
+  .scene-eyebrow {
+    opacity: 0;
+    transform: translateY(10px);
+    animation: copyReveal 48s ease infinite;
+    animation-delay: calc(var(--scene-delay) + 0.2s);
+  }
+  .scene-body {
+    opacity: 0;
+    transform: translateY(12px);
+    animation: copyReveal 48s ease infinite;
+    animation-delay: calc(var(--scene-delay) + 3.2s);
+  }
+  .scene-body .type-line ~ .type-line {
+    transform: translateY(10px);
+  }
+  .scene-title em {
+    color: var(--sage);
+    font-style: italic;
+    font-weight: 700;
+  }
+  .scene-body {
+    margin-top: 16px;
+    max-width: 34ch;
+    font-size: 17px;
+    line-height: 1.58;
+    color: var(--ink-soft);
+  }
+  .scene-copy {
+    position: relative;
+    z-index: 2;
+    max-width: min(720px, 54vw);
+  }
+  .scene--intro .scene-inner,
+  .scene--problem .scene-inner {
+    display: grid;
+    gap: clamp(16px, 2.4vw, 34px);
+    align-items: center;
+    padding: 40px 0 116px;
+  }
+  .scene--intro .scene-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(460px, 540px);
+    gap: clamp(24px, 3vw, 56px);
+  }
+  .scene--problem .scene-inner {
+    grid-template-columns: minmax(0, 1.05fr) minmax(420px, 500px);
+    gap: clamp(28px, 3.6vw, 56px);
+  }
+  .scene--intro .scene-title {
+    max-width: 22ch;
+    font-size: clamp(36px, 4.1vw, 60px);
+    font-weight: 900;
+    line-height: 1.04;
+    padding-bottom: 0.08em;
+  }
+  .scene--intro .scene-title .type-line em,
+  .scene--intro .scene-title .type-line {
+    display: inline-block;
+  }
+  .scene--intro .scene-title .type-line {
+    padding-bottom: 0.3em;
+    margin-bottom: -0.22em;
+  }
+  .scene--intro .scene-copy {
+    max-width: none;
+    align-self: center;
+  }
+  .scene--intro .scene-body {
+    margin-top: 18px;
+    max-width: 33ch;
+    font-size: 18px;
+    line-height: 1.42;
+    font-weight: 500;
+    color: hsla(140, 4%, 34%, 0.96);
+  }
+  .scene-visual {
+    position: relative;
+    min-height: 340px;
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+    animation: visualReveal 48s ease infinite;
+    animation-delay: calc(var(--scene-delay) + 2s);
+  }
+  .scene-intro-visual {
+    display: grid;
+    place-items: center;
+    justify-self: end;
+    align-self: center;
+    min-height: 480px;
+    width: 100%;
+  }
+  .scene--intro .scene-visual {
+    min-width: 0;
+  }
+  .signal-cloud {
+    position: relative;
+    width: 100%;
+    min-width: 480px;
+    max-width: 580px;
+    aspect-ratio: 1 / 1;
+  }
+  .signal-orbit {
+    position: absolute;
+    inset: 8% 10%;
+    border-radius: 50%;
+    border: 1px dashed hsla(148, 16%, 33%, 0.4);
+    box-shadow: 0 0 0 1px hsla(148, 16%, 33%, 0.05) inset;
+    animation: spinSlow 18s linear infinite;
+  }
+  .signal-orbit:nth-child(2) {
+    inset: 24% 26%;
+    animation-duration: 12s;
+    animation-direction: reverse;
+  }
+  .signal-core {
+    position: absolute;
+    inset: 32% 29%;
+    display: grid;
+    align-content: center;
+    gap: 10px;
+    min-height: 196px;
+    padding: 20px 22px 22px;
+    max-width: 240px;
+    border-radius: 28px;
+    background:
+      linear-gradient(180deg, hsla(0, 0%, 100%, 0.46), hsla(40, 33%, 98%, 0.22)),
+      linear-gradient(145deg, hsla(148, 22%, 72%, 0.1), transparent 44%, hsla(21, 38%, 72%, 0.08));
+    border: 1px solid hsla(36, 12%, 84%, 0.58);
+    box-shadow:
+      0 1px 0 hsla(0, 0%, 100%, 0.65) inset,
+      0 28px 56px -34px rgba(71, 71, 63, 0.34);
+    backdrop-filter: blur(22px) saturate(1.15);
+  }
+  .signal-core::before {
+    content: '';
+    position: absolute;
+    inset: -64px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, hsla(148, 24%, 42%, 0.18) 0%, hsla(148, 20%, 42%, 0.1) 28%, transparent 68%);
+    border: 1px solid hsla(148, 16%, 33%, 0.26);
+    z-index: -1;
+  }
+  .signal-core-label {
+    position: relative;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: hsla(140, 4%, 42%, 0.95);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .signal-core strong {
+    display: block;
+    font-family: 'Noto Serif', serif;
+    font-size: 30px;
+    line-height: 0.96;
+    letter-spacing: -0.05em;
+    color: var(--ink);
+  }
+  .signal-core span {
+    font-size: 14px;
+    font-weight: 500;
+    color: hsla(140, 4%, 34%, 0.9);
+    line-height: 1.42;
+  }
+  .signal-page {
+    --page-accent: var(--sage);
+    --page-accent-soft: hsla(148, 25%, 55%, 0.16);
+    --page-accent-strong: hsla(148, 28%, 34%, 0.22);
+    position: absolute;
+    width: 162px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: hsla(0, 0%, 100%, 0.92);
+    border: 1px solid hsla(36, 12%, 78%, 0.9);
+    box-shadow: 0 24px 44px -28px rgba(71, 71, 63, 0.38);
+    backdrop-filter: blur(10px);
+    animation: reelFloat 7s ease-in-out infinite;
+  }
+  .signal-page-browser {
+    display: grid;
+    gap: 10px;
+    padding: 10px 12px 12px;
+    background: linear-gradient(180deg, hsla(0, 0%, 100%, 0.98), var(--page-accent-soft));
+    border-bottom: 1px solid hsla(36, 12%, 84%, 0.74);
+  }
+  .signal-page-tabs {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .signal-page-tab {
+    width: 22px;
+    height: 7px;
+    border-radius: 999px;
+    background: hsla(36, 12%, 84%, 0.42);
+  }
+  .signal-page-tab.active {
+    width: 34px;
+    background: var(--page-accent);
+    opacity: 0.8;
+  }
+  .signal-page-controls {
+    display: flex;
+    gap: 4px;
+    margin-right: 2px;
+  }
+  .signal-page-control {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: hsla(36, 12%, 84%, 0.68);
+  }
+  .signal-page-address {
+    flex: 1;
+    height: 14px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: hsla(0, 0%, 100%, 0.82);
+    border: 1px solid hsla(36, 12%, 84%, 0.66);
+    display: flex;
+    align-items: center;
+    font-size: 0;
+    color: transparent;
+    overflow: hidden;
+  }
+  .signal-page-address::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--page-accent);
+    opacity: 0.55;
+    margin-right: 6px;
+  }
+  .signal-page-body {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+  }
+  .signal-page-head {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .signal-page-head > span:not(.signal-page-chip) {
+    display: none;
+  }
+  .signal-page-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .signal-page-chip::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.85;
+  }
+  .signal-page-preview {
+    display: grid;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 16px;
+    background:
+      linear-gradient(180deg, hsla(0, 0%, 100%, 0.84), hsla(40, 33%, 97%, 0.74)),
+      linear-gradient(180deg, var(--page-accent-soft), transparent);
+    border: 1px solid hsla(36, 12%, 84%, 0.7);
+  }
+  .signal-page-header {
+    height: 56px;
+    border-radius: 14px;
+    background:
+      radial-gradient(circle at 84% 18%, hsla(0, 0%, 100%, 0.7), transparent 26%),
+      linear-gradient(135deg, var(--page-accent-soft), hsla(0, 0%, 100%, 0.84));
+    border: 1px solid hsla(36, 12%, 84%, 0.54);
+    position: relative;
+    overflow: hidden;
+  }
+  .signal-page-header::after {
+    content: '';
+    position: absolute;
+    inset: auto 10px 10px 10px;
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--page-accent-strong), transparent 88%);
+    opacity: 0.62;
+  }
+  .signal-page-grid {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .signal-page-sidebar {
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, var(--page-accent-soft), hsla(0, 0%, 100%, 0.45));
+    border: 1px solid hsla(36, 12%, 84%, 0.48);
+  }
+  .signal-page-lines {
+    display: grid;
+    gap: 8px;
+  }
+  .signal-page-line {
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--page-accent-strong), hsla(36, 12%, 84%, 0.18));
+    opacity: 0.5;
+  }
+  .signal-page-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .signal-page-kicker {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    color: hsla(140, 4%, 36%, 0.95);
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+  .signal-page-metric {
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .signal-page-line.short { width: 58%; }
+  .signal-page-line.mid { width: 74%; }
+  .signal-page.ml {
+    --page-accent: hsl(201 74% 46%);
+    --page-accent-soft: hsla(201, 80%, 70%, 0.22);
+    --page-accent-strong: hsla(201, 68%, 34%, 0.68);
+    top: 3%;
+    left: 3%;
+    transform: rotate(-3deg);
+  }
+  .signal-page.sh {
+    --page-accent: hsl(18 68% 48%);
+    --page-accent-soft: hsla(18, 78%, 70%, 0.24);
+    --page-accent-strong: hsla(18, 62%, 36%, 0.68);
+    top: 3%;
+    right: 3%;
+    transform: rotate(3deg);
+    animation-delay: 0.8s;
+  }
+  .signal-page.am {
+    --page-accent: hsl(222 22% 40%);
+    --page-accent-soft: hsla(222, 28%, 70%, 0.22);
+    --page-accent-strong: hsla(222, 24%, 28%, 0.68);
+    bottom: 3%;
+    left: 3%;
+    transform: rotate(3deg);
+    animation-delay: 1.4s;
+  }
+  .signal-page.mg {
+    --page-accent: hsl(42 76% 38%);
+    --page-accent-soft: hsla(42, 82%, 70%, 0.24);
+    --page-accent-strong: hsla(40, 74%, 28%, 0.68);
+    bottom: 3%;
+    right: 3%;
+    transform: rotate(-3deg);
+    animation-delay: 2.1s;
+  }
+  .signal-page.ml .signal-page-chip { color: var(--mk-ml); }
+  .signal-page.sh .signal-page-chip { color: var(--mk-shp); }
+  .signal-page.am .signal-page-chip { color: var(--mk-amz); }
+  .signal-page.mg .signal-page-chip { color: var(--mk-mgl); }
+  .scene--problem .scene-copy {
+    justify-self: start;
+    max-width: 480px;
+    text-align: left;
+    padding-right: 0;
+    grid-column: 2;
+  }
+  .scene--problem .scene-visual {
+    grid-column: 1;
+  }
+  .scene--problem .scene-eyebrow,
+  .scene--problem .scene-body {
+    margin-left: 0;
+  }
+  .scene--problem .scene-title {
+    max-width: 13ch;
+    margin-left: 0;
+    font-size: clamp(28px, 3.1vw, 46px);
+  }
+  .scene-problem-visual {
+    position: relative;
+    min-height: 412px;
+    display: grid;
+    align-items: center;
+  }
+  .problem-noise-stage {
+    position: relative;
+    width: min(100%, 540px);
+    min-height: 432px;
+  }
+  .problem-persona {
+    position: absolute;
+    right: 12px;
+    top: 52%;
+    transform: translateY(-50%);
+    width: 214px;
+    padding: 18px 18px 20px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, hsla(0, 0%, 100%, 0.94), hsla(40, 33%, 97%, 0.8));
+    border: 1px solid hsla(36, 12%, 84%, 0.82);
+    box-shadow: 0 24px 42px -30px rgba(71, 71, 63, 0.32);
+    text-align: center;
+  }
+  .problem-persona-avatar {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 38%, hsla(0, 0%, 100%, 0.75) 0 16%, transparent 17%),
+      radial-gradient(circle at 50% 76%, hsla(148, 18%, 34%, 0.82) 0 26%, transparent 27%),
+      linear-gradient(180deg, hsla(148, 20%, 72%, 0.45), hsla(148, 18%, 34%, 0.18));
+    border: 1px solid hsla(148, 16%, 33%, 0.18);
+    box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, 0.6);
+  }
+  .problem-persona-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .problem-persona-value {
+    margin-top: 12px;
+    display: block;
+    font-family: 'Noto Serif', serif;
+    font-size: 30px;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    color: var(--ink);
+  }
+  .problem-persona-copy {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .noise-source {
+    position: absolute;
+    width: 126px;
+    padding: 8px;
+    border-radius: 18px;
+    background: hsla(0, 0%, 100%, 0.76);
+    border: 1px solid hsla(36, 12%, 84%, 0.82);
+    box-shadow: 0 18px 36px -28px rgba(71, 71, 63, 0.3);
+    backdrop-filter: blur(10px);
+  }
+  .noise-source.ml { left: 10px; top: 5%; }
+  .noise-source.sh { left: 32px; top: 32%; }
+  .noise-source.am { left: 14px; bottom: 9%; }
+  .noise-source.mg { left: 176px; top: 18%; }
+  .noise-source.ax { left: 196px; bottom: 10%; }
+  .noise-source.cx { left: 182px; top: 58%; }
+  .noise-source-window {
+    margin-top: 10px;
+    border-radius: 14px;
+    padding: 9px 10px 10px;
+    background: linear-gradient(180deg, hsla(0, 0%, 100%, 0.88), hsla(40, 33%, 97%, 0.74));
+    border: 1px solid hsla(36, 12%, 84%, 0.7);
+  }
+  .noise-source-window strong {
+    display: block;
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  .noise-source-window p {
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    line-height: 1.42;
+    color: var(--ink-soft);
+  }
+  .noise-line {
+    position: absolute;
+    height: 1px;
+    background: linear-gradient(90deg, hsla(148, 16%, 33%, 0.12), hsla(148, 16%, 33%, 0.52), hsla(148, 16%, 33%, 0.08));
+    transform-origin: left center;
+  }
+  .noise-line.ml { width: 190px; left: 118px; top: 92px; transform: rotate(10deg); }
+  .noise-line.sh { width: 152px; left: 138px; top: 196px; transform: rotate(7deg); }
+  .noise-line.am { width: 192px; left: 124px; bottom: 116px; transform: rotate(-8deg); }
+  .noise-line.mg { width: 118px; left: 290px; top: 134px; transform: rotate(14deg); }
+  .noise-line.ax { width: 122px; left: 304px; bottom: 112px; transform: rotate(-16deg); }
+  .noise-line.cx { width: 106px; left: 284px; top: 272px; transform: rotate(-6deg); }
+  .noise-chip {
+    position: absolute;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: hsla(0, 0%, 100%, 0.9);
+    border: 1px solid hsla(36, 12%, 84%, 0.78);
+    box-shadow: 0 14px 26px -22px rgba(71, 71, 63, 0.28);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink-faint);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .noise-chip.a { left: 154px; top: 54px; }
+  .noise-chip.b { left: 214px; top: 132px; }
+  .noise-chip.c { left: 176px; bottom: 106px; }
+  .noise-chip.d { left: 246px; bottom: 48px; }
+  .noise-chip.e { left: 262px; top: 230px; }
+  .noise-chip.f { left: 318px; top: 168px; }
+  .noise-source.ml .problem-chip { color: var(--mk-ml); }
+  .noise-source.sh .problem-chip { color: var(--mk-shp); }
+  .noise-source.am .problem-chip { color: var(--mk-amz); }
+  .noise-source.mg .problem-chip { color: var(--mk-mgl); }
+  .problem-route {
+    position: absolute;
+    width: 208px;
+    padding: 14px 16px 16px;
+    border-radius: 22px;
+    background: hsla(0, 0%, 100%, 0.74);
+    border: 1px solid hsla(36, 12%, 84%, 0.78);
+    box-shadow: 0 18px 36px -28px rgba(71, 71, 63, 0.32);
+    backdrop-filter: blur(10px);
+  }
+  .problem-route.orders { top: 2px; left: 6px; }
+  .problem-route.fees { top: 14px; right: 4px; }
+  .problem-route.payouts { bottom: 48px; left: 24px; }
+  .problem-route.alerts { bottom: 30px; right: 18px; }
+  .problem-window-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .problem-window-tab {
+    width: 28px;
+    height: 5px;
+    border-radius: 999px;
+    background: hsla(36, 12%, 84%, 0.45);
+  }
+  .problem-window-tab.active { background: currentColor; opacity: 0.45; }
+  .problem-route-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .problem-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--bg-muted);
+    border: 1px solid var(--border-soft);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .problem-chip::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.5;
+  }
+  .problem-chip.ml { color: var(--mk-ml); }
+  .problem-chip.sh { color: var(--mk-shp); }
+  .problem-chip.am { color: var(--mk-amz); }
+  .problem-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-faint);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .problem-route-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .problem-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 7px;
+  }
+  .problem-row strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .problem-alert {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 238px;
+    transform: translate(-50%, -50%);
+    display: grid;
+    gap: 8px;
+    padding: 16px 18px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, hsla(18, 60%, 96%, 0.82), hsla(0, 0%, 100%, 0.72));
+    border: 1px solid hsla(18, 44%, 72%, 0.35);
+    box-shadow: 0 18px 36px -30px rgba(71, 71, 63, 0.24);
+  }
+  .problem-alert-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--terracota);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .problem-alert-title::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--terracota);
+  }
+  .problem-alert-copy {
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+  .chaos-thread {
+    position: absolute;
+    height: 1px;
+    background: linear-gradient(90deg, hsla(148, 16%, 33%, 0.1), hsla(148, 16%, 33%, 0.45), hsla(148, 16%, 33%, 0.08));
+    transform-origin: left center;
+  }
+  .chaos-thread.orders { width: 136px; left: 164px; top: 112px; transform: rotate(12deg); }
+  .chaos-thread.fees { width: 122px; left: 228px; top: 128px; transform: rotate(48deg); }
+  .chaos-thread.payouts { width: 126px; left: 170px; top: 224px; transform: rotate(-12deg); }
+  .chaos-thread.alerts { width: 124px; left: 234px; top: 238px; transform: rotate(-44deg); }
+  .scene-flow-layout {
+    min-height: 560px;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    gap: 48px;
+    justify-content: stretch;
+    align-items: start;
+    padding: 20px 0 116px;
+  }
+  .scene-flow-copy {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1;
+    max-width: 760px;
+    z-index: 2;
+  }
+  .scene--flow .scene-title {
+    max-width: 22ch;
+    font-size: clamp(24px, 2.55vw, 38px);
+    line-height: 1.06;
+  }
+  .scene--flow .scene-body { max-width: 48ch; }
+  .scene-flow {
+    position: relative;
+    grid-column: 1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(200px, 220px) minmax(160px, 200px) minmax(340px, 420px);
+    gap: clamp(20px, 2.4vw, 36px);
+    align-items: center;
+    width: 100%;
+    max-width: 1100px;
+    min-width: 0;
+    justify-self: start;
+    margin-top: 0;
+  }
+  .scene--flow .dashboard-panel:nth-child(2) { display: none; }
+  .scene--flow .dashboard-chart { height: 64px; margin-top: 8px; }
+  .scene--flow .dashboard-panel { padding: 10px 12px; }
+  .scene--flow .dashboard-panel-value { font-size: 22px; margin-top: 6px; }
+  .scene--flow .dashboard-card { padding: 12px; }
+  .scene--flow .dashboard-card-top { margin-bottom: 10px; }
+  .scene--flow .marketplace-stack { gap: 22px; padding-top: 8px; }
+  .scene--flow .flow-rail { height: 180px; }
+  .marketplace-stack {
+    position: relative;
+    display: grid;
+    gap: 32px;
+    align-self: center;
+    min-width: 0;
+    padding-right: 6px;
+    padding-top: 16px;
+  }
+  .marketplace-card:nth-child(2) { margin-left: 20px; }
+  .marketplace-card {
+    position: relative;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: hsla(0, 0%, 100%, 0.74);
+    border: 1px solid hsla(36, 12%, 84%, 0.78);
+    box-shadow: 0 18px 36px -28px rgba(71, 71, 63, 0.35);
+    backdrop-filter: blur(10px);
+    animation: reelFloat 7s ease-in-out infinite;
+  }
+  .marketplace-card:nth-child(2) { animation-delay: 0.7s; }
+  .marketplace-card:nth-child(3) { animation-delay: 1.4s; }
+  .marketplace-card:nth-child(4) { animation-delay: 2.1s; }
+  .marketplace-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .marketplace-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--bg-muted);
+    border: 1px solid var(--border-soft);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .marketplace-chip::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.55;
+  }
+  .marketplace-chip.ml { color: var(--mk-ml); }
+  .marketplace-chip.sh { color: var(--mk-shp); }
+  .marketplace-chip.am { color: var(--mk-amz); }
+  .marketplace-chip.mg { color: var(--mk-mgl); }
+  .marketplace-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-faint);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .marketplace-card h3 {
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .marketplace-lines {
+    display: grid;
+    gap: 7px;
+  }
+  .marketplace-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .marketplace-line .v {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .flow-stage {
+    position: relative;
+    min-height: 248px;
+    align-self: center;
+    width: 100%;
+  }
+  .flow-rail {
+    position: relative;
+    height: 248px;
+  }
+  .flow-rail::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 0;
+    border-top: 1px dashed hsla(148, 16%, 33%, 0.38);
+  }
+  .flow-rail::after {
+    content: '→';
+    position: absolute;
+    right: -2px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Manrope', sans-serif;
+    font-size: 22px;
+    color: var(--sage);
+    font-weight: 700;
+  }
+  .flow-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border-soft);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--sage-deep);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .flow-pill {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: hsla(0, 0%, 100%, 0.92);
+    border: 1px solid var(--border-soft);
+    box-shadow: 0 16px 28px -24px rgba(71, 71, 63, 0.35);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--sage-deep);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    animation: flowTransfer 4.8s linear infinite;
+  }
+  .flow-pill:nth-child(2) { top: 18%; animation-delay: 0s; }
+  .flow-pill.is-mid { top: 41%; animation-delay: 1s; }
+  .flow-pill.is-low { top: 64%; animation-delay: 2s; }
+  .flow-pill.is-deep { top: 84%; animation-delay: 2.8s; }
+  .dashboard-stage {
+    position: relative;
+    justify-self: start;
+    align-self: center;
+    width: 100%;
+    min-width: 0;
+  }
+  .dashboard-card {
+    position: relative;
+    padding: 15px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, hsla(0, 0%, 100%, 0.9) 0%, hsla(40, 33%, 97%, 0.82) 100%);
+    border: 1px solid var(--border-soft);
+    box-shadow: 0 22px 48px -34px rgba(71, 71, 63, 0.38);
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+    margin-left: auto;
+  }
+  .dashboard-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(145deg, hsla(148, 25%, 70%, 0.10), transparent 38%, transparent 68%, hsla(21, 40%, 62%, 0.10));
+    pointer-events: none;
+  }
+  .dashboard-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .dashboard-title {
+    font-family: 'Noto Serif', serif;
+    font-size: 18px;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .dashboard-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .dashboard-pill {
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--bg-muted);
+    border: 1px solid var(--border-soft);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--sage-deep);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .dashboard-panel {
+    background: hsla(0, 0%, 100%, 0.78);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .dashboard-panel-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .dashboard-panel-value {
+    margin-top: 12px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+  }
+  .dashboard-panel-value small {
+    font-size: 15px;
+    color: var(--sage);
+    font-family: 'JetBrains Mono', monospace;
+    margin-left: 6px;
+  }
+  .dashboard-chart {
+    margin-top: 12px;
+    height: 104px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, hsla(40, 33%, 96%, 0.2), hsla(40, 33%, 96%, 0.72));
+    border: 1px solid var(--border-soft);
+    overflow: hidden;
+  }
+  .dashboard-chart svg {
+    width: 100%;
+    height: 100%;
+  }
+  .dashboard-chart .grid {
+    stroke: hsla(36, 12%, 84%, 0.5);
+  }
+  .dashboard-chart .area {
+    fill: rgba(76,100,85,0.12);
+  }
+  .dashboard-chart .line {
+    fill: none;
+    stroke: var(--sage);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 300;
+    stroke-dashoffset: 300;
+    animation: drawMiniLine 5.8s ease-in-out infinite;
+  }
+  .dashboard-chart .dot {
+    fill: var(--bg-raised);
+    stroke: var(--sage);
+    stroke-width: 2.5;
+    animation: dotPulse 3s ease-in-out infinite;
+  }
+  .dashboard-panel-list {
+    margin-top: 14px;
+    display: grid;
+    gap: 8px;
+  }
+  .dashboard-panel-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .dashboard-panel-row strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .dashboard-bars {
+    margin-top: 12px;
+    display: grid;
+    gap: 8px;
+  }
+  .dashboard-bar-item {
+    display: grid;
+    grid-template-columns: 72px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .dashboard-bar {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    overflow: hidden;
+    position: relative;
+  }
+  .dashboard-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--w, 50%);
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--sage-soft), var(--sage));
+    animation: barBreath 4.2s ease-in-out infinite;
+  }
+  .dashboard-bar-item:nth-child(2) .dashboard-bar::after { background: linear-gradient(90deg, var(--terracota-soft), var(--terracota)); }
+  .dashboard-bar-item:nth-child(3) .dashboard-bar::after { background: linear-gradient(90deg, hsl(42 65% 45%), hsl(42 85% 32%)); }
+  .scene--outro .scene-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 540px);
+    grid-template-rows: auto;
+    gap: clamp(28px, 3.6vw, 56px);
+    align-items: start;
+    padding: 40px 0 116px;
+  }
+  .scene--outro .scene-copy {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    max-width: 500px;
+    grid-column: 1 / 2;
+    grid-row: 1 / 2;
+    align-self: start;
+    padding-top: 20px;
+  }
+  .scene--outro .scene-title {
+    max-width: 14ch;
+    font-size: clamp(28px, 3.2vw, 48px);
+    line-height: 1.04;
+  }
+  .outro-dashboard {
+    position: relative;
+    right: auto;
+    top: auto;
+    width: 100%;
+    max-width: 540px;
+    grid-column: 2 / 3;
+    grid-row: 1 / 2;
+    align-self: start;
+    animation: reelFloat 8s ease-in-out infinite;
+  }
+  .hero-video-play {
+    position: absolute;
+    left: 50%;
+    bottom: -18px;
+    transform: translateX(-50%);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px 12px 12px;
+    background: hsla(0, 0%, 100%, 0.86);
+    border: 1px solid hsla(36, 12%, 84%, 0.85);
+    border-radius: 999px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(12px);
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+  .hero-video-play:hover {
+    transform: translateX(-50%) translateY(-1px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-lg);
+  }
+  .hero-video-play:focus-visible {
+    outline: 2px solid hsla(148, 20%, 42%, 0.35);
+    outline-offset: 3px;
+  }
+  .hero-video-play-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--sage-soft), var(--sage));
+    position: relative;
+    box-shadow: 0 10px 22px -12px hsla(148, 16%, 33%, 0.7);
+  }
+  .hero-video-play-icon::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 11px;
+    border-left: 10px solid #F5F3EE;
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+  }
+  .hero-video-shell:not(.is-paused) .hero-video-play-icon::before {
+    left: 12px;
+    top: 10px;
+    width: 4px;
+    height: 14px;
+    border: 0;
+    background: #F5F3EE;
+    box-shadow: 8px 0 0 0 #F5F3EE;
+  }
+  .hero-video-play-text strong,
+  .hero-video-play-text span {
+    display: block;
+  }
+  .hero-video-play-text strong {
+    font-size: 12px;
+    color: var(--ink);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .hero-video-play-text span {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .hero-story {
+    padding: 28px 0 44px;
+  }
+  .hero-story-card {
+    background: hsla(0, 0%, 100%, 0.62);
+    border: 1px solid var(--border-soft);
+    border-radius: 28px;
+    padding: 38px 42px;
+    box-shadow: 0 22px 55px -42px rgba(71, 71, 63, 0.32);
+    backdrop-filter: blur(10px);
+  }
+  .hero-story-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+    gap: 44px;
+    align-items: start;
+  }
+  .hero-story-side {
+    padding-left: 24px;
+    border-left: 1px solid var(--border-soft);
+  }
+  .hero-story-side .hero-actions {
+    margin-top: 0;
+  }
+  .tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px 6px 6px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: 12px; font-weight: 500;
+    color: var(--ink-soft);
+    box-shadow: var(--shadow-sm);
+  }
+  .tag-dot {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px;
+    background: var(--sage-tint);
+    color: var(--sage-deep);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700;
+    border-radius: 50%;
+  }
+  .tag em {
+    color: var(--sage-deep);
+    font-style: normal;
+    font-weight: 600;
+  }
+  h1.hero-h {
+    margin-top: 24px;
+    font-family: 'Manrope', sans-serif;
+    font-size: clamp(40px, 5.5vw, 72px);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+  }
+  h1.hero-h .accent {
+    color: var(--sage);
+    font-style: italic;
+    font-weight: 700;
+  }
+  .hero-sub {
+    margin-top: 24px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    max-width: 520px;
+    font-weight: 400;
+  }
+  .hero-actions {
+    margin-top: 32px;
+    display: flex; gap: 12px;
+    align-items: center;
+  }
+  .hero-meta {
+    margin-top: 44px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border-soft);
+    display: flex; gap: 40px;
+    align-items: center;
+  }
+  .hero-meta-item { display: flex; flex-direction: column; gap: 4px; }
+  .hero-meta-item .n {
+    font-family: 'Manrope', sans-serif;
+    font-size: 24px; font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-meta-item .n small {
+    font-size: 14px;
+    color: var(--ink-dim);
+    font-weight: 500;
+  }
+  .hero-meta-item .l {
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .hero-meta-divider {
+    width: 1px; height: 36px; background: var(--border);
+  }
+
+  /* ── DASHBOARD MOCKUP ───────────────────────────── */
+  .mockup {
+    position: relative;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow-xl);
+    transform-origin: center;
+    animation: reelFloat 7s ease-in-out infinite;
+    margin-left: auto;
+    width: min(100%, 720px);
+  }
+  .mockup::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 17px;
+    background: linear-gradient(180deg, hsla(148, 30%, 60%, 0.4) 0%, transparent 40%);
+    z-index: -1;
+    filter: blur(8px);
+    opacity: 0.5;
+  }
+  .mockup-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-soft);
+    margin-bottom: 18px;
+  }
+  .mockup-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px; font-weight: 600;
+    color: var(--ink);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .mockup-title .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--sage);
+    box-shadow: 0 0 0 3px var(--sage-tint);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+  .mockup-period {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 500;
+    color: var(--ink-soft);
+    padding: 5px 11px;
+    background: var(--bg-muted);
+    border: 1px solid var(--border-soft);
+    border-radius: 100px;
+  }
+  .mockup-kpi {
+    background: var(--bg-muted);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+  .mockup-kpi:nth-of-type(1) {
+    animation: panelPulse 7s ease-in-out infinite;
+  }
+  .mockup-kpi-lbl {
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .mockup-kpi-val {
+    font-family: 'Manrope', sans-serif;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.03em;
+    display: flex; align-items: baseline; gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mockup-kpi-val .delta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; font-weight: 600;
+    color: var(--sage);
+    padding: 3px 9px;
+    background: var(--sage-tint);
+    border-radius: 6px;
+    letter-spacing: -0.01em;
+  }
+  .mockup-kpi-val .delta.down {
+    color: var(--terracota);
+    background: var(--terracota-tint);
+  }
+  .mockup-kpi-sub {
+    display: flex; justify-content: space-between;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 12px;
+  }
+  .mockup-kpi-sub:not(:first-of-type) {
+    margin-top: 6px;
+    padding-top: 0;
+    border-top: none;
+  }
+  .mockup-kpi-sub .k { color: var(--ink-dim); font-weight: 500; }
+  .mockup-kpi-sub .v {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--ink);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .mockup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mockup-mini {
+    background: var(--bg-raised);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .mockup-mini-top {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .mk-chip {
+    font-family: 'Manrope', sans-serif;
+    font-size: 10px; font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+    letter-spacing: 0.03em;
+    color: #fff;
+  }
+  .mk-chip.ml { background: var(--mk-ml); }
+  .mk-chip.sh { background: var(--mk-shp); }
+  .mk-chip.am { background: var(--mk-amz); }
+  .mk-chip.mg { background: var(--mk-mgl); }
+  .mockup-mini-delta-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 600;
+    color: var(--sage);
+  }
+  .mockup-mini-delta-badge.warn { color: var(--gold); }
+  .mockup-mini-val {
+    font-family: 'Manrope', sans-serif;
+    font-size: 19px; font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .mockup-mini-meta {
+    font-size: 11px;
+    color: var(--ink-dim);
+    margin-top: 5px;
+    font-weight: 500;
+  }
+
+  /* bar sparkline */
+  .spark {
+    height: 32px;
+    display: flex; align-items: flex-end;
+    gap: 3px;
+    margin-top: 14px;
+  }
+  .spark .b {
+    flex: 1; border-radius: 2px 2px 0 0;
+    background: var(--sage);
+    opacity: 0.9;
+    animation: equalize 1.8s ease-in-out infinite;
+  }
+  .spark .b.dim { background: var(--border); opacity: 1; }
+  .spark .b:nth-child(2n) { animation-delay: 0.2s; }
+  .spark .b:nth-child(3n) { animation-delay: 0.35s; }
+  .spark .b:nth-child(4n) { animation-delay: 0.5s; }
+
+  @keyframes reelFloat {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-10px) scale(1.005); }
+  }
+  @keyframes spinSlow {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  @keyframes introCardReveal {
+    0%, 8% { opacity: 0; transform: translateY(28px) scale(0.98); }
+    16%, 76% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes sceneCycle {
+    0%, 4% { opacity: 0; transform: translateY(18px) scale(0.985); }
+    9%, 27% { opacity: 1; transform: translateY(0) scale(1); }
+    31%, 100% { opacity: 0; transform: translateY(-12px) scale(1.01); }
+  }
+  @keyframes copyReveal {
+    0%, 6% { opacity: 0; transform: translateY(10px); }
+    11%, 24% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes visualReveal {
+    0%, 8% { opacity: 0; transform: translateY(18px) scale(0.985); }
+    14%, 25% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes lineFadeUp {
+    0%, 4% { opacity: 0; transform: translateY(14px); }
+    9%, 27% { opacity: 1; transform: translateY(0); }
+    31%, 100% { opacity: 0; transform: translateY(-6px); }
+  }
+  @keyframes panelPulse {
+    0%, 100% { box-shadow: inset 0 0 0 0 hsla(148, 20%, 75%, 0.0), var(--shadow-sm); }
+    50% { box-shadow: inset 0 0 0 1px hsla(148, 20%, 75%, 0.28), 0 16px 32px -24px rgba(71, 71, 63, 0.22); }
+  }
+  @keyframes equalize {
+    0%, 100% { transform: scaleY(0.82); transform-origin: bottom; }
+    50% { transform: scaleY(1.08); transform-origin: bottom; }
+  }
+  @keyframes arrowPulse {
+    0%, 100% { transform: translateX(0); box-shadow: 0 18px 32px -26px rgba(71, 71, 63, 0.4); }
+    50% { transform: translateX(4px); box-shadow: 0 22px 36px -24px rgba(71, 71, 63, 0.48); }
+  }
+  @keyframes flowTransfer {
+    0% { transform: translate(0, -50%) scale(0.88); opacity: 0; }
+    12% { opacity: 1; }
+    82% { opacity: 1; }
+    100% { transform: translate(calc(100% + 54px), -50%) scale(1); opacity: 0; }
+  }
+  @keyframes drawMiniLine {
+    0%, 12% { stroke-dashoffset: 300; }
+    38%, 100% { stroke-dashoffset: 0; }
+  }
+  @keyframes dotPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.18); opacity: 0.88; }
+  }
+  @keyframes barBreath {
+    0%, 100% { filter: saturate(1); transform: scaleX(1); transform-origin: left; }
+    50% { filter: saturate(1.18); transform: scaleX(1.04); transform-origin: left; }
+  }
+
+  /* ── MARKETPLACE BELT ───────────────────────────── */
+  .belt {
+    padding: 48px 0;
+    border-top: 1px solid var(--border-soft);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .belt-label {
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 28px;
+    font-weight: 500;
+  }
+  .belt-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .belt-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 18px 20px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.2s;
+  }
+  .belt-item:hover {
+    border-color: var(--border);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+  .belt-item-logo {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Manrope', sans-serif;
+    font-size: 12px; font-weight: 800;
+    color: #F5F3EE;
+    flex-shrink: 0;
+    letter-spacing: -0.02em;
+  }
+  .belt-item-logo.ml { background: var(--mk-ml); }
+  .belt-item-logo.sh { background: var(--mk-shp); }
+  .belt-item-logo.am { background: var(--mk-amz); }
+  .belt-item-logo.mg { background: var(--mk-mgl); }
+  .belt-item-name {
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px; font-weight: 600;
+    color: var(--ink);
+  }
+  .belt-item-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--sage);
+    margin-left: auto;
+    display: flex; align-items: center; gap: 5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .belt-item-status::before {
+    content: ''; width: 5px; height: 5px;
+    background: var(--sage); border-radius: 50%;
+    box-shadow: 0 0 0 3px var(--sage-tint);
+  }
+
+  /* ── FEATURES ─────────────────────────────────────── */
+  .features { padding: 112px 0; }
+  .section-head {
+    max-width: 720px;
+    margin: 0 auto 72px;
+    text-align: center;
+  }
+  .section-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--sage-deep);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+  .section-head h2 {
+    font-family: 'Manrope', sans-serif;
+    font-size: clamp(32px, 4vw, 48px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  .section-head h2 em {
+    color: var(--sage);
+    font-style: italic;
+    font-weight: 700;
+  }
+  .section-head p {
+    margin-top: 16px;
+    font-size: 16px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+
+  .feats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .feat {
+    background: var(--bg-raised);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 32px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.2s;
+  }
+  .feat:hover {
+    border-color: var(--border);
+    box-shadow: var(--shadow);
+    transform: translateY(-2px);
+  }
+  .feat-icon {
+    width: 42px; height: 42px;
+    background: var(--sage-tint);
+    border: 1px solid hsla(148, 20%, 75%, 0.4);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Manrope', sans-serif;
+    font-size: 14px; font-weight: 700;
+    color: var(--sage-deep);
+    margin-bottom: 24px;
+    letter-spacing: -0.01em;
+  }
+  .feat h3 {
+    font-family: 'Manrope', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+    color: var(--ink);
+  }
+  .feat > p {
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    margin-bottom: 22px;
+  }
+  .feat-visual {
+    background: var(--bg-muted);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .feat-visual-row {
+    display: flex; justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-soft);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .feat-visual-row:last-child { border-bottom: none; }
+  .feat-visual-row .k { color: var(--ink-dim); font-weight: 500; }
+  .feat-visual-row .v { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 500; }
+  .feat-visual-row .v.up { color: var(--sage); font-weight: 600; }
+  .feat-visual-row .v.warn { color: var(--terracota); font-weight: 600; }
+  .feat-visual-row .v.alert { color: var(--gold); font-weight: 600; }
+  .feat-visual-row .v.dim { color: var(--ink-soft); }
+
+  .feat.wide { grid-column: span 2; }
+  .feat.wide-content {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 32px;
+    align-items: center;
+  }
+
+  /* ── HOW ───────────────────────────────────────────── */
+  .how {
+    padding: 112px 0;
+    border-top: 1px solid var(--border-soft);
+  }
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    position: relative;
+  }
+  .steps-grid::before {
+    content: ''; position: absolute;
+    left: 40px; right: 40px; top: 28px;
+    height: 1px;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      var(--sage) 20%,
+      var(--sage) 80%,
+      transparent 100%);
+    opacity: 0.3;
+  }
+  .step {
+    position: relative;
+    padding-top: 72px;
+  }
+  .step-mark {
+    position: absolute; top: 0; left: 0;
+    width: 56px; height: 56px;
+    background: var(--bg-raised);
+    border: 1px solid var(--sage);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Manrope', sans-serif;
+    font-size: 17px;
+    color: var(--sage);
+    font-weight: 700;
+    box-shadow: 0 0 0 4px var(--bg), 0 8px 20px -6px hsla(148, 16%, 33%, 0.3);
+  }
+  .step h3 {
+    font-family: 'Manrope', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+    color: var(--ink);
+  }
+  .step p {
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+  .step-code {
+    margin-top: 20px;
+    padding: 14px 16px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    line-height: 1.75;
+    box-shadow: var(--shadow-sm);
+  }
+  .step-code .comment { color: var(--ink-faint); }
+  .step-code .hl { color: var(--sage-deep); font-weight: 600; }
+  .step-code .str { color: var(--terracota); }
+
+  /* ── STATS ────────────────────────────────────────── */
+  .stats {
+    padding: 96px 0;
+    border-top: 1px solid var(--border-soft);
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .stat {
+    background: var(--bg-raised);
+    padding: 40px 32px;
+  }
+  .stat .n {
+    font-family: 'Manrope', sans-serif;
+    font-size: 52px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .stat .n.hl { color: var(--sage); }
+  .stat .n .u {
+    font-size: 20px;
+    margin-left: 4px;
+    color: var(--ink-dim);
+    font-weight: 500;
+  }
+  .stat .l {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    max-width: 220px;
+  }
+
+  /* ── CTA ──────────────────────────────────────────── */
+  .cta {
+    padding: 128px 0;
+    text-align: center;
+    position: relative;
+  }
+  .cta::before {
+    content: '';
+    position: absolute;
+    inset: 20% 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 50% 50%, hsla(148, 25%, 55%, 0.1) 0%, transparent 70%);
+    z-index: -1;
+  }
+  .cta h2 {
+    font-family: 'Manrope', sans-serif;
+    font-size: clamp(40px, 5vw, 64px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    max-width: 820px;
+    margin: 0 auto;
+    color: var(--ink);
+  }
+  .cta h2 em {
+    color: var(--sage);
+    font-style: italic;
+    font-weight: 700;
+  }
+  .cta p {
+    margin-top: 20px;
+    font-size: 17px;
+    color: var(--ink-soft);
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .cta .hero-actions { justify-content: center; margin-top: 36px; }
+
+  /* ── FOOTER ───────────────────────────────────────── */
+  footer {
+    padding: 56px 0 32px;
+    border-top: 1px solid var(--border-soft);
+    background: var(--bg-raised);
+  }
+  .foot-top {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 48px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .foot-top h4 {
+    font-family: 'Manrope', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin-bottom: 16px;
+    font-weight: 700;
+  }
+  .foot-top ul { list-style: none; }
+  .foot-top li { margin-bottom: 10px; }
+  .foot-top a {
+    color: var(--ink-soft);
+    font-size: 13px;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .foot-top a:hover { color: var(--sage); }
+  .foot-desc {
+    font-size: 13px;
+    color: var(--ink-soft);
+    max-width: 340px;
+    line-height: 1.65;
+    margin-top: 18px;
+  }
+  .foot-bottom {
+    padding-top: 28px;
+    display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.04em;
+  }
+
+  @media (max-width: 960px) {
+    .hero-inner, .belt-row, .feats, .steps-grid, .stats-grid, .foot-top { grid-template-columns: 1fr !important; }
+    .feat.wide { grid-column: span 1; }
+    .feat.wide-content { grid-template-columns: 1fr; }
+    .steps-grid::before { display: none; }
+    .hero-meta { flex-wrap: wrap; gap: 24px; }
+    .wrap { padding: 0 24px; }
+    .hero-video-shell {
+      min-height: 780px;
+      padding-bottom: 104px;
+    }
+    .hero-video-frame,
+    .hero-video-stage,
+    .scene-deck,
+    .scene-inner,
+    .scene-flow-layout { min-height: 680px; }
+    .hero-video-stage {
+      padding-bottom: 88px;
+    }
+    .scene-copy,
+    .scene--intro .scene-copy,
+    .scene--problem .scene-copy,
+    .scene--outro .scene-copy,
+    .scene-flow-copy,
+    .scene-visual,
+    .outro-dashboard {
+      position: relative;
+      inset: auto;
+      left: auto;
+      right: auto;
+      top: auto;
+      bottom: auto;
+      max-width: none;
+      width: 100%;
+    }
+    .scene-inner,
+    .scene--intro .scene-inner,
+    .scene--problem .scene-inner {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 24px;
+      padding: 0;
+    }
+    .scene-copy,
+    .scene--problem .scene-copy { max-width: none; }
+    .scene--problem .scene-copy,
+    .scene--problem .scene-title,
+    .scene--problem .scene-eyebrow,
+    .scene--problem .scene-body {
+      text-align: left;
+      margin-left: 0;
+    }
+    .scene-visual { min-height: auto; width: 100%; }
+    .scene-flow-layout {
+      display: flex;
+      gap: 24px;
+      padding: 0 0 88px;
+    }
+    .scene-flow { 
+      position: relative;
+      left: auto;
+      right: auto;
+      bottom: auto;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-top: 0;
+    }
+    .signal-cloud {
+      width: min(100%, 420px);
+      margin-inline: auto;
+    }
+    .problem-map {
+      width: 100%;
+      min-height: auto;
+      display: grid;
+      gap: 14px;
+    }
+    .problem-origin,
+    .problem-path {
+      position: relative;
+      left: auto;
+      top: auto;
+      width: auto;
+      transform: none;
+    }
+    .problem-origin::after,
+    .problem-path::before,
+    .problem-path::after { display: none; }
+    .marketplace-stack,
+    .dashboard-grid { grid-template-columns: 1fr; }
+    .scene-problem-visual { min-height: auto; }
+    .problem-route,
+    .problem-alert {
+      position: relative;
+      inset: auto;
+      left: auto;
+      right: auto;
+      top: auto;
+      bottom: auto;
+      width: auto;
+      transform: none;
+    }
+    .chaos-thread { display: none; }
+    .flow-stage { min-height: 150px; }
+    .dashboard-stage { width: 100%; }
+    .hero-video-play { left: 50%; bottom: 54px; }
+    .hero-story-card { padding: 32px 28px; }
+    .hero-story-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .hero-story-side {
+      padding-left: 0;
+      border-left: none;
+      border-top: 1px solid var(--border-soft);
+      padding-top: 24px;
+    }
+    .nav {
+      flex-wrap: wrap;
+      justify-content: center;
+      border-radius: 32px;
+      padding: 16px 18px;
+    }
+    .nav-links {
+      order: 3;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      padding-top: 4px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    header { padding: 14px 0 8px; }
+    .wrap { padding: 0 18px; }
+    .hero { padding-top: 40px; }
+    .nav {
+      border-radius: 28px;
+      gap: 16px;
+      padding: 14px;
+    }
+    .hero-video-shell {
+      min-height: 720px;
+      padding-bottom: 92px;
+    }
+    .hero-video-frame,
+    .hero-video-stage,
+    .scene-deck,
+    .scene-inner,
+    .scene-flow-layout { min-height: 620px; }
+    .hero-video-stage { padding-bottom: 78px; }
+    .scene-title,
+    .presentation-title { font-size: clamp(38px, 12vw, 48px); max-width: none; }
+    .scene-body { font-size: 15px; max-width: none; }
+    .signal-core strong { font-size: 26px; }
+    .signal-core span { font-size: 13px; }
+    .signal-page { width: 138px; }
+    .signal-page-address { font-size: 8px; }
+    .problem-route { padding: 14px 16px; }
+    .marketplace-card {
+      padding: 12px 14px;
+      border-radius: 14px;
+    }
+    .marketplace-card h3 {
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+    .flow-stage { min-height: 132px; }
+    .flow-pill { font-size: 9px; padding: 5px 8px; }
+    .dashboard-title { font-size: 20px; }
+    .dashboard-panel-value { font-size: 28px; }
+    .hero-video-play {
+      left: 50%;
+      right: auto;
+      bottom: 44px;
+      justify-content: center;
+    }
+    .hero-story-card { padding: 24px 20px; border-radius: 22px; }
+    .brand { width: 100%; justify-content: center; font-size: 24px; }
+    .nav-right { width: 100%; justify-content: center; }
+    .nav-links {
+      font-size: 12px;
+      gap: 10px 16px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient"></div>
+<div class="grid-bg"></div>
+
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="#" class="brand" aria-label="StockBoard">StockBoard</a>
+      <ul class="nav-links">
+        <li><a href="#produto">Produto</a></li>
+        <li><a href="#integracoes">Integrações</a></li>
+        <li><a href="#preco">Preço</a></li>
+        <li><a href="#changelog">Changelog</a></li>
+        <li><a href="#docs">Docs</a></li>
+      </ul>
+      <div class="nav-right">
+        <a href="#signin">Entrar</a>
+        <a href="#start" class="btn btn-primary">Começar grátis →</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-inner">
+      <div class="hero-video-shell" id="heroReel">
+        <div class="hero-video-frame">
+          <div class="hero-video-stage">
+            <div class="scene-deck">
+              <section class="scene scene--intro">
+                <div class="scene-inner">
+                  <div class="scene-copy">
+                    <div class="scene-eyebrow">Cena 01 · Introdução</div>
+                    <h2 class="scene-title type-stack">
+                      <span class="type-line" style="--line-delay: 0.6s; --steps: 22;">Seu negócio cresce</span>
+                      <span class="type-line" style="--line-delay: 1.2s; --steps: 21;">em muitos canais.</span>
+                      <span class="type-line" style="--line-delay: 1.8s; --steps: 20;"><em>A leitura</em></span>
+                      <span class="type-line" style="--line-delay: 2.4s; --steps: 28;"><em>ainda chega quebrada.</em></span>
+                    </h2>
+                    <p class="scene-body type-stack">
+                      <span class="type-line" style="--line-delay: 3.4s; --steps: 35;">O StockBoard resolve a parte invisível da operação:</span>
+                      <span class="type-line" style="--line-delay: 4.1s; --steps: 37;">quatro abas, quatro leituras, uma única venda no centro.</span>
+                    </p>
+                  </div>
+                  <div class="scene-visual scene-intro-visual" aria-hidden="true">
+                    <div class="signal-cloud">
+                      <div class="signal-orbit"></div>
+                      <div class="signal-orbit"></div>
+                      <div class="signal-page ml">
+                        <div class="signal-page-browser">
+                          <div class="signal-page-tabs">
+                            <div class="signal-page-controls">
+                              <span class="signal-page-control"></span>
+                              <span class="signal-page-control"></span>
+                              <span class="signal-page-control"></span>
+                            </div>
+                            <span class="signal-page-tab active"></span>
+                            <span class="signal-page-tab"></span>
+                            <span class="signal-page-tab"></span>
+                          </div>
+                          <div class="signal-page-address">Mercado Livre / pedidos</div>
+                        </div>
+                        <div class="signal-page-body">
+                          <div class="signal-page-head">
+                            <span class="signal-page-chip">ML</span>
+                            <span>aba pedidos</span>
+                          </div>
+                          <div class="signal-page-preview">
+                            <div class="signal-page-header"></div>
+                            <div class="signal-page-grid">
+                              <div class="signal-page-sidebar"></div>
+                              <div class="signal-page-lines">
+                                <div class="signal-page-line"></div>
+                                <div class="signal-page-line mid"></div>
+                                <div class="signal-page-line short"></div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="signal-page-foot">
+                            <span class="signal-page-kicker">pedido bruto</span>
+                            <div class="signal-page-metric">R$ 89,90</div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="signal-page sh">
+                        <div class="signal-page-browser">
+                          <div class="signal-page-tabs">
+                            <div class="signal-page-controls">
+                              <span class="signal-page-control"></span>
+                              <span class="signal-page-control"></span>
+                              <span class="signal-page-control"></span>
+                            </div>
+                            <span class="signal-page-tab active"></span>
+                            <span class="signal-page-tab"></span>
+                            <span class="signal-page-tab"></span>
+                          </div>
+                          <div class="signal-page-address">Shopee / financeiro</div>
+                        </div>
+                        <div class="signal-page-body">
+                          <div class="signal-page-head">
+                            <span class="signal-page-chip">SHP</span>
+                            <span>aba taxas</span>
+                          </div>
+                          <div class="signal-page-preview">
+                            <div class="signal-page-header"></div>
+                            <div class="signal-page-grid">
+                              <div class="signal-page-sidebar"></div>
+                              <div class="signal-page-lines">
+                                <div class="signal-page-line"></div>
+                                <div class="signal-page-line mid"></div>
+                                <div class="signal-page-line short"></div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="signal-page-foot">
+                            <span class="signal-page-kicker">taxas e frete</span>
+                            <div class="signal-page-metric">R$ 19,09</div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="signal-page am">
+                        <div class="signal-page-browser">
+                          <div class="signal-page-tabs">
+                            <div class="signal-page-controls">
+                              <span class="signal-page-control"></span>
+                              <span class="signal-page-control"></span>
+                              <span class="signal-page-control"></span>
+                            </div>
+                            <span class="signal-page-tab active"></span>
+                            <span class="signal-page-tab"></span>
+                            <span class="signal-page-tab"></span>
+                          </div>
+                          <div class="signal-page-address">Amazon / ocorrências</div>
+                        </div>
+                        <div class="signal-page-body">
+                          <div class="signal-page-head">
+                            <span class="signal-page-chip">AMZ</span>
+                            <span>aba alertas</span>
+                          </div>
+                          <div class="signal-page-preview">
+                            <div class="signal-page-header"></div>
+                            <div class="signal-page-grid">
+                              <div class="signal-page-sidebar"></div>
+                              <div class="signal-page-lines">
+                                <div class="signal-page-line"></div>
+                                <div class="signal-page-line mid"></div>
+                                <div class="signal-page-line short"></div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="signal-page-foot">
+                            <span class="signal-page-kicker">evento bruto</span>
+                            <div class="signal-page-metric">mismatch</div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="signal-page mg">
+                        <div class="signal-page-browser">
+                          <div class="signal-page-tabs">
+                            <div class="signal-page-controls">
+                              <span class="signal-page-control"></span>
+                              <span class="signal-page-control"></span>
+                              <span class="signal-page-control"></span>
+                            </div>
+                            <span class="signal-page-tab active"></span>
+                            <span class="signal-page-tab"></span>
+                            <span class="signal-page-tab"></span>
+                          </div>
+                          <div class="signal-page-address">Magalu / repasses</div>
+                        </div>
+                        <div class="signal-page-body">
+                          <div class="signal-page-head">
+                            <span class="signal-page-chip">MGL</span>
+                            <span>aba repasse</span>
+                          </div>
+                          <div class="signal-page-preview">
+                            <div class="signal-page-header"></div>
+                            <div class="signal-page-grid">
+                              <div class="signal-page-sidebar"></div>
+                              <div class="signal-page-lines">
+                                <div class="signal-page-line"></div>
+                                <div class="signal-page-line mid"></div>
+                                <div class="signal-page-line short"></div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="signal-page-foot">
+                            <span class="signal-page-kicker">janela líquida</span>
+                            <div class="signal-page-metric">D+2</div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="signal-core">
+                        <div class="signal-core-label">Leitura consolidada</div>
+                        <strong>Uma venda,<br>uma história só.</strong>
+                        <span>Da coleta ao painel, o produto traduz o caos operacional antes que ele chegue à decisão.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="scene scene--problem">
+                <div class="scene-inner">
+                  <div class="scene-visual scene-problem-visual" aria-hidden="true">
+                    <div class="problem-noise-stage">
+                      <article class="noise-source ml">
+                        <div class="problem-route-top">
+                          <span class="problem-chip">Taxas</span>
+                          <span class="problem-badge">sinal</span>
+                        </div>
+                        <div class="noise-source-window">
+                          <strong>Taxas extras</strong>
+                          <p>custos entram separados do restante da venda.</p>
+                        </div>
+                      </article>
+                      <article class="noise-source sh">
+                        <div class="problem-route-top">
+                          <span class="problem-chip">Pedidos</span>
+                          <span class="problem-badge">sinal</span>
+                        </div>
+                        <div class="noise-source-window">
+                          <strong>Pedido cancelado</strong>
+                          <p>status e valor mudam noutro contexto operacional.</p>
+                        </div>
+                      </article>
+                      <article class="noise-source am">
+                        <div class="problem-route-top">
+                          <span class="problem-chip">Alertas</span>
+                          <span class="problem-badge">sinal</span>
+                        </div>
+                        <div class="noise-source-window">
+                          <strong>Divergência</strong>
+                          <p>ocorrências e exceções pedem mais interpretação.</p>
+                        </div>
+                      </article>
+                      <article class="noise-source mg">
+                        <div class="problem-route-top">
+                          <span class="problem-chip">Repasses</span>
+                          <span class="problem-badge">sinal</span>
+                        </div>
+                        <div class="noise-source-window">
+                          <strong>Prazo de repasse</strong>
+                          <p>liquidação e caixa chegam por outro caminho.</p>
+                        </div>
+                      </article>
+                      <div class="noise-line ml"></div>
+                      <div class="noise-line sh"></div>
+                      <div class="noise-line am"></div>
+                      <div class="noise-line mg"></div>
+                      <div class="noise-chip a">taxa</div>
+                      <div class="noise-chip b">frete</div>
+                      <div class="noise-chip c">sku</div>
+                      <div class="noise-chip d">repasse</div>
+                      <div class="noise-chip e">evento</div>
+                      <div class="noise-chip f">margem?</div>
+                      <div class="problem-persona">
+                        <div class="problem-persona-avatar"></div>
+                        <div class="problem-persona-label">Cliente</div>
+                        <strong class="problem-persona-value">Recebe ruído.</strong>
+                        <div class="problem-persona-copy">Quatro plataformas falam ao mesmo tempo. A decisão fica emaranhada antes de virar leitura.</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="scene-copy">
+                    <div class="scene-eyebrow">Cena 02 · Ruído</div>
+                    <h2 class="scene-title type-stack">
+                      <span class="type-line" style="--line-delay: 0.6s; --steps: 22;">O cliente recebe</span>
+                      <span class="type-line" style="--line-delay: 1.2s; --steps: 26;">ruído de muitos lados</span>
+                      <span class="type-line" style="--line-delay: 1.8s; --steps: 21;"><em>antes de entender</em></span>
+                      <span class="type-line" style="--line-delay: 2.4s; --steps: 15;"><em>a operação.</em></span>
+                    </h2>
+                    <p class="scene-body type-stack">
+                      <span class="type-line" style="--line-delay: 3.4s; --steps: 36;">Pedidos, taxas, repasses e eventos chegam em trilhos</span>
+                      <span class="type-line" style="--line-delay: 4.1s; --steps: 33;">separados e embaralham a tomada de decisão.</span>
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              <section class="scene scene--flow">
+                <div class="scene-inner scene-flow-layout">
+                  <div class="scene-copy scene-flow-copy">
+                    <div class="scene-eyebrow">Cena 03 · Interpretação</div>
+                    <h2 class="scene-title type-stack">
+                      <span class="type-line" style="--line-delay: 0.6s; --steps: 28;">Os sinais deixam os marketplaces</span>
+                      <span class="type-line" style="--line-delay: 1.2s; --steps: 26;">e entram no StockBoard</span>
+                      <span class="type-line" style="--line-delay: 1.8s; --steps: 20;"><em>como uma leitura</em></span>
+                      <span class="type-line" style="--line-delay: 2.4s; --steps: 15;"><em>pronta para decidir.</em></span>
+                    </h2>
+                    <p class="scene-body type-stack">
+                      <span class="type-line" style="--line-delay: 3.4s; --steps: 38;">O StockBoard cruza os eventos, normaliza os nomes</span>
+                      <span class="type-line" style="--line-delay: 4.1s; --steps: 39;">e entrega um painel menor, mais claro e mais útil.</span>
+                    </p>
+                  </div>
+                  <div class="scene-flow">
+                    <div class="marketplace-stack" aria-hidden="true">
+                      <article class="marketplace-card">
+                        <div class="marketplace-card-top">
+                          <span class="marketplace-chip ml">Mercado Livre</span>
+                          <span class="marketplace-badge">origem</span>
+                        </div>
+                        <h3>Pedido + taxa</h3>
+                        <div class="marketplace-lines">
+                          <div class="marketplace-line"><span>gross</span><span class="v">R$ 89,90</span></div>
+                          <div class="marketplace-line"><span>fee</span><span class="v">R$ 11,69</span></div>
+                        </div>
+                      </article>
+                      <article class="marketplace-card">
+                        <div class="marketplace-card-top">
+                          <span class="marketplace-chip sh">Shopee</span>
+                          <span class="marketplace-badge">origem</span>
+                        </div>
+                        <h3>Repasse + subsídio</h3>
+                        <div class="marketplace-lines">
+                          <div class="marketplace-line"><span>escrow</span><span class="v">settled</span></div>
+                          <div class="marketplace-line"><span>ship</span><span class="v">R$ 7,40</span></div>
+                        </div>
+                      </article>
+                    </div>
+
+                    <div class="flow-stage" aria-hidden="true">
+                      <div class="flow-rail">
+                        <span class="flow-label">interpreta</span>
+                        <span class="flow-pill">pedido</span>
+                        <span class="flow-pill is-mid">taxa</span>
+                        <span class="flow-pill is-low">repasse</span>
+                      </div>
+                    </div>
+
+                    <div class="dashboard-stage">
+                      <section class="dashboard-card" aria-label="Dashboard consolidado StockBoard">
+                        <div class="dashboard-card-top">
+                          <div>
+                            <div class="dashboard-sub">Painel consolidado</div>
+                            <div class="dashboard-title">Tudo converge para uma leitura só.</div>
+                          </div>
+                          <div class="dashboard-pill">normalizado</div>
+                        </div>
+
+                        <div class="dashboard-grid">
+                          <div class="dashboard-panel">
+                            <div class="dashboard-panel-label">Margem consolidada</div>
+                            <div class="dashboard-panel-value">R$ 142.847<small>+12,4%</small></div>
+                            <div class="dashboard-chart" aria-hidden="true">
+                              <svg viewBox="0 0 280 128">
+                                <line class="grid" x1="0" y1="24" x2="280" y2="24"></line>
+                                <line class="grid" x1="0" y1="64" x2="280" y2="64"></line>
+                                <line class="grid" x1="0" y1="104" x2="280" y2="104"></line>
+                                <path class="area" d="M10 98 C44 92, 70 80, 98 82 S150 56, 178 60 S224 34, 252 30 S268 20, 270 18 L270 128 L10 128 Z"></path>
+                                <path class="line" d="M10 98 C44 92, 70 80, 98 82 S150 56, 178 60 S224 34, 252 30 S268 20, 270 18"></path>
+                                <circle class="dot" cx="98" cy="82" r="4"></circle>
+                                <circle class="dot" cx="178" cy="60" r="4"></circle>
+                                <circle class="dot" cx="252" cy="30" r="4"></circle>
+                              </svg>
+                            </div>
+                          </div>
+
+                          <div class="dashboard-panel">
+                            <div class="dashboard-panel-label">Resumo final</div>
+                            <div class="dashboard-panel-list">
+                              <div class="dashboard-panel-row"><span>receita</span><strong>R$ 847.230</strong></div>
+                              <div class="dashboard-panel-row"><span>reconciliado</span><strong>99,3%</strong></div>
+                              <div class="dashboard-panel-row"><span>alertas</span><strong>03</strong></div>
+                            </div>
+                            <div class="dashboard-bars">
+                              <div class="dashboard-bar-item"><span>Mercado</span><div class="dashboard-bar" style="--w:78%"></div><strong>31%</strong></div>
+                              <div class="dashboard-bar-item"><span>Shopee</span><div class="dashboard-bar" style="--w:64%"></div><strong>24%</strong></div>
+                              <div class="dashboard-bar-item"><span>Amazon</span><div class="dashboard-bar" style="--w:41%"></div><strong>18%</strong></div>
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="scene scene--outro">
+                <div class="scene-inner">
+                  <div class="outro-dashboard">
+                    <section class="dashboard-card" aria-label="Painel final StockBoard">
+                      <div class="dashboard-card-top">
+                        <div>
+                          <div class="dashboard-sub">Painel completo</div>
+                          <div class="dashboard-title">Tudo interpretado. Tudo bonito. Tudo acionável.</div>
+                        </div>
+                        <div class="dashboard-pill">ao vivo</div>
+                      </div>
+
+                      <div class="dashboard-grid">
+                        <div class="dashboard-panel">
+                          <div class="dashboard-panel-label">Margem por período</div>
+                          <div class="dashboard-panel-value">R$ 218.430<small>+18,2%</small></div>
+                          <div class="dashboard-chart" aria-hidden="true">
+                            <svg viewBox="0 0 280 128">
+                              <line class="grid" x1="0" y1="24" x2="280" y2="24"></line>
+                              <line class="grid" x1="0" y1="64" x2="280" y2="64"></line>
+                              <line class="grid" x1="0" y1="104" x2="280" y2="104"></line>
+                              <path class="area" d="M10 104 C40 100, 68 88, 96 80 S150 66, 176 62 S218 34, 248 28 S266 20, 270 16 L270 128 L10 128 Z"></path>
+                              <path class="line" d="M10 104 C40 100, 68 88, 96 80 S150 66, 176 62 S218 34, 248 28 S266 20, 270 16"></path>
+                              <circle class="dot" cx="96" cy="80" r="4"></circle>
+                              <circle class="dot" cx="176" cy="62" r="4"></circle>
+                              <circle class="dot" cx="248" cy="28" r="4"></circle>
+                            </svg>
+                          </div>
+                        </div>
+
+                        <div class="dashboard-panel">
+                          <div class="dashboard-panel-label">Resumo operacional</div>
+                          <div class="dashboard-panel-list">
+                            <div class="dashboard-panel-row"><span>pedidos reconciliados</span><strong>14.203</strong></div>
+                            <div class="dashboard-panel-row"><span>marketplaces ativos</span><strong>04 canais</strong></div>
+                            <div class="dashboard-panel-row"><span>alertas abertos</span><strong>02 críticos</strong></div>
+                          </div>
+                          <div class="dashboard-bars">
+                            <div class="dashboard-bar-item"><span>Mercado Livre</span><div class="dashboard-bar" style="--w:82%"></div><strong>32%</strong></div>
+                            <div class="dashboard-bar-item"><span>Shopee</span><div class="dashboard-bar" style="--w:68%"></div><strong>26%</strong></div>
+                            <div class="dashboard-bar-item"><span>Amazon</span><div class="dashboard-bar" style="--w:46%"></div><strong>19%</strong></div>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                  <div class="scene-copy">
+                    <div class="scene-eyebrow">Cena 04 · Resultado</div>
+                    <h2 class="scene-title type-stack">
+                      <span class="type-line" style="--line-delay: 0.6s; --steps: 20;">No fim, você</span>
+                      <span class="type-line" style="--line-delay: 1.2s; --steps: 16;">não vê APIs.</span>
+                      <span class="type-line" style="--line-delay: 1.8s; --steps: 22;"><em>Você vê clareza</em></span>
+                      <span class="type-line" style="--line-delay: 2.4s; --steps: 19;"><em>para decidir.</em></span>
+                    </h2>
+                    <p class="scene-body type-stack">
+                      <span class="type-line" style="--line-delay: 3.4s; --steps: 38;">O hero termina onde o produto realmente começa:</span>
+                      <span class="type-line" style="--line-delay: 4.1s; --steps: 40;">um painel completo, polido e pronto para a operação.</span>
+                    </p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <button type="button" class="hero-video-play" id="heroReelToggle" aria-pressed="false" aria-label="Iniciar apresentação do reel">
+            <div class="hero-video-play-icon"></div>
+            <div class="hero-video-play-text">
+              <strong id="heroReelToggleLabel">Play reel</strong>
+              <span id="heroReelToggleSub">iniciar apresentação</span>
+            </div>
+          </button>
+          <div class="hero-video-scrim" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="hero-story">
+  <div class="wrap">
+    <div class="hero-story-card">
+      <div class="hero-story-grid">
+        <div>
+          <div class="tag">
+            <span class="tag-dot">β</span>
+            <em>Beta privado</em> · entrando em fila
+          </div>
+          <h2 class="hero-h">
+            Seu P&amp;L<br>
+            <span class="accent">em tempo real.</span>
+          </h2>
+          <p class="hero-sub">
+            Integrações nativas com Mercado Livre, Shopee, Amazon e Magalu. Margem líquida
+            calculada por produto, reconciliação automática de pagamentos e alertas quando
+            algo diverge — antes do fim do mês.
+          </p>
+        </div>
+
+        <div class="hero-story-side">
+          <div class="hero-actions">
+            <a href="#start" class="btn btn-primary">Entrar na lista →</a>
+            <a href="#produto" class="btn-ghost">Explorar produto ↓</a>
+          </div>
+          <div class="hero-meta">
+            <div class="hero-meta-item">
+              <span class="n">04</span>
+              <span class="l">Marketplaces</span>
+            </div>
+            <div class="hero-meta-divider"></div>
+            <div class="hero-meta-item">
+              <span class="n">15<small> min</small></span>
+              <span class="l">Sync interval</span>
+            </div>
+            <div class="hero-meta-divider"></div>
+            <div class="hero-meta-item">
+              <span class="n">AES-256</span>
+              <span class="l">Encryption</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="belt" id="integracoes">
+  <div class="wrap">
+    <div class="belt-label">Integrações nativas · via API oficial</div>
+    <div class="belt-row">
+      <div class="belt-item">
+        <div class="belt-item-logo ml">ML</div>
+        <span class="belt-item-name">Mercado Livre</span>
+        <span class="belt-item-status">connected</span>
+      </div>
+      <div class="belt-item">
+        <div class="belt-item-logo sh">SP</div>
+        <span class="belt-item-name">Shopee</span>
+        <span class="belt-item-status">connected</span>
+      </div>
+      <div class="belt-item">
+        <div class="belt-item-logo am">AM</div>
+        <span class="belt-item-name">Amazon</span>
+        <span class="belt-item-status">connected</span>
+      </div>
+      <div class="belt-item">
+        <div class="belt-item-logo mg">MG</div>
+        <span class="belt-item-name">Magazine Luiza</span>
+        <span class="belt-item-status">connected</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="produto">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-eyebrow">O QUE O STOCKBOARD FAZ</div>
+      <h2>
+        Os números que sua operação precisa<br>
+        — calculados server-side, <em>auditáveis linha a linha.</em>
+      </h2>
+    </div>
+
+    <div class="feats">
+      <div class="feat">
+        <div class="feat-icon">01</div>
+        <h3>Margem líquida real</h3>
+        <p>Receita, taxas decompostas (comissão, anúncio, frete), custo do produto, impostos. Aritmética inteira em centavos — zero imprecisão de float.</p>
+        <div class="feat-visual">
+          <div class="feat-visual-row"><span class="k">Receita</span><span class="v dim">R$ 89,90</span></div>
+          <div class="feat-visual-row"><span class="k">Comissão ML</span><span class="v dim">− R$ 11,69</span></div>
+          <div class="feat-visual-row"><span class="k">Frete subsid.</span><span class="v dim">− R$ 4,50</span></div>
+          <div class="feat-visual-row"><span class="k">Custo produto</span><span class="v dim">− R$ 52,00</span></div>
+          <div class="feat-visual-row"><span class="k">Margem líquida</span><span class="v up">R$ 21,71 (24.2%)</span></div>
+        </div>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon">02</div>
+        <h3>Reconciliação automática</h3>
+        <p>Venda cruzada com repasse a cada 15 min. Quatro status possíveis — você só vê os que precisam de atenção.</p>
+        <div class="feat-visual">
+          <div class="feat-visual-row"><span class="k">MATCHED</span><span class="v up">2.847 pedidos</span></div>
+          <div class="feat-visual-row"><span class="k">UNMATCHED_SALE</span><span class="v warn">3 pedidos</span></div>
+          <div class="feat-visual-row"><span class="k">UNMATCHED_PAYMENT</span><span class="v warn">1 pedido</span></div>
+          <div class="feat-visual-row"><span class="k">AMOUNT_MISMATCH</span><span class="v warn">2 pedidos</span></div>
+        </div>
+      </div>
+
+      <div class="feat wide">
+        <div class="wide-content">
+          <div>
+            <div class="feat-icon">03</div>
+            <h3>Alertas configuráveis, em tempo real</h3>
+            <p>Você define o que é anormal — divergência acima de 2%, repasse atrasado, margem de SKU abaixo de 10%. O StockBoard roda a regra a cada ciclo de sync e manda alerta no email e no app no minuto em que ela dispara. Sem esperar fim de mês.</p>
+          </div>
+          <div class="feat-visual">
+            <div class="feat-visual-row"><span class="k">⚠ ALERT · 14:22</span><span class="v alert">Shopee</span></div>
+            <div class="feat-visual-row"><span class="k">SKU MG-4291</span><span class="v warn">margem 7.8%</span></div>
+            <div class="feat-visual-row"><span class="k">Limite configurado</span><span class="v dim">&lt; 10%</span></div>
+            <div class="feat-visual-row"><span class="k">Ação sugerida</span><span class="v dim">Revisar pricing</span></div>
+            <div class="feat-visual-row"><span class="k">Notificado</span><span class="v up">email + in-app ✓</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon">04</div>
+        <h3>Exports que batem com o painel</h3>
+        <p>PDF e CSV gerados server-side, com cabeçalho completo e timestamp. Mesmo cálculo, mesma fonte de dados — não tem "caminho paralelo" que gera número diferente.</p>
+        <div class="feat-visual">
+          <div class="feat-visual-row"><span class="k">Relatório mensal</span><span class="v dim">out/2026.pdf</span></div>
+          <div class="feat-visual-row"><span class="k">Tamanho</span><span class="v dim">2.847 linhas</span></div>
+          <div class="feat-visual-row"><span class="k">Gerado em</span><span class="v dim">3.2s (async)</span></div>
+          <div class="feat-visual-row"><span class="k">Auditoria</span><span class="v up">registrado ✓</span></div>
+        </div>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon">05</div>
+        <h3>Multi-tenant + roles</h3>
+        <p>Você, seu sócio, seu assistente, seu contador. Cada um com permissão certa — Owner edita, Assistant lê. 2FA obrigatório, tokens criptografados, auditoria imutável.</p>
+        <div class="feat-visual">
+          <div class="feat-visual-row"><span class="k">OWNER</span><span class="v dim">full access + 2FA</span></div>
+          <div class="feat-visual-row"><span class="k">ASSISTANT</span><span class="v dim">read-only</span></div>
+          <div class="feat-visual-row"><span class="k">Audit log</span><span class="v up">append-only</span></div>
+          <div class="feat-visual-row"><span class="k">LGPD</span><span class="v up">consent + erase</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="how">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-eyebrow">COMO FUNCIONA</div>
+      <h2>Três passos. <em>Quinze minutos.</em></h2>
+    </div>
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-mark">01</div>
+        <h3>Conecte</h3>
+        <p>OAuth oficial em cada marketplace. Tokens criptografados em AES-256. Revogável quando você quiser.</p>
+        <div class="step-code">
+          <span class="comment"># OAuth flow</span><br>
+          <span class="hl">marketplace</span>.connect()<br>
+          → authorize · <span class="hl">store_token</span>()<br>
+          → <span class="hl">encrypt</span>(<span class="str">'AES-256'</span>)
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-mark">02</div>
+        <h3>Consolide</h3>
+        <p>Primeira sincronização em 10–20 min. Depois, incremental a cada 15 minutos. BullMQ, retry automático, circuit breaker.</p>
+        <div class="step-code">
+          <span class="comment"># Sync loop</span><br>
+          cron(<span class="str">'*/15 * * * *'</span>)<br>
+          → fetch · normalize<br>
+          → <span class="hl">reconcile</span>()
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-mark">03</div>
+        <h3>Opere</h3>
+        <p>Você abre um painel em vez de quatro. Decisão de pricing olhando número, não memória. Fim de mês sem sustos.</p>
+        <div class="step-code">
+          <span class="comment"># Diariamente</span><br>
+          dashboard.<span class="hl">open</span>()<br>
+          → kpis · alerts<br>
+          → <span class="hl">decide</span>()
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="wrap">
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="n hl">04<span class="u"> apis</span></div>
+        <div class="l">Integrações oficiais — ML, Shopee, Amazon, Magalu.</div>
+      </div>
+      <div class="stat">
+        <div class="n">15<span class="u"> min</span></div>
+        <div class="l">Intervalo de sync — operação quase em tempo real.</div>
+      </div>
+      <div class="stat">
+        <div class="n hl">100<span class="u"> %</span></div>
+        <div class="l">Rastreabilidade: todo valor aponta para pedido e pagamento.</div>
+      </div>
+      <div class="stat">
+        <div class="n">0<span class="u"> planilhas</span></div>
+        <div class="l">Exports são output, não ferramenta. Excel não entra no loop.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta" id="start">
+  <div class="wrap">
+    <div class="section-eyebrow" style="text-align: center;">ENTRE NA BETA</div>
+    <h2>
+      Pare de operar no escuro.<br>
+      <em>Veja sua margem real.</em>
+    </h2>
+    <p>
+      Beta privado com vagas limitadas. Cadastro em 2 minutos, primeira sync
+      em 15. Plano gratuito cobre até 1.000 pedidos/mês por marketplace.
+    </p>
+    <div class="hero-actions">
+      <a href="#signup" class="btn btn-primary">Entrar na lista →</a>
+      <a href="#docs" class="btn-ghost">Ler docs ↗</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-top">
+      <div>
+        <a href="#" class="brand" aria-label="StockBoard">StockBoard</a>
+        <p class="foot-desc">
+          Dashboard operacional para lojistas multichannel no Brasil.
+          Construído em TypeScript, Node, Postgres, Redis. São Paulo, 2026.
+        </p>
+      </div>
+      <div>
+        <h4>Produto</h4>
+        <ul>
+          <li><a href="#">Painel</a></li>
+          <li><a href="#">Reconciliação</a></li>
+          <li><a href="#">Alertas</a></li>
+          <li><a href="#">Relatórios</a></li>
+          <li><a href="#">API</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Developers</h4>
+        <ul>
+          <li><a href="#">Docs</a></li>
+          <li><a href="#">Changelog</a></li>
+          <li><a href="#">Status</a></li>
+          <li><a href="#">GitHub ↗</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Empresa</h4>
+        <ul>
+          <li><a href="#">Sobre</a></li>
+          <li><a href="#">Segurança</a></li>
+          <li><a href="#">LGPD</a></li>
+          <li><a href="#">Contato</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 STOCKBOARD · ALL SYSTEMS OPERATIONAL</span>
+      <span>DIR.04 · FINTECH × EDITORIAL FINANCIAL</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (() => {
+    const reel = document.getElementById('heroReel');
+    const toggle = document.getElementById('heroReelToggle');
+    const label = document.getElementById('heroReelToggleLabel');
+    const sub = document.getElementById('heroReelToggleSub');
+
+    if (!reel || !toggle || !label || !sub) return;
+
+    function syncReelUi() {
+      const paused = reel.classList.contains('is-paused');
+      toggle.setAttribute('aria-pressed', String(!paused));
+      toggle.setAttribute('aria-label', paused ? 'Iniciar apresentação do reel' : 'Pausar apresentação do reel');
+      label.textContent = paused ? 'Play reel' : 'Pause reel';
+      sub.textContent = paused ? 'iniciar apresentação' : 'pausar apresentação';
+    }
+
+    toggle.addEventListener('click', () => {
+      reel.classList.toggle('is-paused');
+      syncReelUi();
+    });
+
+    syncReelUi();
+  })();
+</script>
+
+</body>
+</html>

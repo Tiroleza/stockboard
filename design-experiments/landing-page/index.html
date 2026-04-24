@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockBoard · Landing Page — 3 direções de design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0A0A0A;
+    --paper: #FAFAF7;
+    --rule: #E0DCD3;
+    --rule-soft: #EDEAE2;
+    --muted: #6B6760;
+    --accent: #1546D6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 0 40px; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .serif { font-family: 'Instrument Serif', serif; }
+
+  header {
+    padding: 40px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .top-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule-soft);
+    margin-bottom: 28px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(40px, 5vw, 72px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-weight: 400;
+  }
+  h1 em { font-style: italic; color: var(--accent); }
+  .lead {
+    margin-top: 20px;
+    font-size: 17px;
+    color: var(--muted);
+    max-width: 680px;
+    line-height: 1.5;
+  }
+
+  .legend {
+    padding: 32px 0;
+    border-bottom: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+  }
+  .legend-item h3 {
+    font-family: 'Instrument Serif', serif;
+    font-size: 22px;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+    font-weight: 400;
+  }
+  .legend-item h3 em { font-style: italic; color: var(--accent); }
+  .legend-item p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .legend-item .tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .grid {
+    padding: 32px 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--rule);
+  }
+  .card {
+    background: var(--paper);
+    padding: 20px 20px 24px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 16px;
+  }
+  .card-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .card-actions {
+    display: flex; gap: 12px;
+    font-size: 12px;
+  }
+  .card-actions a {
+    color: var(--ink);
+    text-decoration: none;
+    padding-bottom: 2px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .card-actions a:hover { color: var(--accent); border-color: var(--accent); }
+  .frame-wrap {
+    position: relative;
+    height: 720px;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .frame-wrap iframe {
+    position: absolute;
+    width: 1440px;
+    height: 1600px;
+    border: none;
+    transform: scale(0.33);
+    transform-origin: top left;
+  }
+  .card-title {
+    margin-top: 16px;
+    font-family: 'Instrument Serif', serif;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    font-weight: 400;
+  }
+  .card-title em { font-style: italic; color: var(--accent); }
+  .card-desc {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  .notes {
+    padding: 48px 0 72px;
+    border-top: 1px solid var(--rule);
+  }
+  .notes-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+  .notes-body {
+    max-width: 720px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+  .notes-body p { margin-bottom: 16px; }
+  .notes-body strong { color: var(--accent); font-weight: 500; }
+  .notes-body ul {
+    margin-left: 20px;
+    margin-bottom: 16px;
+  }
+  .notes-body li { margin-bottom: 8px; }
+
+  @media (max-width: 980px) {
+    .legend, .grid { grid-template-columns: 1fr; }
+    .frame-wrap { height: 540px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top-row">
+      <span>Design Experiments · Landing Page</span>
+      <span>Branch: landing-page-refactor</span>
+      <span>2026-04-23</span>
+    </div>
+    <h1>
+      Três direções,<br>
+      um produto. <em>Escolha uma.</em>
+    </h1>
+    <p class="lead">
+      Cada opção é um design de landing page para o StockBoard — mesmas features,
+      mesmo público, mas de escolas visuais completamente diferentes. A proposta
+      não é escolher a "melhor no vácuo", é escolher qual linguagem de marca
+      você quer construir.
+    </p>
+  </div>
+</header>
+
+<section class="legend">
+  <div class="wrap" style="grid-column: 1 / -1; display: contents;">
+    <div class="legend-item">
+      <span class="tag">DIR. 01 · Information Architecture</span>
+      <h3>Operational <em>Intelligence</em></h3>
+      <p>Racional, data-first, grid rigoroso. Escola Pentagram/Vignelli/Bloomberg — tipografia display serif com mono tabular. Para o lojista cético que compra com lógica.</p>
+    </div>
+    <div class="legend-item">
+      <span class="tag">DIR. 02 · Editorial Warmth</span>
+      <h3>Carioca <em>Editorial</em></h3>
+      <p>Narrativo, humano, brasileiro sem clichê tropical. Terracota e verde musgo sobre papel, Fraunces com drop caps e pull quotes. Para o lojista que se identifica com a dor.</p>
+    </div>
+    <div class="legend-item">
+      <span class="tag">DIR. 03 · Modern Fintech</span>
+      <h3>Bold <em>Fintech</em></h3>
+      <p>Escuro, moderno, Linear/Ramp/Stripe-esque. Mockup de dashboard no hero, mono numeric, accent verde de lucro. Para o lojista aspiracional que quer a "ferramenta nova".</p>
+    </div>
+    <div class="legend-item">
+      <span class="tag" style="color: #3D5947;">DIR. 04 · Fintech × Brand</span>
+      <h3>Fintech <em>Brand</em></h3>
+      <p>A estrutura e densidade da 03, mas 100% dentro do design system do projeto: cream + sage green + terracotta + gold, Manrope display. Para o mesmo aspiracional — sem sair da marca.</p>
+    </div>
+  </div>
+</section>
+
+<section class="grid">
+  <article class="card">
+    <div class="card-head">
+      <span class="card-num">01 / OPERATIONAL</span>
+      <div class="card-actions">
+        <a href="./01-operational.html" target="_blank">Abrir →</a>
+      </div>
+    </div>
+    <div class="frame-wrap">
+      <iframe src="./01-operational.html" scrolling="no" loading="lazy"></iframe>
+    </div>
+    <div class="card-title">Operational <em>Intelligence</em></div>
+    <div class="card-desc">Papel off-white + tinta quase preta + único accent azul. Instrument Serif display, Inter body, JetBrains Mono numeric. Grid de 12 colunas, rules visíveis, eyebrows mono. Estética Bloomberg Terminal × Stripe docs.</div>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <span class="card-num">02 / EDITORIAL</span>
+      <div class="card-actions">
+        <a href="./02-editorial.html" target="_blank">Abrir →</a>
+      </div>
+    </div>
+    <div class="frame-wrap">
+      <iframe src="./02-editorial.html" scrolling="no" loading="lazy"></iframe>
+    </div>
+    <div class="card-title">Carioca <em>Editorial</em></div>
+    <div class="card-desc">Papel terracota quente + tinta marrom escuro + verde musgo + acento terracota. Fraunces serif integral, com itálico para ênfase. Drop caps, pull quote gigante, estrutura de capítulos. Estética revista trimestral × Kinfolk brasileiro.</div>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <span class="card-num">03 / FINTECH</span>
+      <div class="card-actions">
+        <a href="./03-fintech.html" target="_blank">Abrir →</a>
+      </div>
+    </div>
+    <div class="frame-wrap">
+      <iframe src="./03-fintech.html" scrolling="no" loading="lazy"></iframe>
+    </div>
+    <div class="card-title">Bold <em>Fintech</em></div>
+    <div class="card-desc">Fundo quase preto + grid sutil + accent verde "up" + mono numeric. Inter tight-tracked display, cards de dashboard reais, gradientes ambientes controlados. Estética Linear.app × Ramp × Cursor.</div>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <span class="card-num">04 / DESIGN OFICIAL ★</span>
+      <div class="card-actions">
+        <a href="./design-oficial.html" target="_blank">Abrir →</a>
+      </div>
+    </div>
+    <div class="frame-wrap">
+      <iframe src="./design-oficial.html" scrolling="no" loading="lazy"></iframe>
+    </div>
+    <div class="card-title">Fintech <em>× Brand</em></div>
+    <div class="card-desc">Mesma estrutura e densidade da 03 (dashboard mockup no hero, feature cards com data visuais, code snippets, grid ambient), mas dentro do design system atual: cream bg, sage green primary, terracotta secondary, gold tertiary. Manrope display + Inter body + JetBrains Mono numeric — exatamente como no <code style="font-family: monospace;">web/src/index.css</code>.</div>
+  </article>
+</section>
+
+<section class="notes">
+  <div class="wrap">
+    <div class="notes-head">Notas de direção</div>
+    <div class="notes-body">
+      <p>
+        <strong>As 3 opções são de escolas propositalmente diferentes</strong> — não são
+        variações de uma mesma ideia. O objetivo é forçar uma decisão de linguagem de
+        marca antes de começar a refinar: operacional-racional vs editorial-empático vs
+        tech-aspiracional são três posições de mercado distintas.
+      </p>
+      <p>
+        Todas as três entregam o mesmo <em>produto</em> (StockBoard com suas 4 integrações,
+        margem líquida real, reconciliação, alertas, export) — mas cada uma vende <em>comprar</em>
+        por um ângulo diferente:
+      </p>
+      <ul>
+        <li><strong>01</strong> vende <em>precisão</em> — "seu número vai ser o número certo"</li>
+        <li><strong>02</strong> vende <em>alívio</em> — "sua segunda-feira volta a ser segunda-feira"</li>
+        <li><strong>03</strong> vende <em>modernidade</em> — "você passa a operar em tempo real"</li>
+      </ul>
+      <p>
+        <strong>Próximo passo</strong>: escolher uma direção (ou mix — ex. "o rigor tipográfico
+        da 01 com a voz da 02") e aí vale rodar pelo agente <code style="font-family: 'JetBrains Mono', monospace; background: var(--rule-soft); padding: 2px 6px; border-radius: 3px;">ui</code> para aplicar em shadcn/ui + Tailwind dentro do <code style="font-family: 'JetBrains Mono', monospace; background: var(--rule-soft); padding: 2px 6px; border-radius: 3px;">apps/web</code>.
+      </p>
+      <p style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--rule-soft); font-size: 13px; color: var(--muted);">
+        Arquivos em <code style="font-family: 'JetBrains Mono', monospace;">design-experiments/landing-page/</code>.
+        HTMLs standalone — nenhum build, nenhum npm install. Dá pra abrir direto no browser.
+      </p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

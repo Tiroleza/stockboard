@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockBoard — Uma forma diferente de olhar sua operação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F4EFE6;
+    --paper-deep: #EBE4D5;
+    --paper-soft: #F9F5EB;
+    --ink: #1F1B16;
+    --ink-70: #4A4239;
+    --ink-50: #7A7064;
+    --ink-30: #B0A594;
+    --rule: #D9CFB9;
+    --terracota: #C4542A;
+    --terracota-deep: #9C3E1D;
+    --verde: #556B4A;
+    --verde-deep: #3D4E35;
+    --ouro: #907050;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 18px; scroll-behavior: smooth; }
+  body {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 400;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .sans { font-family: 'Inter', sans-serif; font-feature-settings: 'ss01'; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 48px; }
+  .wrap-narrow { max-width: 680px; margin: 0 auto; padding: 0 32px; }
+
+  /* ── HEADER ─────────────────────────────── */
+  header {
+    padding: 28px 0;
+    position: sticky; top: 0;
+    background: rgba(244, 239, 230, 0.92);
+    backdrop-filter: blur(12px);
+    z-index: 10;
+    border-bottom: 1px solid var(--rule);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .logo em { font-style: italic; color: var(--terracota); font-weight: 400; }
+  .nav-links {
+    display: flex; gap: 40px; list-style: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .nav-links a { color: var(--ink-70); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--terracota); }
+  .nav-enter {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--terracota);
+    text-underline-offset: 4px;
+  }
+
+  /* ── HERO EDITORIAL ─────────────────────── */
+  .hero {
+    padding: 96px 0 72px;
+    position: relative;
+  }
+  .issue {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--terracota);
+    font-weight: 600;
+    margin-bottom: 40px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  .issue::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--terracota);
+    opacity: 0.3;
+  }
+  .hero-quote {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(44px, 6.5vw, 88px);
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    max-width: 1040px;
+  }
+  .hero-quote em {
+    font-style: italic;
+    color: var(--terracota);
+  }
+  .hero-attr {
+    margin-top: 40px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--ink-50);
+    max-width: 500px;
+    line-height: 1.5;
+    padding-left: 24px;
+    border-left: 2px solid var(--terracota);
+  }
+  .hero-attr strong { color: var(--ink-70); font-weight: 500; }
+  .hero-actions {
+    margin-top: 56px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  .btn-primary {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 14px 28px;
+    background: var(--ink);
+    color: var(--paper-soft);
+    text-decoration: none;
+    border-radius: 100px;
+    transition: background 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary:hover { background: var(--terracota-deep); }
+  .btn-link {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 17px;
+    color: var(--ink-70);
+    text-decoration: underline;
+    text-decoration-color: var(--terracota);
+    text-underline-offset: 5px;
+    text-decoration-thickness: 1.5px;
+  }
+
+  /* ── ESSAY INTRO ────────────────────────── */
+  .essay {
+    padding: 96px 0;
+    background: var(--paper-soft);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .essay-header {
+    text-align: center;
+    margin-bottom: 72px;
+  }
+  .chapter {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--verde);
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+  .essay-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-style: italic;
+    font-size: clamp(36px, 5vw, 56px);
+    line-height: 1.1;
+    color: var(--ink);
+    max-width: 720px;
+    margin: 0 auto;
+    letter-spacing: -0.01em;
+  }
+  .essay-body {
+    font-size: 20px;
+    line-height: 1.7;
+    color: var(--ink-70);
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .essay-body p { margin-bottom: 28px; }
+  .essay-body p:first-of-type::first-letter {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 84px;
+    line-height: 0.85;
+    float: left;
+    padding: 8px 14px 0 0;
+    color: var(--terracota);
+  }
+
+  /* ── FOUR ROUTINES ──────────────────────── */
+  .routines {
+    padding: 120px 0 80px;
+  }
+  .routines-head {
+    max-width: 720px;
+    margin-bottom: 80px;
+  }
+  .routines-head h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: clamp(36px, 4.5vw, 56px);
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    margin-top: 16px;
+  }
+  .routines-head h2 em { font-style: italic; color: var(--terracota); }
+  .routines-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px 80px;
+  }
+  .routine {
+    display: flex;
+    gap: 28px;
+  }
+  .routine-num {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 64px;
+    line-height: 0.9;
+    color: var(--verde);
+    flex-shrink: 0;
+    font-weight: 300;
+  }
+  .routine-body h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 22px;
+    margin-bottom: 8px;
+    letter-spacing: -0.005em;
+  }
+  .routine-body p {
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-70);
+  }
+
+  /* ── PULL QUOTE SECTION ─────────────────── */
+  .pull-section {
+    padding: 96px 0;
+    background: var(--terracota);
+    color: var(--paper-soft);
+    position: relative;
+    overflow: hidden;
+  }
+  .pull-section::before {
+    content: '"';
+    font-family: 'Fraunces', serif;
+    position: absolute;
+    top: -120px; left: 40px;
+    font-size: 600px;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.08);
+    font-weight: 400;
+  }
+  .pull {
+    position: relative;
+    z-index: 2;
+    max-width: 860px;
+  }
+  .pull-text {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(32px, 4.2vw, 52px);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--paper-soft);
+  }
+  .pull-text em { font-style: italic; }
+  .pull-text .underline { text-decoration: underline; text-decoration-color: rgba(255,255,255,0.3); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .pull-attr {
+    margin-top: 40px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(249, 245, 235, 0.7);
+  }
+
+  /* ── CARTA section (features) ────────────── */
+  .carta {
+    padding: 120px 0;
+  }
+  .carta-header {
+    text-align: center;
+    margin-bottom: 72px;
+  }
+  .carta-header h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: clamp(36px, 4.5vw, 56px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    max-width: 680px;
+    margin: 16px auto 0;
+  }
+  .carta-header h2 em { font-style: italic; color: var(--terracota); }
+  .carta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    border-top: 1px solid var(--rule);
+  }
+  .carta-item {
+    padding: 48px 40px;
+    background: var(--paper-soft);
+    position: relative;
+  }
+  .carta-item + .carta-item { border-left: 1px solid var(--rule); }
+  .carta-item:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .carta-item:nth-child(2n+1) { border-left: none; }
+  .carta-mark {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--verde);
+    margin-bottom: 20px;
+  }
+  .carta-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    letter-spacing: -0.005em;
+  }
+  .carta-title em { font-style: italic; color: var(--terracota); }
+  .carta-body {
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ink-70);
+    max-width: 400px;
+  }
+  .carta-tag {
+    margin-top: 24px;
+    display: inline-block;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ouro);
+    border-top: 1px solid var(--ouro);
+    padding-top: 8px;
+  }
+
+  /* ── CONVERSA (interview) ───────────────── */
+  .conversa {
+    padding: 120px 0;
+    background: var(--paper-deep);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .conversa-wrap { max-width: 780px; margin: 0 auto; padding: 0 32px; }
+  .conversa-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--verde);
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .conversa-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-style: italic;
+    font-size: 44px;
+    line-height: 1.1;
+    text-align: center;
+    margin-bottom: 56px;
+  }
+  .qa { margin-bottom: 40px; }
+  .qa .q {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--verde-deep);
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .qa .q::before { content: 'P— '; color: var(--terracota); }
+  .qa .a {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .qa .a::before { content: '— '; color: var(--ink-50); }
+
+  /* ── FINAL ──────────────────────────────── */
+  .final {
+    padding: 140px 0 120px;
+    text-align: center;
+    background: var(--ink);
+    color: var(--paper-soft);
+  }
+  .final .chapter { color: var(--terracota); }
+  .final h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(48px, 6vw, 80px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    max-width: 780px;
+    margin: 20px auto 32px;
+    color: var(--paper-soft);
+  }
+  .final h2 em { font-style: italic; color: var(--terracota); }
+  .final p {
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    color: rgba(249, 245, 235, 0.7);
+    max-width: 480px;
+    margin: 0 auto 40px;
+  }
+  .final .btn-primary {
+    background: var(--terracota);
+    color: var(--paper-soft);
+  }
+  .final .btn-primary:hover { background: var(--paper-soft); color: var(--ink); }
+
+  /* ── FOOTER ─────────────────────────────── */
+  footer {
+    padding: 56px 0 32px;
+    background: var(--paper);
+    border-top: 1px solid var(--rule);
+    font-family: 'Inter', sans-serif;
+  }
+  .foot-top {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 56px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .foot-brand {
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-style: italic;
+    color: var(--terracota);
+    margin-bottom: 12px;
+  }
+  .foot-desc {
+    font-size: 13px;
+    color: var(--ink-50);
+    line-height: 1.6;
+    max-width: 300px;
+  }
+  .foot-top h4 {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-70);
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+  .foot-top ul { list-style: none; }
+  .foot-top li { margin-bottom: 10px; }
+  .foot-top a { color: var(--ink-50); font-size: 13px; text-decoration: none; }
+  .foot-top a:hover { color: var(--terracota); }
+  .foot-bottom {
+    padding-top: 28px;
+    display: flex; justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-30);
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+  }
+
+  @media (max-width: 840px) {
+    .routines-list, .carta-grid, .foot-top { grid-template-columns: 1fr !important; }
+    .carta-item { border-left: none !important; }
+    .carta-item + .carta-item { border-top: 1px solid var(--rule); }
+    .wrap { padding: 0 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <div class="logo">Stock<em>Board</em></div>
+      <ul class="nav-links">
+        <li><a href="#essay">O método</a></li>
+        <li><a href="#carta">O que faz</a></li>
+        <li><a href="#conversa">Conversas</a></li>
+        <li><a href="#preco">Assinar</a></li>
+      </ul>
+      <a href="#entrar" class="nav-enter">Entrar</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="issue">
+      <span>Edição de abril · 2026</span>
+    </div>
+
+    <blockquote class="hero-quote">
+      Eu abria quatro<br>
+      painéis por dia.<br>
+      Cada um me contava<br>
+      uma <em>história diferente</em>.
+    </blockquote>
+
+    <p class="hero-attr">
+      <strong>— O que todo lojista multichannel brasileiro já disse</strong>,
+      antes de descobrir que o problema não é o marketplace. É olhar
+      quatro marketplaces como se fossem quatro negócios.
+    </p>
+
+    <div class="hero-actions">
+      <a href="#começar" class="btn-primary">Começar uma leitura →</a>
+      <a href="#essay" class="btn-link">continuar a história ↓</a>
+    </div>
+  </div>
+</section>
+
+<section class="essay" id="essay">
+  <div class="wrap-narrow">
+    <div class="essay-header">
+      <div class="chapter">Capítulo 01 · O Problema</div>
+      <h1 class="essay-title">A operação multichannel não cansa porque é difícil — cansa porque é desencontrada.</h1>
+    </div>
+    <div class="essay-body">
+      <p>
+        Toda manhã o mesmo roteiro. Abre o Mercado Livre para ver o que vendeu. Abre a Shopee
+        para ver o que foi reembolsado. Abre a Amazon para ver o que caiu na conta. Abre o Magalu
+        para ver o que está atrasado. Quatro abas, quatro linguagens, quatro maneiras diferentes
+        de chamar "frete", "taxa" e "repasse".
+      </p>
+      <p>
+        No fim do mês, a planilha. A mesma planilha que seu tio-avô usava para controlar o estoque
+        da padaria, só que agora com quatro abas, 40 fórmulas e uma certeza desconfortável: esse
+        número aqui embaixo não é bem a margem. É uma aproximação da margem, considerando que você
+        lembrou de subtrair a taxa do anúncio patrocinado, que ninguém lembra.
+      </p>
+      <p>
+        O StockBoard nasceu para trocar a planilha por uma coisa menos heroica e mais confiável:
+        <em>um painel só, que entende que Mercado Livre, Shopee, Amazon e Magalu são canais da
+        mesma operação — não operações diferentes.</em>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="routines">
+  <div class="wrap">
+    <div class="routines-head">
+      <div class="chapter">Capítulo 02 · Quatro rotinas cansadas</div>
+      <h2>As coisas que <em>você já faz</em><br>e que ninguém deveria mais precisar fazer.</h2>
+    </div>
+    <div class="routines-list">
+      <div class="routine">
+        <div class="routine-num">01</div>
+        <div class="routine-body">
+          <h3>Bater repasse com venda, na mão</h3>
+          <p>Exportar CSV do painel, cruzar com extrato do banco, procurar o pedido que explica
+          aquele R$ 73,40 estranho. Sete horas por semana em média — isso quando não vira sábado.</p>
+        </div>
+      </div>
+      <div class="routine">
+        <div class="routine-num">02</div>
+        <div class="routine-body">
+          <h3>Calcular margem "no feeling"</h3>
+          <p>Taxa fixa, taxa de anúncio, custo do produto, frete subsidiado, devolução. Somar
+          tudo de cabeça porque na hora de decidir preço ninguém abre a planilha.</p>
+        </div>
+      </div>
+      <div class="routine">
+        <div class="routine-num">03</div>
+        <div class="routine-body">
+          <h3>Descobrir problema tarde</h3>
+          <p>Aquele repasse que não caiu você descobre no dia 28, quando fecha o mês. Entre
+          o problema e a descoberta, 12 dias de prejuízo que poderiam ter virado 12 minutos.</p>
+        </div>
+      </div>
+      <div class="routine">
+        <div class="routine-num">04</div>
+        <div class="routine-body">
+          <h3>Explicar número pro contador</h3>
+          <p>Todo mês a mesma conversa: "esse valor é bruto ou líquido?", "esse frete já está
+          descontado?", "esse reembolso foi de qual venda?". Uma hora de reunião que vira três.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pull-section">
+  <div class="wrap">
+    <div class="pull">
+      <p class="pull-text">
+        O lojista brasileiro não precisa de <em>mais dashboards</em>.<br>
+        Precisa de <span class="underline">um número confiável</span><br>
+        que ele possa olhar e acreditar.
+      </p>
+      <p class="pull-attr">— Tese fundadora do StockBoard</p>
+    </div>
+  </div>
+</section>
+
+<section class="carta" id="carta">
+  <div class="wrap">
+    <div class="carta-header">
+      <div class="chapter">Capítulo 03 · A carta de métodos</div>
+      <h2>O que o StockBoard faz <em>— em quatro linhas</em></h2>
+    </div>
+    <div class="carta-grid">
+      <article class="carta-item">
+        <div class="carta-mark">prato 01</div>
+        <h3 class="carta-title">Margem líquida <em>por produto</em>, sem achismo.</h3>
+        <p class="carta-body">
+          Receita, taxas decompostas (comissão, anúncio, frete subsidiado), custo, impostos.
+          Cada centavo é rastreável até a origem — nenhum cálculo com caminho duvidoso.
+          Você olha o número e ele explica por que é aquele número.
+        </p>
+        <span class="carta-tag">rastreável</span>
+      </article>
+
+      <article class="carta-item">
+        <div class="carta-mark">prato 02</div>
+        <h3 class="carta-title">Reconciliação automática <em>a cada 15 min</em>.</h3>
+        <p class="carta-body">
+          Toda venda cruzada com o repasse correspondente. Só aparece no seu painel o que
+          não bate — porque o que bate não precisa da sua atenção. Sete horas de Excel
+          viram zero.
+        </p>
+        <span class="carta-tag">quatro status possíveis</span>
+      </article>
+
+      <article class="carta-item">
+        <div class="carta-mark">prato 03</div>
+        <h3 class="carta-title">Alertas <em>na hora, não no fim do mês</em>.</h3>
+        <p class="carta-body">
+          Você escolhe o que merece alerta: divergência acima de 2%, repasse atrasado
+          mais de 3 dias, margem de um SKU abaixo de 10%. O painel avisa por email ou
+          no próprio app — no minuto em que acontece.
+        </p>
+        <span class="carta-tag">limites configuráveis</span>
+      </article>
+
+      <article class="carta-item">
+        <div class="carta-mark">prato 04</div>
+        <h3 class="carta-title">Relatórios que <em>seu contador abre e entende</em>.</h3>
+        <p class="carta-body">
+          PDF e CSV, com cabeçalho completo: nome da loja, período, filtros, horário.
+          Os números batem com o painel — mesmo cálculo, mesma fonte. Sem
+          "por que esse total tá diferente da outra tela".
+        </p>
+        <span class="carta-tag">PDF · CSV</span>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="conversa" id="conversa">
+  <div class="conversa-wrap">
+    <div class="conversa-label">Capítulo 04 · Perguntas francas</div>
+    <h2 class="conversa-title">"É complicado conectar?"</h2>
+
+    <div class="qa">
+      <div class="q">quanto tempo demora pra ver alguma coisa?</div>
+      <div class="a">
+        Entre 10 e 20 minutos. Você faz login em cada marketplace, o StockBoard puxa o
+        histórico via API oficial e, quando você volta, já tem o primeiro painel pronto.
+        O resto sincroniza sozinho, a cada quinze minutos.
+      </div>
+    </div>
+
+    <div class="qa">
+      <div class="q">meus dados ficam seguros?</div>
+      <div class="a">
+        Tokens criptografados em AES-256, conexão TLS 1.2+, 2FA obrigatório no dono da
+        conta, LGPD no pé da letra. Você nunca digita senha de marketplace pra gente —
+        a gente só pede a autorização via OAuth oficial.
+      </div>
+    </div>
+
+    <div class="qa">
+      <div class="q">e se eu quiser sair?</div>
+      <div class="a">
+        Você revoga o acesso no painel do próprio marketplace e pede exclusão da conta.
+        A gente apaga tudo em 30 dias, como a LGPD manda. Sem carência escondida,
+        sem contrato leonino.
+      </div>
+    </div>
+
+    <div class="qa">
+      <div class="q">quanto custa?</div>
+      <div class="a">
+        Gratuito até 1.000 pedidos por mês por marketplace — o que cobre a maioria dos
+        lojistas começando. Depois disso, plano mensal que cabe no que você já gasta com
+        planilha complicada e noite mal dormida.
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="final" id="começar">
+  <div class="wrap">
+    <div class="chapter">Capítulo 05 · O convite</div>
+    <h2>
+      Venha olhar sua operação<br>
+      com <em>um painel só</em>.
+    </h2>
+    <p>
+      Cadastro em dois minutos, primeira sincronização em quinze.
+      Depois disso, sua segunda-feira volta a ser segunda-feira.
+    </p>
+    <a href="#signup" class="btn-primary">Conectar minha primeira loja →</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-top">
+      <div>
+        <div class="foot-brand">StockBoard</div>
+        <p class="foot-desc">
+          Um painel para lojistas multichannel no Brasil. Feito em São Paulo,
+          com café e desconfiança saudável de planilha.
+        </p>
+      </div>
+      <div>
+        <h4>Produto</h4>
+        <ul>
+          <li><a href="#">O painel</a></li>
+          <li><a href="#">Reconciliação</a></li>
+          <li><a href="#">Alertas</a></li>
+          <li><a href="#">Relatórios</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Editorial</h4>
+        <ul>
+          <li><a href="#">Cartas da redação</a></li>
+          <li><a href="#">Casos lidos</a></li>
+          <li><a href="#">Glossário</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Casa</h4>
+        <ul>
+          <li><a href="#">oi@stockboard.app</a></li>
+          <li><a href="#">Segurança</a></li>
+          <li><a href="#">LGPD</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 · StockBoard · edição brasileira</span>
+      <span>dir. 02 · carioca editorial</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
