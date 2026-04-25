@@ -6,7 +6,7 @@
 <title>StockBoard — Operação multichannel, consolidada.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;450;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;450;500;600;700&family=Manrope:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0A0B0D;
@@ -75,6 +75,8 @@
     display: flex; align-items: center; gap: 10px;
     font-size: 15px; font-weight: 600;
     letter-spacing: -0.01em;
+    color: var(--text);
+    text-decoration: none;
   }
   .brand-dot {
     width: 22px; height: 22px;
@@ -96,12 +98,20 @@
     display: flex; gap: 32px; list-style: none;
     font-size: 13px;
     color: var(--text-soft);
-    font-weight: 450;
+    font-weight: 500;
+    font-family: 'Manrope', sans-serif;
+    letter-spacing: 0.01em;
   }
   .nav-links a { color: inherit; text-decoration: none; transition: color 0.15s; }
   .nav-links a:hover { color: var(--text); }
   .nav-right { display: flex; align-items: center; gap: 16px; font-size: 13px; }
-  .nav-right a { color: var(--text-soft); text-decoration: none; }
+  .nav-right a {
+    color: var(--text-soft);
+    text-decoration: none;
+    font-weight: 500;
+    font-family: 'Manrope', sans-serif;
+    letter-spacing: 0.01em;
+  }
   .nav-right a:hover { color: var(--text); }
   .btn {
     display: inline-flex; align-items: center; gap: 8px;
@@ -110,6 +120,8 @@
     color: var(--bg);
     font-size: 13px;
     font-weight: 500;
+    font-family: 'Manrope', sans-serif;
+    letter-spacing: 0.01em;
     border-radius: 8px;
     text-decoration: none;
     transition: transform 0.15s;
@@ -120,6 +132,11 @@
     color: #051F12;
     box-shadow: 0 0 0 1px rgba(0, 209, 129, 0.4), 0 8px 24px -8px rgba(0, 209, 129, 0.5);
   }
+  .nav-right a.btn-primary,
+  .nav-right a.btn-primary:hover,
+  .nav-right a.btn-primary:visited {
+    color: #051F12;
+  }
   .btn-ghost {
     padding: 8px 16px;
     background: transparent;
@@ -129,6 +146,8 @@
     text-decoration: none;
     font-size: 13px;
     font-weight: 500;
+    font-family: 'Manrope', sans-serif;
+    letter-spacing: 0.01em;
     display: inline-flex; align-items: center; gap: 8px;
   }
   .btn-ghost:hover { border-color: var(--text-soft); }
@@ -504,65 +523,188 @@
 
   /* ── HOW ────────────────────────────────── */
   .how {
-    padding: 112px 0;
+    position: relative;
+    overflow: hidden;
+    padding: 116px 0 120px;
     border-top: 1px solid var(--border-soft);
   }
+  .how::before,
+  .how::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(20px);
+  }
+  .how::before {
+    width: 300px;
+    height: 300px;
+    top: 72px;
+    left: 6%;
+    background: radial-gradient(circle, rgba(0, 209, 129, 0.12) 0%, transparent 68%);
+  }
+  .how::after {
+    width: 260px;
+    height: 260px;
+    right: 8%;
+    bottom: 40px;
+    background: radial-gradient(circle, rgba(158, 134, 255, 0.12) 0%, transparent 72%);
+  }
+  .how .section-head {
+    max-width: 840px;
+    margin-bottom: 56px;
+  }
+  .how .section-head p {
+    max-width: 760px;
+    margin: 18px auto 0;
+  }
   .steps-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
     position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      'left . right'
+      '. center .';
+    gap: 30px 24px;
+    align-items: start;
+    justify-items: center;
+    padding-top: 18px;
   }
   .steps-grid::before {
-    content: ''; position: absolute;
-    left: 40px; right: 40px; top: 28px;
-    height: 1px;
-    background: linear-gradient(90deg,
-      transparent 0%,
-      var(--accent-dim) 20%,
-      var(--accent-dim) 80%,
-      transparent 100%);
+    content: '';
+    position: absolute;
+    left: 27%;
+    top: 208px;
+    width: 22%;
+    border-top: 2px dashed rgba(0, 209, 129, 0.4);
+    transform: rotate(28deg);
+    transform-origin: left center;
+    opacity: 0.9;
+  }
+  .steps-grid::after {
+    content: '';
+    position: absolute;
+    right: 27%;
+    top: 208px;
+    width: 22%;
+    border-top: 2px dashed rgba(158, 134, 255, 0.42);
+    transform: rotate(-28deg);
+    transform-origin: right center;
+    opacity: 0.9;
   }
   .step {
     position: relative;
-    padding-top: 64px;
+    width: min(100%, 300px);
+    padding: 30px 28px 26px;
+    border-radius: 28px;
+    background:
+      linear-gradient(180deg, rgba(21, 24, 29, 0.98), rgba(17, 19, 23, 0.92)),
+      linear-gradient(145deg, rgba(0, 209, 129, 0.08), transparent 54%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.04) inset,
+      0 30px 56px -34px rgba(0, 0, 0, 0.52);
+    text-align: center;
+    backdrop-filter: blur(14px);
+  }
+  .step:nth-child(1) {
+    grid-area: left;
+    margin-top: 34px;
+  }
+  .step:nth-child(2) {
+    grid-area: center;
+    margin-top: -4px;
+    background:
+      linear-gradient(180deg, rgba(24, 19, 17, 0.98), rgba(17, 19, 23, 0.94)),
+      linear-gradient(145deg, rgba(255, 107, 53, 0.1), transparent 56%);
+  }
+  .step:nth-child(3) {
+    grid-area: right;
+    margin-top: 34px;
+    background:
+      linear-gradient(180deg, rgba(22, 20, 29, 0.98), rgba(17, 19, 23, 0.94)),
+      linear-gradient(145deg, rgba(158, 134, 255, 0.1), transparent 56%);
   }
   .step-mark {
-    position: absolute; top: 0; left: 0;
-    width: 56px; height: 56px;
-    background: var(--bg);
-    border: 1px solid var(--accent-dim);
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 20px;
+    background: linear-gradient(180deg, rgba(28, 32, 39, 0.96), rgba(17, 19, 23, 0.92));
+    border: 1px solid var(--accent);
     border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 16px;
+    font-size: 17px;
     color: var(--accent);
     font-weight: 600;
-    box-shadow: 0 0 20px -4px rgba(0, 209, 129, 0.3);
+    box-shadow:
+      0 0 0 8px var(--bg),
+      0 18px 38px -20px rgba(0, 209, 129, 0.34);
+  }
+  .step:nth-child(2) .step-mark {
+    border-color: var(--warn);
+    color: var(--warn);
+    box-shadow:
+      0 0 0 8px var(--bg),
+      0 18px 38px -20px rgba(255, 107, 53, 0.28);
+  }
+  .step:nth-child(3) .step-mark {
+    border-color: var(--purple);
+    color: var(--purple);
+    box-shadow:
+      0 0 0 8px var(--bg),
+      0 18px 38px -20px rgba(158, 134, 255, 0.28);
   }
   .step h3 {
     font-size: 22px;
     font-weight: 600;
     letter-spacing: -0.02em;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
   .step p {
-    font-size: 14px;
+    max-width: 28ch;
+    margin: 0 auto;
+    font-size: 15px;
     color: var(--text-soft);
     line-height: 1.6;
   }
   .step-code {
     margin-top: 20px;
-    padding: 14px 16px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-soft);
-    border-radius: 8px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
+    padding: 16px 18px;
+    background: rgba(28, 32, 39, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 18px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 12px;
     color: var(--text-soft);
-    line-height: 1.6;
+    line-height: 1.7;
   }
-  .step-code .comment { color: var(--text-dim); }
+  .step-code .comment {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(0, 209, 129, 0.12);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .step:nth-child(2) .step-code .comment {
+    background: rgba(255, 107, 53, 0.12);
+    color: var(--warn);
+  }
+  .step:nth-child(3) .step-code .comment {
+    background: rgba(158, 134, 255, 0.12);
+    color: var(--purple);
+  }
   .step-code .hl { color: var(--accent); }
 
   /* ── STATS ──────────────────────────────── */
@@ -685,7 +827,18 @@
     .hero-inner, .belt-row, .feats, .steps-grid, .stats-grid, .foot-top { grid-template-columns: 1fr !important; }
     .feat.wide { grid-column: span 1; }
     .feat.wide .feat-row { grid-template-columns: 1fr; }
-    .steps-grid::before { display: none; }
+    .steps-grid {
+      min-height: auto;
+      gap: 18px;
+    }
+    .steps-grid::before,
+    .steps-grid::after { display: none; }
+    .step {
+      grid-column: auto !important;
+      max-width: 100%;
+      transform: none !important;
+      padding: 28px 22px 22px;
+    }
   }
 </style>
 </head>
@@ -697,10 +850,10 @@
 <header>
   <div class="wrap">
     <nav class="nav">
-      <div class="brand">
+      <a href="#hero" class="brand" aria-label="StockBoard">
         <span class="brand-dot"></span>
         StockBoard
-      </div>
+      </a>
       <ul class="nav-links">
         <li><a href="#produto">Produto</a></li>
         <li><a href="#integracoes">Integrações</a></li>
@@ -716,7 +869,7 @@
   </div>
 </header>
 
-<section class="hero">
+<section class="hero" id="hero">
   <div class="wrap">
     <div class="hero-inner">
       <div>
@@ -945,41 +1098,39 @@
     <div class="section-head">
       <div class="section-eyebrow">COMO FUNCIONA</div>
       <h2>
-        <span class="grad">Três passos.<br>Quinze minutos.</span>
+        <span class="grad">Conexão oficial.<br>Clareza operacional em minutos.</span>
       </h2>
+      <p>Você autoriza o acesso oficial, o StockBoard organiza a leitura da operação e entrega a primeira visão do negócio em poucos minutos, sem interferir no fluxo já adotado pela sua empresa.</p>
     </div>
     <div class="steps-grid">
       <div class="step">
         <div class="step-mark">01</div>
-        <h3>Conecte</h3>
-        <p>OAuth oficial em cada marketplace. Tokens criptografados em AES-256. Revogável quando você quiser.</p>
+        <h3>Autorize</h3>
+        <p>A conexão é feita pelas permissões oficiais de cada marketplace. O StockBoard acessa apenas os dados necessários para montar seu painel, sem alterar anúncios, pedidos ou estoque. O acesso pode ser revogado a qualquer momento.</p>
         <div class="step-code">
-          <span class="comment"># OAuth flow</span><br>
-          <span class="hl">marketplace</span>.connect()<br>
-          → authorize ·<span class="hl"> store_token</span>()<br>
-          → <span class="hl">encrypt</span>(AES-256)
+          <span class="comment">Permissões oficiais</span><br>
+          acesso somente leitura<br>
+          revogável quando quiser
         </div>
       </div>
       <div class="step">
         <div class="step-mark">02</div>
-        <h3>Consolide</h3>
-        <p>Primeira sincronização em 10–20 min. Depois, incremental a cada 15 minutos. BullMQ, retry automático, circuit breaker.</p>
+        <h3>Centralize</h3>
+        <p>Pedidos, taxas, repasses e alertas chegam de fontes diferentes. O StockBoard organiza essas informações em uma leitura única, sem interferir na operação do seller e sem exigir mudança no fluxo já adotado pelo time.</p>
         <div class="step-code">
-          <span class="comment"># Sync loop</span><br>
-          cron('<span class="hl">*/15 * * * *</span>')<br>
-          → fetch · normalize<br>
-          → <span class="hl">reconcile</span>()
+          <span class="comment">Pedidos · taxas · repasses</span><br>
+          consolidação em uma só visão<br>
+          sem alterar sua operação
         </div>
       </div>
       <div class="step">
         <div class="step-mark">03</div>
-        <h3>Opere</h3>
-        <p>Você abre um painel em vez de quatro. Decisão de pricing olhando número, não memória. Fim de mês sem sustos.</p>
+        <h3>Acompanhe</h3>
+        <p>Em cerca de quinze minutos, o primeiro painel fica disponível. A partir daí, sua operação passa a ser acompanhada em um só lugar, com visibilidade para margem, conciliação e desvios relevantes antes que o problema cresça.</p>
         <div class="step-code">
-          <span class="comment"># Diariamente</span><br>
-          dashboard.<span class="hl">open</span>()<br>
-          → kpis · alerts<br>
-          → <span class="hl">decide</span>()
+          <span class="comment">Primeiro painel em ~15 min</span><br>
+          atualização recorrente<br>
+          decisão com base em números
         </div>
       </div>
     </div>
