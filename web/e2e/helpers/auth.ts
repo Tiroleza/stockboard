@@ -22,6 +22,12 @@ export async function loginAs(
 ): Promise<void> {
   await page.goto('/login');
 
+  // The login form now lives inside an expandable glass card on the landing.
+  const openLoginButton = page.getByTestId('open-login-card');
+  if (await openLoginButton.isVisible()) {
+    await openLoginButton.click();
+  }
+
   // Email field — identified by the label "E-mail" (matches LoginPage FormLabel)
   await page.getByLabel('E-mail').fill(email);
 
@@ -29,7 +35,7 @@ export async function loginAs(
   await page.getByLabel('Senha').fill(password);
 
   // Submit — button text comes from STRINGS.auth.login.submitButton = "Entrar"
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByTestId('submit-login').click();
 
   // Wait for redirect to dashboard root
   await page.waitForURL('/', { timeout: 15_000 });
