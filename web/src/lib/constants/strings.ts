@@ -1,12 +1,6 @@
-/**
- * Centralized UI strings — externalized for i18n readiness (ADR-008, Rule 13).
- * All user-facing text must be referenced from here, never hardcoded inline.
- */
-
 export const STRINGS = {
   app: {
     name: 'StockBoard',
-    tagline: 'Painel multichannel para e-commerce',
     loading: 'Carregando...',
   },
 
@@ -14,6 +8,7 @@ export const STRINGS = {
     dashboard: 'Dashboard',
     orders: 'Pedidos',
     pendencias: 'Pendências',
+    reconciliation: 'Reconciliação',
     connections: 'Conexões',
   },
 
@@ -27,84 +22,85 @@ export const STRINGS = {
       passwordPlaceholder: '••••••••',
       submitButton: 'Entrar',
       submittingButton: 'Entrando...',
-      registerLink: 'Ainda não tem acesso? Solicite um convite',
+      registerLink: 'Não tem conta? Cadastre-se',
       genericError: 'Credenciais inválidas. Tente novamente.',
       landing: {
-        badge: 'Beta privada para lojistas multichannel',
-        headerCta: 'Conhecer o produto',
-        openCardButton: 'Entrar',
-        collapseCardButton: 'Fechar',
-        heroEyebrow: 'OPERACAO, CAIXA E MARGEM EM UMA SO LEITURA',
-        heroTitle: 'A porta de entrada do StockBoard agora vive na propria landing.',
-        heroAccent: 'Entre daqui para o painel privado.',
-        heroDescription:
-          'StockBoard centraliza pedidos, repasses, margem e alertas operacionais em uma experiencia unica. Enquanto abrimos o produto por ondas, quem ja tem acesso entra direto por esta pagina.',
-        heroPrimaryButton: 'Entrar',
-        heroSecondaryButton: 'Ver a visao do produto',
-        heroProofs: [
-          'Mercado Livre, Shopee, Amazon e Magalu em uma unica leitura.',
-          'Cada numero aponta para pedido, pagamento e taxa.',
-          'Acesso controlado durante a beta com onboarding gradual.',
+        navLinks: [
+          { label: 'Produto', href: '#produto' },
+          { label: 'Benefícios', href: '#beneficios' },
+          { label: 'Operação', href: '#operacao' },
+          { label: 'Contato', href: '#contato' },
         ],
+        announcement: 'Inteligência operacional para marketplaces',
+        heroTitle: 'Pedidos, repasses e margem em uma leitura só.',
+        heroSubtitle:
+          'StockBoard organiza a operação multicanal em um painel limpo, com números rastreáveis e sinais prontos para decisão.',
+        loginButton: 'Login',
+        heroPrimaryCta: 'Entrar no painel',
+        heroSecondaryCta: 'Conhecer produto',
         metrics: [
-          { value: '04', label: 'marketplaces na mesma visao' },
-          { value: '15 min', label: 'ritmo de sincronizacao da operacao' },
-          { value: '100%', label: 'rastreabilidade por pedido e repasse' },
+          { value: '2+', label: 'canais conectados na mesma visão' },
+          { value: '24h', label: 'leitura contínua de pedidos e repasses' },
+          { value: '100%', label: 'rastreabilidade por pedido, taxa e margem' },
         ],
-        previewEyebrow: 'Acesso para convidados',
-        previewTitle: 'Um card de vidro pequeno, direto e pronto para abrir.',
-        previewDescription:
-          'Ao clicar em entrar, o card se expande e vira o formulario de login da plataforma.',
-        previewHighlights: [
-          'Painel consolidado com leitura diaria da operacao',
-          'Reconciliação financeira com divergencias por canal',
-          'Alertas para quedas de margem e atrasos de repasse',
-        ],
-        formEyebrow: 'Login',
-        formTitle: 'Entrar na plataforma',
-        formDescription:
-          'Use suas credenciais para abrir o painel privado do StockBoard sem sair desta pagina.',
-        formFootnote:
-          'Acesso em beta fechada. Se sua operacao ainda nao recebeu credenciais, solicite um convite.',
-        featureEyebrow: 'O que chega com o produto',
-        featureTitle: 'Uma pagina de lancamento que ja se comporta como entrada oficial.',
-        featureDescription:
-          'Em vez de separar landing e login, juntamos narrativa do produto e acesso real numa unica experiencia mais coerente.',
+        featureEyebrow: 'Produto',
+        featureTitle: 'Uma central clara para operar sem planilha paralela.',
+        featureSubtitle:
+          'A landing agora apresenta o produto pelo que ele entrega: leitura executiva, profundidade operacional e confiança nos números.',
         featureCards: [
           {
-            title: 'Painel consolidado',
+            title: 'Visão multicanal',
             description:
-              'Receita, pedidos, margem e reconciliacao aparecem juntos para voce abrir o dia com contexto completo.',
+              'Pedidos e receita de diferentes marketplaces reunidos em uma experiência consistente.',
           },
           {
-            title: 'Financeiro rastreavel',
+            title: 'Margem com contexto',
             description:
-              'Cada valor nasce de dados normalizados por canal, sem depender de planilhas paralelas para fechar a conta.',
+              'Taxas, frete, repasses e margem aparecem conectados ao pedido que gerou cada número.',
           },
           {
-            title: 'Lançamento por ondas',
+            title: 'Sinais acionáveis',
             description:
-              'A plataforma entra no ar em beta privada, com onboarding gradual e textos alinhados a um produto prestes a ser lancado.',
+              'Divergências, margens negativas e pontos de atenção ganham prioridade visual.',
+          },
+          {
+            title: 'Base segura',
+            description:
+              'Autenticação, isolamento por organização e trilhas de auditoria para uma operação séria.',
           },
         ],
-        footerDescription:
-          'Produto em lancamento para lojistas que precisam enxergar operacao, caixa e margem multichannel no mesmo painel.',
-        footerColumns: [
+        flowEyebrow: 'Operação',
+        flowTitle: 'Da venda ao financeiro, sem perder o fio.',
+        flowSteps: [
           {
-            title: 'Produto',
-            items: ['Painel consolidado', 'Reconciliação financeira', 'Alertas operacionais'],
+            kicker: '01',
+            title: 'Conectar canais',
+            description:
+              'A operação começa com marketplaces conectados e dados normalizados para a mesma linguagem.',
           },
           {
-            title: 'Lançamento',
-            items: ['Beta privada', 'Convites por ondas', 'Novas integracoes em breve'],
+            kicker: '02',
+            title: 'Ler o resultado',
+            description:
+              'Receita, volume, taxas e margem deixam de viver separados e passam a compor uma leitura única.',
           },
           {
-            title: 'Empresa',
-            items: ['Construido no Brasil', 'Foco em e-commerce', 'Contato sob demanda'],
+            kicker: '03',
+            title: 'Priorizar ação',
+            description:
+              'O painel destaca o que precisa de revisão, correção ou acompanhamento antes de virar perda.',
           },
         ],
-        footerStatus: '© 2026 StockBoard. Lancamento em breve para lojistas convidados.',
-        footerNote: 'Produto em desenvolvimento com acesso controlado durante a beta.',
+        formEyebrow: 'Acesse sua operação',
+        formSubtitle: 'Entre no painel com uma experiência simples e direta.',
+        registerButton: 'Criar cadastro',
+        footerEyebrow: 'Próximo passo',
+        footerTitle: 'Uma apresentação limpa para um produto que precisa parecer confiável.',
+        footerSubtitle:
+          'A partir daqui dá para ajustar tom, blocos, cores e copy conforme a identidade do StockBoard evoluir.',
+        footerPrimaryCta: 'Abrir login',
+        footerSecondaryCta: 'Voltar ao produto',
+        footerCopyright: '© 2026 StockBoard. Todos os direitos reservados.',
       },
     },
     register: {

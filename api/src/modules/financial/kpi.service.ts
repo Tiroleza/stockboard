@@ -13,6 +13,42 @@ export class KpiService {
     private readonly redis: RedisService,
   ) {}
 
+  private async getReportingWindow(
+    tenantId: string,
+    period: string,
+    activeStatuses: OrderStatus[],
+  ): Promise<{ startDate: Date; endDate: Date; endDay: Date }> {
+    const today = new Date();
+    const currentStartDate = new Date(today);
+    currentStartDate.setDate(currentStartDate.getDate() - Number(period));
+    currentStartDate.setHours(0, 0, 0, 0);
+
+    const latest = await this.prisma.order.aggregate({
+      where: {
+        tenantId,
+        deletedAt: null,
+        status: { in: activeStatuses },
+      },
+      _max: { createdAt: true },
+    });
+
+    const latestOrderDate = latest._max.createdAt;
+    const anchorDate =
+      latestOrderDate && latestOrderDate < currentStartDate ? latestOrderDate : today;
+
+    const endDay = new Date(anchorDate);
+    endDay.setHours(0, 0, 0, 0);
+
+    const endDate = new Date(endDay);
+    endDate.setHours(23, 59, 59, 999);
+
+    const startDate = new Date(endDay);
+    startDate.setDate(startDate.getDate() - Number(period));
+    startDate.setHours(0, 0, 0, 0);
+
+    return { startDate, endDate, endDay };
+  }
+
   /**
    * Compute KPIs for a tenant, serving from Redis cache when available.
    *
@@ -57,16 +93,18 @@ export class KpiService {
       OrderStatus.DELIVERED,
     ];
 
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - Number(safePeriod));
-    startDate.setHours(0, 0, 0, 0);
+    const { startDate, endDate } = await this.getReportingWindow(
+      tenantId,
+      safePeriod,
+      activeStatuses,
+    );
 
     const orders = await this.prisma.order.findMany({
       where: {
         tenantId,
         deletedAt: null,
         status: { in: activeStatuses },
-        createdAt: { gte: startDate },
+        createdAt: { gte: startDate, lte: endDate },
       },
       include: {
         items: true,
@@ -287,9 +325,11 @@ export class KpiService {
       OrderStatus.DELIVERED,
     ];
 
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - Number(safePeriod));
-    startDate.setHours(0, 0, 0, 0);
+    const { startDate, endDate, endDay } = await this.getReportingWindow(
+      tenantId,
+      safePeriod,
+      activeStatuses,
+    );
 
     // 3. Query — select only the fields needed for the timeline
     const orders = await this.prisma.order.findMany({
@@ -297,7 +337,7 @@ export class KpiService {
         tenantId,
         deletedAt: null,
         status: { in: activeStatuses },
-        createdAt: { gte: startDate },
+        createdAt: { gte: startDate, lte: endDate },
       },
       select: {
         totalAmountCents: true,
@@ -323,10 +363,8 @@ export class KpiService {
     // 5. Generate a point for every date in the range (including days with no orders)
     const points: TimelinePoint[] = [];
     const cursor = new Date(startDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
 
-    while (cursor <= today) {
+    while (cursor <= endDay) {
       const dateKey = cursor.toISOString().split('T')[0];
       const byMpMap = aggregated.get(dateKey);
       const byMarketplace = byMpMap

@@ -6,6 +6,22 @@
 -- Supabase. These policies protect against direct client access and ensure
 -- tenant isolation at the database level.
 
+-- Prisma validates migrations against a shadow database. That database does
+-- not include Supabase's `auth` schema, so provide a no-op fallback only when
+-- `auth.uid()` is absent. Real Supabase databases are left untouched.
+CREATE SCHEMA IF NOT EXISTS auth;
+
+DO $$
+BEGIN
+  IF to_regprocedure('auth.uid()') IS NULL THEN
+    CREATE FUNCTION auth.uid()
+    RETURNS uuid
+    LANGUAGE sql
+    STABLE
+    AS 'SELECT NULL::uuid';
+  END IF;
+END $$;
+
 -- ── Helper function: resolve tenant_id from the current JWT ─────────────────
 
 CREATE OR REPLACE FUNCTION public.current_tenant_id()
@@ -27,7 +43,6 @@ ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE fees ENABLE ROW LEVEL SECURITY;
-ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- ── Tenants ─────────────────────────────────────────────────────────────────
 
@@ -89,9 +104,3 @@ CREATE POLICY fee_tenant_isolation ON fees
   FOR ALL
   USING (tenant_id = public.current_tenant_id())
   WITH CHECK (tenant_id = public.current_tenant_id());
-
--- ── Audit Logs (read-only for tenants, append handled by service role) ──────
-
-CREATE POLICY audit_log_tenant_isolation ON audit_logs
-  FOR SELECT
-  USING (tenant_id = public.current_tenant_id());

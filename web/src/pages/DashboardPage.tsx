@@ -1,8 +1,6 @@
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
   CartesianGrid,
   Cell,
   Line,
@@ -31,7 +29,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -39,8 +36,6 @@ const MARKETPLACE_COLORS: Record<string, string> = {
   MERCADO_LIVRE: '#4c6455',
   SHOPEE: '#8d4e2d',
 };
-
-const DONUT_COLORS = ['#4c6455', '#8d4e2d', '#735c00'];
 
 const BREAKDOWN_COLORS = {
   profit: '#4c6455',
@@ -367,74 +362,6 @@ function RevenueTrendChart({ globalPeriod }: { globalPeriod: string }) {
   );
 }
 
-// ─── Performance Matrix (Bar Chart) ──────────────────────────────────────────
-
-function PerformanceMatrix({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
-  const chartData = byMarketplace.map((mp) => ({
-    name: formatMarketplaceLabel(mp.marketplace),
-    value: mp.totalRevenueCents / 100,
-    fill: MARKETPLACE_COLORS[mp.marketplace] ?? '#4c6455',
-  }));
-
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="font-manrope text-lg font-semibold">
-              Matriz de Performance
-            </CardTitle>
-            <CardDescription>Receita agregada por marketplace</CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={chartData} margin={{ top: 8, right: 8, left: 8, bottom: 4 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e8e6e1" vertical={false} />
-            <XAxis
-              dataKey="name"
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              tickFormatter={(v: number) =>
-                v >= 1000
-                  ? `R$ ${(v / 1000).toFixed(0)}k`
-                  : `R$ ${v}`
-              }
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-              width={72}
-            />
-            <Tooltip
-              formatter={(value) => [
-                Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
-                'Receita',
-              ]}
-              contentStyle={{
-                background: 'hsl(var(--popover))',
-                border: 'none',
-                boxShadow: '0 8px 30px rgba(71,71,63,0.12)',
-                borderRadius: '12px',
-                color: 'hsl(var(--popover-foreground))',
-              }}
-              cursor={{ fill: 'hsl(var(--accent))' }}
-            />
-            <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={56}>
-              {chartData.map((entry, i) => (
-                <Cell key={i} fill={entry.fill} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </CardContent>
-    </Card>
-  );
-}
-
 // ─── Channel Distribution (Donut Chart) ──────────────────────────────────────
 
 function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
@@ -486,7 +413,7 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number) => formatBRL(value)}
+                  formatter={(value) => formatBRL(Number(value ?? 0))}
                   contentStyle={{ fontSize: '12px', borderRadius: '8px' }}
                 />
               </PieChart>
