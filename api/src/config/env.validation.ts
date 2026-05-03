@@ -3,7 +3,8 @@ import { z } from 'zod';
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(3000),
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  DATABASE_URL: z.string().optional(),
+  DATABASE_POOL_URL: z.string().optional(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
   REDIS_URL: z.string().min(1, 'REDIS_URL is required'),
@@ -16,6 +17,9 @@ export const envSchema = z.object({
   SHOPEE_PARTNER_ID: z.string().min(1, 'SHOPEE_PARTNER_ID is required'),
   SHOPEE_PARTNER_KEY: z.string().min(1, 'SHOPEE_PARTNER_KEY is required'),
   SHOPEE_WEBHOOK_SECRET: z.string().min(1, 'SHOPEE_WEBHOOK_SECRET is required'),
+}).refine((env) => env.DATABASE_URL || env.DATABASE_POOL_URL, {
+  message: 'DATABASE_URL or DATABASE_POOL_URL is required',
+  path: ['DATABASE_URL'],
 });
 
 export type Env = z.infer<typeof envSchema>;

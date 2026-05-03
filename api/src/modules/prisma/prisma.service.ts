@@ -2,12 +2,27 @@ import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 
+function createPgConfig() {
+  const connectionString = process.env.DATABASE_POOL_URL ?? process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error('DATABASE_URL is required');
+  }
+
+  const host = new URL(connectionString).hostname;
+  const usesSupabase = host.endsWith('.supabase.co') || host.endsWith('.pooler.supabase.com');
+
+  return {
+    connectionString,
+    ...(usesSupabase ? { ssl: { rejectUnauthorized: false } } : {}),
+  };
+}
+
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
   private readonly _client: PrismaClient;
 
   constructor() {
-    const adapter = new PrismaPg(process.env.DATABASE_URL!);
+    const adapter = new PrismaPg(createPgConfig());
     this._client = new PrismaClient({ adapter });
   }
 

@@ -102,6 +102,9 @@ export class RedisService implements OnModuleDestroy {
       `kpi_cache:${tenantId}:7`,
       `kpi_cache:${tenantId}:30`,
       `kpi_cache:${tenantId}:90`,
+      `kpi_timeline:${tenantId}:7`,
+      `kpi_timeline:${tenantId}:30`,
+      `kpi_timeline:${tenantId}:90`,
     );
   }
 

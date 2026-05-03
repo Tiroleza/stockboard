@@ -13,7 +13,22 @@ import { PrismaClient, MarketplaceType, OrderStatus, PaymentStatus, FeeType } fr
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as bcrypt from 'bcrypt';
 
-const adapter = new PrismaPg(process.env.DATABASE_URL!);
+function createPgConfig() {
+  const connectionString = process.env.DATABASE_POOL_URL ?? process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error('DATABASE_URL is required');
+  }
+
+  const host = new URL(connectionString).hostname;
+  const usesSupabase = host.endsWith('.supabase.co') || host.endsWith('.pooler.supabase.com');
+
+  return {
+    connectionString,
+    ...(usesSupabase ? { ssl: { rejectUnauthorized: false } } : {}),
+  };
+}
+
+const adapter = new PrismaPg(createPgConfig());
 const prisma = new PrismaClient({ adapter });
 
 // ─── Seeded PRNG (mulberry32) ──────────────────────────────────────────────────

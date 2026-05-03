@@ -19,6 +19,7 @@ function FieldError({ message }: { message?: string }) {
 }
 
 type UserRole = 'OWNER' | 'ASSISTANT';
+type EmailStep = 'idle' | 'requested' | 'confirmed';
 
 const ROLE_LABEL: Record<UserRole, string> = {
   OWNER: 'Sócio',
