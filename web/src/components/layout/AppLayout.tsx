@@ -18,7 +18,7 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-background app-canvas">
       {/* Topbar spans full width at the top */}
       <Topbar onMenuClick={() => setMobileOpen(true)} />
 

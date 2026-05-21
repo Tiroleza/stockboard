@@ -27,79 +27,111 @@ export const STRINGS = {
       landing: {
         navLinks: [
           { label: 'Produto', href: '#produto' },
-          { label: 'Benefícios', href: '#beneficios' },
-          { label: 'Operação', href: '#operacao' },
+          { label: 'Como funciona', href: '#como-funciona' },
+          { label: 'Diferenciais', href: '#valor' },
           { label: 'Contato', href: '#contato' },
         ],
-        announcement: 'Inteligência operacional para marketplaces',
-        heroTitle: 'Pedidos, repasses e margem em uma leitura só.',
+        announcement: '',
+        heroTitle: 'StockBoard',
         heroSubtitle:
-          'StockBoard organiza a operação multicanal em um painel limpo, com números rastreáveis e sinais prontos para decisão.',
+          'Controle vendas, pedidos, repasses e margem por marketplace em uma única visão.',
         loginButton: 'Login',
         heroPrimaryCta: 'Entrar no painel',
-        heroSecondaryCta: 'Conhecer produto',
+        heroSecondaryCta: 'Ver produto',
+        showroomEyebrow: 'Showroom',
+        showroomTitle: 'Uma visão clara para vender melhor em cada canal.',
+        showroomSlides: [
+          {
+            label: 'Vendas',
+            title: 'Vendas de hoje.',
+            description: 'Receita, volume e canal no topo.',
+            points: ['Vendas do dia', 'Receita por canal', 'Ticket médio'],
+          },
+          {
+            label: 'Pedidos',
+            title: 'Pedidos em ordem.',
+            description: 'Status, filtros e exceções no mesmo fluxo.',
+            points: ['Status por pedido', 'Filtros rápidos', 'Pendências claras'],
+          },
+          {
+            label: 'Margem',
+            title: 'Margem sem adivinhação.',
+            description: 'Taxas, repasses e lucro conectados à venda.',
+            points: ['Margem por venda', 'Taxas rastreáveis', 'Repasses previstos'],
+          },
+        ],
         metrics: [
-          { value: '2+', label: 'canais conectados na mesma visão' },
-          { value: '24h', label: 'leitura contínua de pedidos e repasses' },
-          { value: '100%', label: 'rastreabilidade por pedido, taxa e margem' },
+          { value: '2+', label: 'canais' },
+          { value: '24h', label: 'vendas' },
+          { value: '100%', label: 'visível' },
+        ],
+        insightCards: [
+          {
+            title: 'Vendas',
+            description: 'Total por canal.',
+          },
+          {
+            title: 'Pedidos',
+            description: 'Status em tempo real.',
+          },
+          {
+            title: 'Margem',
+            description: 'Lucro por venda.',
+          },
         ],
         featureEyebrow: 'Produto',
-        featureTitle: 'Uma central clara para operar sem planilha paralela.',
-        featureSubtitle:
-          'A landing agora apresenta o produto pelo que ele entrega: leitura executiva, profundidade operacional e confiança nos números.',
+        featureTitle: 'Tudo o que importa para vender melhor.',
+        featureSubtitle: 'O vendedor acompanha performance, operação e resultado no mesmo lugar.',
         featureCards: [
           {
-            title: 'Visão multicanal',
-            description:
-              'Pedidos e receita de diferentes marketplaces reunidos em uma experiência consistente.',
+            title: 'Vendas',
+            description: 'Receita por marketplace.',
           },
           {
-            title: 'Margem com contexto',
-            description:
-              'Taxas, frete, repasses e margem aparecem conectados ao pedido que gerou cada número.',
+            title: 'Pedidos',
+            description: 'Status e pendências.',
           },
           {
-            title: 'Sinais acionáveis',
-            description:
-              'Divergências, margens negativas e pontos de atenção ganham prioridade visual.',
+            title: 'Margem',
+            description: 'Lucro real por venda.',
           },
           {
-            title: 'Base segura',
-            description:
-              'Autenticação, isolamento por organização e trilhas de auditoria para uma operação séria.',
+            title: 'Canais',
+            description: 'Mercado Livre e Shopee.',
           },
         ],
-        flowEyebrow: 'Operação',
-        flowTitle: 'Da venda ao financeiro, sem perder o fio.',
+        flowEyebrow: 'Fluxo',
+        flowTitle: 'Conecte. Acompanhe. Venda melhor.',
         flowSteps: [
           {
             kicker: '01',
             title: 'Conectar canais',
-            description:
-              'A operação começa com marketplaces conectados e dados normalizados para a mesma linguagem.',
+            description: 'Marketplaces em uma só base.',
           },
           {
             kicker: '02',
-            title: 'Ler o resultado',
-            description:
-              'Receita, volume, taxas e margem deixam de viver separados e passam a compor uma leitura única.',
+            title: 'Acompanhar vendas',
+            description: 'Receita, pedidos e status.',
           },
           {
             kicker: '03',
-            title: 'Priorizar ação',
-            description:
-              'O painel destaca o que precisa de revisão, correção ou acompanhamento antes de virar perda.',
+            title: 'Melhorar margem',
+            description: 'Taxas, repasses e lucro.',
           },
         ],
         formEyebrow: 'Acesse sua operação',
         formSubtitle: 'Entre no painel com uma experiência simples e direta.',
         registerButton: 'Criar cadastro',
+        registerHighlights: [
+          'Criação em poucos minutos',
+          'Ambiente separado por empresa',
+          'Você convida a equipe depois',
+        ],
         footerEyebrow: 'Próximo passo',
-        footerTitle: 'Uma apresentação limpa para um produto que precisa parecer confiável.',
-        footerSubtitle:
-          'A partir daqui dá para ajustar tom, blocos, cores e copy conforme a identidade do StockBoard evoluir.',
+        footerTitle: 'Veja suas vendas com clareza.',
+        footerSubtitle: 'Entre no painel e acompanhe seus marketplaces sem ruído.',
         footerPrimaryCta: 'Abrir login',
-        footerSecondaryCta: 'Voltar ao produto',
+        footerSecondaryCta: 'Rever produto',
         footerCopyright: '© 2026 StockBoard. Todos os direitos reservados.',
       },
     },
