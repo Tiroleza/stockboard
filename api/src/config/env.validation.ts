@@ -8,8 +8,6 @@ export const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
   REDIS_URL: z.string().min(1, 'REDIS_URL is required'),
-  SUPABASE_URL: z.string().optional(),
-  SUPABASE_SERVICE_KEY: z.string().optional(),
   AES_ENCRYPTION_KEY: z.string().length(64, 'AES_ENCRYPTION_KEY must be 64 hex chars (32 bytes)'),
   ML_APP_ID: z.string().min(1, 'ML_APP_ID is required'),
   ML_CLIENT_SECRET: z.string().min(1, 'ML_CLIENT_SECRET is required'),
