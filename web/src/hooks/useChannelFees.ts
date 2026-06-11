@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { MarketplaceType } from '@/hooks/useConnections';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// Types
 
 export type FeeType =
   | 'commission'
@@ -28,7 +28,7 @@ export interface ChannelFeesData {
   fees: ChannelFee[];
 }
 
-// ─── Mock data ────────────────────────────────────────────────────────────────
+// Mock data
 
 const MOCK_CHANNEL_FEES: ChannelFeesData[] = [
   {
@@ -57,7 +57,7 @@ const MOCK_CHANNEL_FEES: ChannelFeesData[] = [
   },
 ];
 
-// ─── Hook ─────────────────────────────────────────────────────────────────────
+// Hook
 
 async function fetchChannelFees(): Promise<ChannelFeesData[]> {
   // TODO(phase-3): replace with real API call to GET /api/v1/channels/fees

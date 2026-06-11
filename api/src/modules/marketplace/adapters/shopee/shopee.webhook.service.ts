@@ -47,7 +47,7 @@ export class ShopeeWebhookService {
     private readonly queue: QueueService,
   ) {}
 
-  // ── Public API ──────────────────────────────────────────────────────────────
+  // Public API
 
   /**
    * Validate the Shopee push notification signature and enqueue a sync job.
@@ -59,10 +59,10 @@ export class ShopeeWebhookService {
    * @throws {Error}  If the HMAC signature is invalid — never silently accepted (ADR-005).
    */
   async handleWebhook(payload: unknown, signature: string): Promise<void> {
-    // ── Step 1 — Validate HMAC signature ──────────────────────────────────────
+    // Step 1 — Validate HMAC signature
     this.verifySignature(payload, signature);
 
-    // ── Step 2 — Parse payload and deduplicate ────────────────────────────────
+    // Step 2 — Parse payload and deduplicate
     const notification = this.parsePayload(payload);
 
     // Build a stable dedup key from shop_id + code + timestamp + ordersn.
@@ -87,7 +87,7 @@ export class ShopeeWebhookService {
     // Mark as seen before enqueuing to handle concurrent duplicate deliveries.
     await this.redis.setWithTTL(dedupKey, '1', WEBHOOK_DEDUP_TTL_SECONDS);
 
-    // ── Step 3 — Enqueue async sync job ──────────────────────────────────────
+    // Step 3 — Enqueue async sync job
     // We enqueue by shop_id (the Shopee-equivalent of user/tenant identifier).
     // The SyncProcessor will resolve the tenantId from the MarketplaceConnection
     // record where externalAccountId = shop_id.
@@ -106,7 +106,7 @@ export class ShopeeWebhookService {
     });
   }
 
-  // ── Private helpers ─────────────────────────────────────────────────────────
+  // Private helpers
 
   /**
    * Compute HMAC-SHA256 of the stringified payload using the partner_key and

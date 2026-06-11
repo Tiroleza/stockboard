@@ -43,7 +43,7 @@ export class MercadoLivreAuthService extends BaseAuthService {
     super();
   }
 
-  // ── Public API ──────────────────────────────────────────────────────────────
+  // Public API
 
   /**
    * Exchange an authorization code for tokens and persist the connection.
@@ -198,7 +198,7 @@ export class MercadoLivreAuthService extends BaseAuthService {
     });
   }
 
-  // ── Private helpers ─────────────────────────────────────────────────────────
+  // Private helpers
 
   /**
    * Perform the HTTP token exchange against ML's OAuth endpoint.

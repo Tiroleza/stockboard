@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
-// ─── Constants ───────────────────────────────────────────────────────────────
+// Constants
 
 const MARKETPLACE_COLORS: Record<string, string> = {
   MERCADO_LIVRE: '#4c6455',
@@ -53,7 +53,7 @@ const BREAKDOWN_LABELS: Record<string, string> = {
   productCost: 'Custo Produto',
 };
 
-// ─── Formatting helpers ────────────────────────────────────────────────────────
+// Formatting helpers
 
 function formatBRL(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -76,7 +76,7 @@ function formatMarketplaceLabel(marketplace: MarketplaceKpi['marketplace']): str
   return STRINGS.dashboard.marketplaceLabels[marketplace];
 }
 
-// ─── KPI Card skeleton ────────────────────────────────────────────────────────
+// KPI Card skeleton
 
 function KpiCardSkeleton() {
   return (
@@ -93,7 +93,7 @@ function KpiCardSkeleton() {
   );
 }
 
-// ─── Chart skeleton ───────────────────────────────────────────────────────────
+// Chart skeleton
 
 function ChartSkeleton() {
   return (
@@ -108,7 +108,7 @@ function ChartSkeleton() {
   );
 }
 
-// ─── Error state ──────────────────────────────────────────────────────────────
+// Error state
 
 function ErrorState({ onRetry }: { onRetry: () => void }) {
   return (
@@ -129,7 +129,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-// ─── Sparkline ────────────────────────────────────────────────────────────────
+// Sparkline
 
 type SparklineVariant = 'green' | 'gray' | 'red';
 
@@ -172,7 +172,7 @@ function Sparkline({ data, variant = 'green', uid }: SparklineProps) {
   );
 }
 
-// ─── KPI Card with marketplace breakdown ─────────────────────────────────────
+// KPI Card with marketplace breakdown
 
 interface KpiCardProps {
   label: string;
@@ -228,7 +228,7 @@ function KpiCard({ label, value, breakdown, trend, sparkline, sparklineVariant, 
   );
 }
 
-// ─── Revenue Trend Chart ──────────────────────────────────────────────────────
+// Revenue Trend Chart
 
 function formatDateLabel(iso: string, totalPoints: number): string {
   const d = new Date(iso);
@@ -362,7 +362,7 @@ function RevenueTrendChart({ globalPeriod }: { globalPeriod: string }) {
   );
 }
 
-// ─── Channel Distribution (Donut Chart) ──────────────────────────────────────
+// Channel Distribution (Donut Chart)
 
 function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[] }) {
   const totalRevenue = byMarketplace.reduce((sum, mp) => sum + mp.totalRevenueCents, 0);
@@ -464,7 +464,7 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
   );
 }
 
-// ─── Channel Fees Hub ────────────────────────────────────────────────────────
+// Channel Fees Hub
 
 const FEE_ORDER = [
   'commission',
@@ -562,7 +562,7 @@ function MarketplaceHub() {
   );
 }
 
-// ─── Margin Decomposition ─────────────────────────────────────────────────────
+// Margin Decomposition
 
 function pct(part: number, total: number): string {
   if (total === 0) return '—';
@@ -696,7 +696,7 @@ function MarginDecomposition({ byMarketplace }: { byMarketplace: MarketplaceKpi[
   );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+// Page
 
 export default function DashboardPage() {
   const [searchParams] = useSearchParams();

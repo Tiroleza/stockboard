@@ -12,7 +12,7 @@ import { OrderFinancialDecomposition } from './OrderFinancialDecomposition';
 import { ReconciliationBadge } from './ReconciliationBadge';
 import { OrderStatusTimeline } from './OrderStatusTimeline';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// Helpers
 
 function formatCents(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -28,7 +28,7 @@ function formatDate(iso: string): string {
   });
 }
 
-// ─── Sub-components ──────────────────────────────────────────────────────────
+// Sub-components
 
 interface DetailField {
   label: string;
@@ -44,7 +44,7 @@ function DetailRow({ label, value }: DetailField) {
   );
 }
 
-// ─── Props ───────────────────────────────────────────────────────────────────
+// Props
 
 interface Props {
   order: Order | null;
@@ -52,7 +52,7 @@ interface Props {
   onClose: () => void;
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
+// Component
 
 export function OrderDetailDrawer({ order, open, onClose }: Props) {
   const S = STRINGS.orders.detail;

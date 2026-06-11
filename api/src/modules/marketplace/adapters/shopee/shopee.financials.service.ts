@@ -75,7 +75,7 @@ export class ShopeeFinancialsService {
     private readonly authService: ShopeeAuthService,
   ) {}
 
-  // ── Public ──────────────────────────────────────────────────────────────────
+  // Public
 
   async fetchFinancials(
     connection: MarketplaceConnection,
@@ -117,7 +117,7 @@ export class ShopeeFinancialsService {
     return { payments: allPayments, fees: allFees };
   }
 
-  // ── Private: Shopee API calls ────────────────────────────────────────────
+  // Private: Shopee API calls
 
   /**
    * Returns order_sn list for orders that reached COMPLETED status in the window.
@@ -271,7 +271,7 @@ export class ShopeeFinancialsService {
     return { payment, fees };
   }
 
-  // ── Private: normalization ───────────────────────────────────────────────
+  // Private: normalization
 
   private normalizePayment(orderSn: string, escrow: any): NormalizedPayment {
     // escrow_amount is the net amount settled to seller in smallest currency unit.
@@ -348,7 +348,7 @@ export class ShopeeFinancialsService {
     return fees;
   }
 
-  // ── Private: persistence ─────────────────────────────────────────────────
+  // Private: persistence
 
   /**
    * Persists payments and fees within individual transactions, following the
@@ -379,7 +379,7 @@ export class ShopeeFinancialsService {
         continue;
       }
 
-      // ── Persist payment ──────────────────────────────────────────────────
+      // Persist payment
       await (this.prisma as any).$transaction(async (tx: any) => {
         const existing = await tx.payment.findFirst({
           where: {
@@ -414,7 +414,7 @@ export class ShopeeFinancialsService {
         }
       });
 
-      // ── Persist fees ─────────────────────────────────────────────────────
+      // Persist fees
       if (fees.length > 0) {
         await (this.prisma as any).$transaction(async (tx: any) => {
           await tx.fee.deleteMany({ where: { orderId: internalOrderId } });

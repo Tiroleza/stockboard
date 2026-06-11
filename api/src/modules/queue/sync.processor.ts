@@ -88,7 +88,7 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
 
     this.logger.log(`→ Sync started: ${marketplace} / tenant ${tenantId} (job #${job.id}, enqueued ${enqueuedAt})`);
 
-    // ── 1. Look up the active marketplace connection ──────────────────────────
+    // 1. Look up the active marketplace connection
     const connection = await this.prisma.marketplaceConnection.findFirst({
       where: {
         tenantId,
@@ -102,13 +102,13 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    // ── 2. Select the adapter for the requested marketplace ───────────────────
+    // 2. Select the adapter for the requested marketplace
     const adapter = this.adapterRegistry.get(marketplace);
     if (!adapter) {
       this.logger.warn(`⚠ Sync ${marketplace} skipped — no adapter registered`);
       return;
     }
-    // ── 3. Short-circuit if the circuit breaker is OPEN ──────────────────────
+    // 3. Short-circuit if the circuit breaker is OPEN
     // Checking here — before any adapter call — collapses what would otherwise
     // be 4+ duplicate log lines (2× WARN from guardCircuit + 2× ERROR from the
     // catch blocks below) into a single DEBUG entry.  The job completes without
@@ -122,7 +122,7 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
     const errors: string[] = [];
     let recordsSynced = 0;
 
-    // ── 3. Fetch orders (incremental) ────────────────────────────────────────
+    // 3. Fetch orders (incremental)
     try {
       const orders = await adapter.fetchOrders(connection, since);
       recordsSynced += orders.length;
@@ -139,7 +139,7 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    // ── 4. Fetch financials (incremental) ────────────────────────────────────
+    // 4. Fetch financials (incremental)
     try {
       const financials = await adapter.fetchFinancials(connection, since);
       recordsSynced += financials.payments.length + financials.fees.length;
@@ -156,7 +156,7 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    // ── 5. Persist lastSyncAt and update Redis sync state ────────────────────
+    // 5. Persist lastSyncAt and update Redis sync state
     const syncedAt = new Date();
 
     try {
@@ -188,7 +188,7 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    // ── 6. Invalidate KPI cache so dashboard reflects fresh data ───────────
+    // 6. Invalidate KPI cache so dashboard reflects fresh data
     try {
       await this.redis.invalidateKpiCache(tenantId);
     } catch (err) {
@@ -197,7 +197,7 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    // ── 7. If any adapter call failed, rethrow to trigger BullMQ retry ───────
+    // 7. If any adapter call failed, rethrow to trigger BullMQ retry
     // ADR-012: failed jobs use BullMQ's built-in retry with exponential backoff
     // (3 attempts, 5s base). After all attempts are exhausted the job moves to
     // the dead-letter set without blocking subsequent cycles.

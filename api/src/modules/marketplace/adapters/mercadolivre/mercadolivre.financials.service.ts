@@ -57,7 +57,7 @@ export class MercadoLivreFinancialsService {
     private readonly authService: MercadoLivreAuthService,
   ) {}
 
-  // ── Public ──────────────────────────────────────────────────────────────────
+  // Public
 
   async fetchFinancials(
     connection: MarketplaceConnection,
@@ -96,7 +96,7 @@ export class MercadoLivreFinancialsService {
     return { payments: normalizedPayments, fees: normalizedFees };
   }
 
-  // ── Private: normalization ───────────────────────────────────────────────
+  // Private: normalization
 
   private normalizePayment(mpPayment: any): NormalizedPayment {
     const paidAt =
@@ -124,7 +124,7 @@ export class MercadoLivreFinancialsService {
     };
   }
 
-  // ── Private: fee fetching ────────────────────────────────────────────────
+  // Private: fee fetching
 
   /**
    * Fetches billing_info for each unique order id found in the raw payment list.
@@ -195,7 +195,7 @@ export class MercadoLivreFinancialsService {
     return rawFees.map((f: any) => this.normalizeFee(f));
   }
 
-  // ── Private: persistence ─────────────────────────────────────────────────
+  // Private: persistence
 
   /**
    * Persists payments and fees within individual transactions.
@@ -227,7 +227,7 @@ export class MercadoLivreFinancialsService {
 
     const orderIdMap = await this.resolveOrderIds(tenantId, externalOrderIds);
 
-    // ── Persist payments ───────────────────────────────────────────────────
+    // Persist payments
     for (let i = 0; i < payments.length; i++) {
       const payment = payments[i];
       const raw = rawPayments[i];
@@ -285,7 +285,7 @@ export class MercadoLivreFinancialsService {
       });
     }
 
-    // ── Persist fees ───────────────────────────────────────────────────────
+    // Persist fees
     for (const [externalOrderId, fees] of feesByExternalOrderId.entries()) {
       const internalOrderId = orderIdMap.get(externalOrderId);
 
@@ -344,7 +344,7 @@ export class MercadoLivreFinancialsService {
     );
   }
 
-  // ── Private: pagination ──────────────────────────────────────────────────
+  // Private: pagination
 
   private async fetchAllPaymentPages(
     token: string,

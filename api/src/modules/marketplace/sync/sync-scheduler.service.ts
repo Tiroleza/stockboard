@@ -55,7 +55,7 @@ export class SyncSchedulerService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  // ── Private ────────────────────────────────────────────────────────────────
+  // Private
 
   /**
    * Called on every scheduled tick.

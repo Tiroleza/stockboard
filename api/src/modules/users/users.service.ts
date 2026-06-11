@@ -171,7 +171,7 @@ export class UsersService {
     }
   }
 
-  // ── Organization management (OWNER only) ─────────────────────────────────
+  // Organization management (OWNER only)
 
   async listUsers(tenantId: string) {
     return this.prisma.user.findMany({

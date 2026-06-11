@@ -40,7 +40,7 @@ export class MercadoLivreWebhookService {
     private readonly queue: QueueService,
   ) {}
 
-  // ── Public API ──────────────────────────────────────────────────────────────
+  // Public API
 
   /**
    * Validate the ML webhook notification and enqueue a sync job asynchronously.
@@ -52,10 +52,10 @@ export class MercadoLivreWebhookService {
    * @throws {Error}  If the HMAC signature is invalid — never silently accepted (ADR-005).
    */
   async handleWebhook(payload: unknown, signature: string): Promise<void> {
-    // ── Step 1 — Validate HMAC signature ──────────────────────────────────────
+    // Step 1 — Validate HMAC signature
     this.verifySignature(payload, signature);
 
-    // ── Step 2 — Parse payload and deduplicate ────────────────────────────────
+    // Step 2 — Parse payload and deduplicate
     const notification = this.parsePayload(payload);
     const eventId = String(notification.id);
     const dedupKey = `webhook_dedup:ml:${eventId}`;
@@ -75,7 +75,7 @@ export class MercadoLivreWebhookService {
     // Mark as seen before enqueuing to handle concurrent duplicate deliveries.
     await this.redis.setWithTTL(dedupKey, '1', WEBHOOK_DEDUP_TTL_SECONDS);
 
-    // ── Step 3 — Enqueue async sync job ──────────────────────────────────────
+    // Step 3 — Enqueue async sync job
     const userId = String(notification.user_id);
 
     await this.queue.enqueueSync(userId, 'MERCADO_LIVRE');
@@ -91,7 +91,7 @@ export class MercadoLivreWebhookService {
     });
   }
 
-  // ── Private helpers ─────────────────────────────────────────────────────────
+  // Private helpers
 
   /**
    * Compute HMAC-SHA256 of the stringified payload and compare it with the

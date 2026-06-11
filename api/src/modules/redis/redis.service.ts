@@ -40,7 +40,7 @@ export class RedisService implements OnModuleDestroy {
     });
   }
 
-  // ── OAuth token cache ──────────────────────────────────────────────────────
+  // OAuth token cache
 
   async getOAuthToken(tenantId: string, marketplace: string): Promise<string | null> {
     if (!this.client) return null;
@@ -57,7 +57,7 @@ export class RedisService implements OnModuleDestroy {
     await this.client.set(`oauth_token:${tenantId}:${marketplace}`, token, 'EX', ttlSeconds);
   }
 
-  // ── Sync state cache ───────────────────────────────────────────────────────
+  // Sync state cache
 
   async getSyncState(tenantId: string, marketplace: string): Promise<string | null> {
     if (!this.client) return null;
@@ -69,7 +69,7 @@ export class RedisService implements OnModuleDestroy {
     await this.client.set(`sync_state:${tenantId}:${marketplace}`, state, 'EX', TTL_SYNC_STATE);
   }
 
-  // ── KPI cache ──────────────────────────────────────────────────────────────
+  // KPI cache
 
   async getKpiCache(tenantId: string, period: string): Promise<string | null> {
     if (!this.client) return null;
@@ -91,7 +91,7 @@ export class RedisService implements OnModuleDestroy {
     await this.client.set(`kpi_timeline:${tenantId}:${period}`, data, 'EX', TTL_KPI_CACHE);
   }
 
-  // ── Global sync tracking (per marketplace, cross-tenant — ADR-011 /health) ─
+  // Global sync tracking (per marketplace, cross-tenant — ADR-011 /health)
 
   async getLastSyncAt(marketplace: string): Promise<string | null> {
     if (!this.client) return null;
@@ -117,7 +117,7 @@ export class RedisService implements OnModuleDestroy {
     return result;
   }
 
-  // ── Generic helpers ────────────────────────────────────────────────────────
+  // Generic helpers
 
   async get(key: string): Promise<string | null> {
     if (!this.client) return null;
@@ -177,7 +177,7 @@ export class RedisService implements OnModuleDestroy {
     return this.client;
   }
 
-  // ── Lifecycle ──────────────────────────────────────────────────────────────
+  // Lifecycle
 
   async onModuleDestroy(): Promise<void> {
     if (!this.client) return;

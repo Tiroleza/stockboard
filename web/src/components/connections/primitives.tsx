@@ -12,7 +12,7 @@ import {
   type SyncAttempt,
 } from './mockData';
 
-// ─── Marketplace logo (reused from MarketplaceToggle) ───────────────────────
+// Marketplace logo (reused from MarketplaceToggle)
 
 function MercadoLivreGlyph({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return (
@@ -58,7 +58,7 @@ export function MarketplaceLogo({
   );
 }
 
-// ─── Health badge (Saudável / Instável / Fora do ar) ────────────────────────
+// Health badge (Saudável / Instável / Fora do ar)
 
 export function HealthBadge({
   state,
@@ -89,7 +89,7 @@ export function HealthBadge({
   );
 }
 
-// ─── Sparkline — 24h sync attempts ──────────────────────────────────────────
+// Sparkline — 24h sync attempts
 // Drawn as mini bars so you can read ok/fail at a glance, not as line.
 
 export function SyncSparkBars({
@@ -124,7 +124,7 @@ export function SyncSparkBars({
   );
 }
 
-// ─── Ingestion line (14d orders) ────────────────────────────────────────────
+// Ingestion line (14d orders)
 
 export function IngestSparkline({
   data,
@@ -154,7 +154,7 @@ export function IngestSparkline({
   );
 }
 
-// ─── Circuit breaker indicator ──────────────────────────────────────────────
+// Circuit breaker indicator
 
 export function BreakerDot({ state }: { state: CircuitState }) {
   const color =
@@ -169,7 +169,7 @@ export function BreakerDot({ state }: { state: CircuitState }) {
   );
 }
 
-// ─── Rate limit bar ─────────────────────────────────────────────────────────
+// Rate limit bar
 
 export function RateLimitBar({ percent }: { percent: number }) {
   const tone =
@@ -190,7 +190,7 @@ export function RateLimitBar({ percent }: { percent: number }) {
   );
 }
 
-// ─── Stat block (reused label/value/hint pattern) ───────────────────────────
+// Stat block (reused label/value/hint pattern)
 
 export function StatBlock({
   label,

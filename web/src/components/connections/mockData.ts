@@ -67,7 +67,7 @@ export interface ConnectionMock {
   recentErrors: RecentError[];
 }
 
-// ─── Generators ─────────────────────────────────────────────────────────────
+// Generators
 
 function isoFromMinutesAgo(min: number): string {
   const d = new Date();
@@ -112,7 +112,7 @@ function genIngest(base: number, variance: number, drop = false): IngestDay[] {
   return out;
 }
 
-// ─── Mocks ──────────────────────────────────────────────────────────────────
+// Mocks
 
 export const CONNECTIONS_MOCK: ConnectionMock[] = [
   {
@@ -178,7 +178,7 @@ export const CONNECTIONS_MOCK: ConnectionMock[] = [
   },
 ];
 
-// ─── Timeline (used by Variant B) ───────────────────────────────────────────
+// Timeline (used by Variant B)
 
 export const TIMELINE_EVENTS: TimelineEvent[] = [
   {
@@ -239,7 +239,7 @@ export const TIMELINE_EVENTS: TimelineEvent[] = [
   },
 ];
 
-// ─── Helpers / labels ───────────────────────────────────────────────────────
+// Helpers / labels
 
 export const MARKETPLACE_LABEL: Record<MarketplaceKey, string> = {
   MERCADO_LIVRE: 'Mercado Livre',

@@ -13,7 +13,7 @@ import { ReconciliationBadge } from '@/components/orders/ReconciliationBadge';
 import { OrderDetailDrawer } from '@/components/orders/OrderDetailDrawer';
 import { OrderCardMobile } from '@/components/orders/OrderCardMobile';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// Helpers
 
 function formatCents(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -29,7 +29,7 @@ function formatDate(iso: string): string {
   });
 }
 
-// ─── Status badge ────────────────────────────────────────────────────────────
+// Status badge
 
 const STATUS_CLASSES: Record<OrderStatus, string> = {
   PAID: 'bg-green-100 text-green-800',
@@ -53,7 +53,7 @@ function StatusBadge({ status }: { status: OrderStatus }) {
   );
 }
 
-// ─── Skeleton rows ───────────────────────────────────────────────────────────
+// Skeleton rows
 
 function SkeletonRows() {
   return (
@@ -71,7 +71,7 @@ function SkeletonRows() {
   );
 }
 
-// ─── Error state ─────────────────────────────────────────────────────────────
+// Error state
 
 function ErrorState({ onRetry }: { onRetry: () => void }) {
   return (
@@ -92,7 +92,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-// ─── Main page ───────────────────────────────────────────────────────────────
+// Main page
 
 export default function OrdersPage() {
   const S = STRINGS.orders;
@@ -143,7 +143,7 @@ export default function OrdersPage() {
     limit: 20,
   });
 
-  // ── Pagination handlers ──────────────────────────────────────────────────
+  // Pagination handlers
 
   function goNext() {
     if (!data?.meta.nextCursor) return;
@@ -166,7 +166,7 @@ export default function OrdersPage() {
     setSearchParams(next);
   }
 
-  // ── Preset handler ───────────────────────────────────────────────────────
+  // Preset handler
 
   function handlePresetChange(p: string | undefined) {
     const next = new URLSearchParams(searchParams);
@@ -179,7 +179,7 @@ export default function OrdersPage() {
     setSearchParams(next);
   }
 
-  // ── Detail drawer state ──────────────────────────────────────────────────
+  // Detail drawer state
 
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -193,7 +193,7 @@ export default function OrdersPage() {
     setDrawerOpen(false);
   }
 
-  // ── Register export config in topbar ────────────────────────────────────
+  // Register export config in topbar
 
   const setExportConfig = useTopbarStore((s) => s.setExportConfig);
 
@@ -232,7 +232,7 @@ export default function OrdersPage() {
     return () => setExportConfig(null);
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Render ───────────────────────────────────────────────────────────────
+  // Render
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">

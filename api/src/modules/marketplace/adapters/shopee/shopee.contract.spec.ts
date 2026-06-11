@@ -42,7 +42,7 @@ const webhookFixture = require('./__fixtures__/shopee-webhook-payload.json') as 
   data: { ordersn?: string; status?: string };
 };
 
-// ── Zod contract schemas ────────────────────────────────────────────────────
+// Zod contract schemas
 // These schemas mirror the TypeScript interfaces in normalized-types.ts and
 // exist purely to validate the shape of adapter output at runtime during tests.
 
@@ -86,7 +86,7 @@ const NormalizedFinancialsSchema = z.object({
   fees: z.array(NormalizedFeeSchema),
 });
 
-// ── Shared test fixture ─────────────────────────────────────────────────────
+// Shared test fixture
 
 const MOCK_TENANT_ID = 'tenant_shptest0001';
 const MOCK_WEBHOOK_SECRET = 'test-shopee-webhook-secret';
@@ -105,7 +105,7 @@ const mockConnection = {
   deletedAt: null,
 };
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
+// Helpers
 
 function mockJsonResponse(body: unknown, status = 200): Response {
   return {
@@ -134,7 +134,7 @@ function assertAllCentsAreIntegers(obj: Record<string, unknown>): void {
   }
 }
 
-// ── fetchOrders contract tests ──────────────────────────────────────────────
+// fetchOrders contract tests
 
 describe('ShopeeOrdersService — fetchOrders contract', () => {
   let ordersService: ShopeeOrdersService;
@@ -283,7 +283,7 @@ describe('ShopeeOrdersService — fetchOrders contract', () => {
   });
 });
 
-// ── fetchFinancials contract tests ──────────────────────────────────────────
+// fetchFinancials contract tests
 
 describe('ShopeeFinancialsService — fetchFinancials contract', () => {
   let financialsService: ShopeeFinancialsService;
@@ -454,7 +454,7 @@ describe('ShopeeFinancialsService — fetchFinancials contract', () => {
   });
 });
 
-// ── handleWebhook contract tests ────────────────────────────────────────────
+// handleWebhook contract tests
 
 describe('ShopeeWebhookService — handleWebhook contract', () => {
   let webhookService: ShopeeWebhookService;

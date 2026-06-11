@@ -3,7 +3,7 @@ import { Check, X, Zap, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// Types
 
 type PlanId = 'starter' | 'pro' | 'scale';
 
@@ -24,7 +24,7 @@ interface Plan {
   ctaVariant: 'outline' | 'default' | 'secondary';
 }
 
-// ─── Plans data ───────────────────────────────────────────────────────────────
+// Plans data
 
 const PLANS: Plan[] = [
   {
@@ -89,7 +89,7 @@ const PLANS: Plan[] = [
 
 const ANNUAL_DISCOUNT = 0.20;
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// Helpers
 
 function formatPrice(monthly: number | null, annual: boolean): string {
   if (monthly === null || monthly === 0) return 'Grátis';
@@ -97,7 +97,7 @@ function formatPrice(monthly: number | null, annual: boolean): string {
   return `R$ ${price.toFixed(2).replace('.', ',')}/mês`;
 }
 
-// ─── Feature row ──────────────────────────────────────────────────────────────
+// Feature row
 
 function FeatureRow({ feature }: { feature: Feature }) {
   return (
@@ -120,7 +120,7 @@ function FeatureRow({ feature }: { feature: Feature }) {
   );
 }
 
-// ─── Plan card ────────────────────────────────────────────────────────────────
+// Plan card
 
 const CURRENT_PLAN: PlanId = 'starter'; // TODO: fetch from billing API
 
@@ -190,7 +190,7 @@ function PlanCard({ plan, annual }: { plan: Plan; annual: boolean }) {
   );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+// Page
 
 export default function BillingPage() {
   const [annual, setAnnual] = useState(false);

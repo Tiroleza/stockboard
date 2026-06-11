@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { useNotifPrefs, type NotifPrefs } from '@/hooks/useNotifPrefs';
 import { Mail, Bell } from 'lucide-react';
 
-// ─── Toggle row ───────────────────────────────────────────────────────────────
+// Toggle row
 
 function ToggleRow({
   label,
@@ -52,7 +52,7 @@ function ToggleRow({
   );
 }
 
-// ─── Section header ───────────────────────────────────────────────────────────
+// Section header
 
 function SectionHeader({ icon: Icon, title }: { icon: React.ElementType; title: string }) {
   return (
@@ -63,7 +63,7 @@ function SectionHeader({ icon: Icon, title }: { icon: React.ElementType; title: 
   );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+// Page
 
 export default function NotificationsPage() {
   const { prefs, setPrefs } = useNotifPrefs();

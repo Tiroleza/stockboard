@@ -35,7 +35,7 @@ export class MercadoLivreOrdersService {
     private readonly authService: MercadoLivreAuthService,
   ) {}
 
-  // ── Public ──────────────────────────────────────────────────────────────────
+  // Public
 
   async fetchOrders(
     connection: MarketplaceConnection,
@@ -50,7 +50,7 @@ export class MercadoLivreOrdersService {
     return normalized;
   }
 
-  // ── Private: normalization ───────────────────────────────────────────────
+  // Private: normalization
 
   private normalizeOrder(mlOrder: any, tenantId: string): NormalizedOrder {
     const items: NormalizedOrderItem[] = Array.isArray(mlOrder.order_items)
@@ -89,7 +89,7 @@ export class MercadoLivreOrdersService {
     };
   }
 
-  // ── Private: persistence ─────────────────────────────────────────────────
+  // Private: persistence
 
   private async persistOrders(orders: NormalizedOrder[]): Promise<void> {
     for (const order of orders) {
@@ -141,7 +141,7 @@ export class MercadoLivreOrdersService {
     }
   }
 
-  // ── Private: pagination ──────────────────────────────────────────────────
+  // Private: pagination
 
   private async fetchAllPages(token: string, since?: Date): Promise<any[]> {
     const results: any[] = [];

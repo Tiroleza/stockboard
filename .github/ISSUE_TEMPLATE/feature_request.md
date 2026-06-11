@@ -24,5 +24,5 @@ assignees: ''
 
 ## Checklist
 
-- [ ] Verified no duplicate ADR or issue exists
-- [ ] This feature is compatible with existing ADRs (or needs a new ADR)
+- [ ] Verified no duplicate issue exists
+- [ ] This feature is compatible with the current architecture

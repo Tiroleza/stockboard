@@ -15,7 +15,7 @@ import { MercadoLivreOrdersService } from './mercadolivre.orders.service';
 import { MercadoLivreFinancialsService } from './mercadolivre.financials.service';
 import { MercadoLivreWebhookService } from './mercadolivre.webhook.service';
 
-// ── Shared test doubles ────────────────────────────────────────────────────────
+// Shared test doubles
 
 const TEST_TENANT_ID = 'tenant-1';
 const TEST_WEBHOOK_SECRET = 'test-webhook-secret';
@@ -34,7 +34,7 @@ const mockConnection = {
   deletedAt: null,
 };
 
-// ── Helpers ────────────────────────────────────────────────────────────────────
+// Helpers
 
 function makeResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -53,7 +53,7 @@ function validSignature(payload: unknown): string {
     .digest('hex');
 }
 
-// ── Inline fixture data ────────────────────────────────────────────────────────
+// Inline fixture data
 
 const ML_ORDER_FIXTURE = {
   id: 1234567890,
@@ -97,7 +97,7 @@ const MP_PAYMENTS_PAGE_RESPONSE = {
   paging: { total: 1, limit: 50, offset: 0 },
 };
 
-// ── Group 1: Orders normalization ─────────────────────────────────────────────
+// Group 1: Orders normalization
 
 describe('MercadoLivreOrdersService — normalization', () => {
   let service: MercadoLivreOrdersService;
@@ -224,7 +224,7 @@ describe('MercadoLivreOrdersService — normalization', () => {
   });
 });
 
-// ── Group 2: Financials normalization ─────────────────────────────────────────
+// Group 2: Financials normalization
 
 describe('MercadoLivreFinancialsService — normalization', () => {
   let service: MercadoLivreFinancialsService;
@@ -388,7 +388,7 @@ describe('MercadoLivreFinancialsService — normalization', () => {
   });
 });
 
-// ── Group 3: Webhook error handling ───────────────────────────────────────────
+// Group 3: Webhook error handling
 
 describe('MercadoLivreWebhookService — webhook handling', () => {
   let service: MercadoLivreWebhookService;
@@ -506,7 +506,7 @@ describe('MercadoLivreWebhookService — webhook handling', () => {
   });
 });
 
-// ── Group 4: HTTP error handling ──────────────────────────────────────────────
+// Group 4: HTTP error handling
 
 describe('MercadoLivreOrdersService — HTTP error handling', () => {
   let service: MercadoLivreOrdersService;

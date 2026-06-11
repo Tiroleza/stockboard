@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-// ─── helpers ──────────────────────────────────────────────────────────────────
+// helpers
 
 function sanitize(value: string): string {
   return value.trim().replace(/[<>"'&]/g, '');
@@ -38,7 +38,7 @@ function RoleBadge({ role }: { role: UserRole }) {
   );
 }
 
-// ─── Profile section (name + email change inline) ────────────────────────────
+// Profile section (name + email change inline)
 
 function ProfileSection() {
   const user = useAuthStore((s) => s.user);
@@ -243,7 +243,7 @@ function ProfileSection() {
   );
 }
 
-// ─── Password section ─────────────────────────────────────────────────────────
+// Password section
 
 function PasswordSection() {
   const [current, setCurrent] = useState('');
@@ -311,7 +311,7 @@ function PasswordSection() {
   );
 }
 
-// ─── Delete account section ───────────────────────────────────────────────────
+// Delete account section
 
 type DeleteStep = 'idle' | 'confirm1' | 'confirm2';
 
@@ -412,7 +412,7 @@ function DeleteSection() {
   );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+// Page
 
 export default function AccountPage() {
   return (

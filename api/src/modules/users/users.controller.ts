@@ -92,7 +92,7 @@ export class UsersController {
     return { data: { message: 'Account permanently deleted' } };
   }
 
-  // ── Organization endpoints (OWNER only) ─────────────────────────────────
+  // Organization endpoints (OWNER only)
 
   @Get()
   @UseGuards(RolesGuard)

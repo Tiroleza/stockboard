@@ -3,7 +3,7 @@ import type { Order, Marketplace, OrderStatus } from '@/hooks/useOrders';
 import { OrderMarginBadge } from './OrderMarginBadge';
 import { ReconciliationBadge } from './ReconciliationBadge';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// Helpers
 
 function formatCents(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -17,7 +17,7 @@ function formatDate(iso: string): string {
   });
 }
 
-// ─── Status badge (local) ────────────────────────────────────────────────────
+// Status badge (local)
 
 const STATUS_CLASSES: Record<OrderStatus, string> = {
   PAID: 'bg-green-100 text-green-800',
@@ -41,14 +41,14 @@ function StatusBadge({ status }: { status: OrderStatus }) {
   );
 }
 
-// ─── Props ───────────────────────────────────────────────────────────────────
+// Props
 
 interface Props {
   order: Order;
   onOpen: (order: Order) => void;
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
+// Component
 
 export function OrderCardMobile({ order, onOpen }: Props) {
   const marketplaceLabel =

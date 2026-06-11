@@ -63,7 +63,7 @@ export const MARKETPLACE_LABEL: Record<Marketplace, string> = {
 };
 
 export const MOCK_CASES: PendenciaCase[] = [
-  // ── Repasses ─────────────────────────────────────────────────────────────
+  // Repasses
   {
     id: 'rep-001',
     type: 'REPASSE',
@@ -113,7 +113,7 @@ export const MOCK_CASES: PendenciaCase[] = [
     detectedDaysAgo: 4,
   },
 
-  // ── Contestações ─────────────────────────────────────────────────────────
+  // Contestações
   {
     id: 'con-001',
     type: 'CONTESTACAO',
@@ -151,7 +151,7 @@ export const MOCK_CASES: PendenciaCase[] = [
     detectedDaysAgo: 6,
   },
 
-  // ── Devoluções ───────────────────────────────────────────────────────────
+  // Devoluções
   {
     id: 'dev-001',
     type: 'DEVOLUCAO',
@@ -177,7 +177,7 @@ export const MOCK_CASES: PendenciaCase[] = [
     detectedDaysAgo: 9,
   },
 
-  // ── Cancelamentos ────────────────────────────────────────────────────────
+  // Cancelamentos
   {
     id: 'can-001',
     type: 'CANCELAMENTO',
@@ -203,7 +203,7 @@ export const MOCK_CASES: PendenciaCase[] = [
     detectedDaysAgo: 45,
   },
 
-  // ── Anomalias ────────────────────────────────────────────────────────────
+  // Anomalias
   {
     id: 'ano-001',
     type: 'ANOMALIA',
@@ -218,7 +218,7 @@ export const MOCK_CASES: PendenciaCase[] = [
   },
 ];
 
-// ── Aggregated KPIs (computed from cases) ───────────────────────────────────
+// Aggregated KPIs (computed from cases)
 
 export interface KpiData {
   toReceiveCents: number;       // A receber

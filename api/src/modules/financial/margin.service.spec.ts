@@ -11,7 +11,7 @@ import { NotFoundException } from '@nestjs/common';
 import { FeeType } from '@prisma/client';
 import { MarginService } from './margin.service';
 
-// ── Prisma mock ───────────────────────────────────────────────────────────────
+// Prisma mock
 
 const mockPrisma = {
   order: {
@@ -22,7 +22,7 @@ const mockPrisma = {
   fee: { findMany: jest.fn() },
 };
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// Helpers
 
 function buildOrder(overrides: Partial<ReturnType<typeof baseOrder>> = {}): ReturnType<typeof baseOrder> {
   return { ...baseOrder(), ...overrides };
@@ -43,7 +43,7 @@ function baseOrder() {
   };
 }
 
-// ── Test suite ────────────────────────────────────────────────────────────────
+// Test suite
 
 describe('MarginService', () => {
   let service: MarginService;
@@ -53,7 +53,7 @@ describe('MarginService', () => {
     service = new MarginService(mockPrisma as any);
   });
 
-  // ── calculateMargin ──────────────────────────────────────────────────────────
+  // calculateMargin
 
   describe('calculateMargin', () => {
     it('computes net margin correctly for a normal order (centavos, integers)', async () => {
@@ -215,7 +215,7 @@ describe('MarginService', () => {
     });
   });
 
-  // ── calculateMarginBatch ─────────────────────────────────────────────────────
+  // calculateMarginBatch
 
   describe('calculateMarginBatch', () => {
     it('returns empty array immediately for empty input', async () => {

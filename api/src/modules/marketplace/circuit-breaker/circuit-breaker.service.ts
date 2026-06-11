@@ -39,7 +39,7 @@ export class CircuitBreakerService implements CircuitBreaker {
 
   private readonly circuits = new Map<string, CircuitData>();
 
-  // ── Public interface ────────────────────────────────────────────────────────
+  // Public interface
 
   /**
    * Returns true when the circuit is OPEN and the reset timeout has not yet
@@ -146,7 +146,7 @@ export class CircuitBreakerService implements CircuitBreaker {
     this.logger.log(`⚡ Circuit ${marketplace}: reset → CLOSED`);
   }
 
-  // ── Private helpers ─────────────────────────────────────────────────────────
+  // Private helpers
 
   private getOrInit(marketplace: string): CircuitData {
     if (!this.circuits.has(marketplace)) {

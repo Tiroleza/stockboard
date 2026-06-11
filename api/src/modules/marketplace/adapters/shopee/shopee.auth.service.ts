@@ -50,7 +50,7 @@ export class ShopeeAuthService extends BaseAuthService {
     super();
   }
 
-  // ── Public API ──────────────────────────────────────────────────────────────
+  // Public API
 
   /**
    * Exchange an authorization code for tokens and persist the connection.
@@ -314,7 +314,7 @@ export class ShopeeAuthService extends BaseAuthService {
     return createHmac('sha256', partnerKey).update(baseString).digest('hex');
   }
 
-  // ── Private helpers ─────────────────────────────────────────────────────────
+  // Private helpers
 
   /**
    * Encrypt and persist tokens to the database (upsert by tenantId + marketplace),

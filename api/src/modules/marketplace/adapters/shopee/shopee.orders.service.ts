@@ -44,7 +44,7 @@ export class ShopeeOrdersService {
     private readonly authService: ShopeeAuthService,
   ) {}
 
-  // ── Public ──────────────────────────────────────────────────────────────────
+  // Public
 
   async fetchOrders(
     connection: MarketplaceConnection,
@@ -67,7 +67,7 @@ export class ShopeeOrdersService {
     return normalized;
   }
 
-  // ── Private: normalization ───────────────────────────────────────────────
+  // Private: normalization
 
   private normalizeOrder(shopeeOrder: any, tenantId: string): NormalizedOrder {
     const items: NormalizedOrderItem[] = Array.isArray(shopeeOrder.item_list)
@@ -116,7 +116,7 @@ export class ShopeeOrdersService {
     };
   }
 
-  // ── Private: persistence ─────────────────────────────────────────────────
+  // Private: persistence
 
   private async persistOrders(orders: NormalizedOrder[]): Promise<void> {
     for (const order of orders) {
@@ -168,7 +168,7 @@ export class ShopeeOrdersService {
     }
   }
 
-  // ── Private: Shopee API calls ────────────────────────────────────────────
+  // Private: Shopee API calls
 
   /**
    * Fetch the list of order_sn (order serial numbers) for the given time window.

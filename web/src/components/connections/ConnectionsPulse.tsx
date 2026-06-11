@@ -20,7 +20,7 @@ import {
   SyncSparkBars,
 } from './primitives';
 
-// ─── Overall state resolver (worst-of) ──────────────────────────────────────
+// Overall state resolver (worst-of)
 
 function worstOf(conns: ConnectionMock[]): HealthState {
   if (conns.some((c) => c.health === 'DOWN')) return 'DOWN';
@@ -34,7 +34,7 @@ function statePhrase(state: HealthState): string {
   return 'Sincronização interrompida';
 }
 
-// ─── Hero ───────────────────────────────────────────────────────────────────
+// Hero
 
 function PulseHero({ state }: { state: HealthState }) {
   const ring =
@@ -75,7 +75,7 @@ function PulseHero({ state }: { state: HealthState }) {
   );
 }
 
-// ─── Enxuto card + expand ───────────────────────────────────────────────────
+// Enxuto card + expand
 
 function CompactCard({ conn }: { conn: ConnectionMock }) {
   const [open, setOpen] = useState(false);
@@ -195,7 +195,7 @@ function CompactCard({ conn }: { conn: ConnectionMock }) {
   );
 }
 
-export function VariantC() {
+export function ConnectionsPulse() {
   const overall = worstOf(CONNECTIONS_MOCK);
   return (
     <div className="flex flex-col gap-4">

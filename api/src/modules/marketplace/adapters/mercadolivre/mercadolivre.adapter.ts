@@ -40,7 +40,7 @@ export class MercadoLivreAdapter extends BaseAdapter {
     super(circuitBreaker);
   }
 
-  // ── BaseAdapter hooks ───────────────────────────────────────────────────────
+  // BaseAdapter hooks
 
   /**
    * Fetch orders changed since `since` (incremental) or all orders (full
@@ -69,7 +69,7 @@ export class MercadoLivreAdapter extends BaseAdapter {
     return this.financialsService.fetchFinancials(connection, since);
   }
 
-  // ── MarketplaceAdapter methods not covered by BaseAdapter ───────────────────
+  // MarketplaceAdapter methods not covered by BaseAdapter
 
   /**
    * Refresh the OAuth access token preemptively before expiration.

@@ -16,7 +16,7 @@ import {
   type PendenciaCase,
 } from '@/components/pendencias/mockData';
 
-// ─── Priority sort ──────────────────────────────────────────────────────────
+// Priority sort
 // Bigger value × shorter SLA wins. Keeps the user's attention at the top.
 
 const SLA_WEIGHT = { danger: 3, warning: 2, info: 1 } as const;
@@ -27,7 +27,7 @@ function prioritySort(a: PendenciaCase, b: PendenciaCase): number {
   return b.amountCents - a.amountCents;
 }
 
-// ─── KPI strip ──────────────────────────────────────────────────────────────
+// KPI strip
 
 interface KpiCardProps {
   label: string;
@@ -101,7 +101,7 @@ function KpiStrip() {
   );
 }
 
-// ─── Feed with chip filters ─────────────────────────────────────────────────
+// Feed with chip filters
 
 const FILTER_ORDER: (CaseType | 'ALL')[] = [
   'ALL',
@@ -178,7 +178,7 @@ function PendenciasFeed({ cases, active, onActiveChange }: PendenciasFeedProps) 
   );
 }
 
-// ─── Page ───────────────────────────────────────────────────────────────────
+// Page
 
 export default function PendenciasPage() {
   const [searchParams] = useSearchParams();
@@ -199,7 +199,7 @@ export default function PendenciasPage() {
     if (!hasAny) setActiveFilter('ALL');
   }, [casesInPeriod, activeFilter]);
 
-  // ── Register export config in topbar ─────────────────────────────────────
+  // Register export config in topbar
 
   const setExportConfig = useTopbarStore((s) => s.setExportConfig);
 

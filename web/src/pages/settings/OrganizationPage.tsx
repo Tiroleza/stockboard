@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-// ─── Types & constants ────────────────────────────────────────────────────────
+// Types & constants
 
 type UserRole = 'OWNER' | 'ASSISTANT';
 
@@ -25,7 +25,7 @@ const ROLE_LABEL: Record<UserRole, string> = {
   ASSISTANT: 'Funcionário',
 };
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// Helpers
 
 function sanitize(v: string) {
   return v.trim().replace(/[<>"'&]/g, '');
@@ -48,7 +48,7 @@ function RoleBadge({ role }: { role: UserRole }) {
   );
 }
 
-// ─── Role selector ────────────────────────────────────────────────────────────
+// Role selector
 
 function RoleSelect({ value, onChange }: { value: UserRole; onChange: (r: UserRole) => void }) {
   return (
@@ -66,7 +66,7 @@ function RoleSelect({ value, onChange }: { value: UserRole; onChange: (r: UserRo
   );
 }
 
-// ─── User list ────────────────────────────────────────────────────────────────
+// User list
 
 function UserList() {
   const currentUser = useAuthStore((s) => s.user);
@@ -177,7 +177,7 @@ function UserList() {
   );
 }
 
-// ─── Invite form ──────────────────────────────────────────────────────────────
+// Invite form
 
 function InviteForm() {
   const queryClient = useQueryClient();
@@ -298,7 +298,7 @@ function InviteForm() {
   );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+// Page
 
 export default function OrganizationPage() {
   const user = useAuthStore((s) => s.user);

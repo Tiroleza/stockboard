@@ -1,6 +1,6 @@
 import { MarketplaceType } from '@prisma/client';
 
-// ─── Reconciliation ────────────────────────────────────────────────────────────
+// Reconciliation
 
 export enum ReconciliationStatus {
   MATCHED = 'MATCHED',
@@ -33,7 +33,7 @@ export interface ReconciliationSummary {
   totalDivergentAmountCents: number;
 }
 
-// ─── Margin ────────────────────────────────────────────────────────────────────
+// Margin
 
 export interface MarginResult {
   orderId: string;
@@ -66,7 +66,7 @@ export interface MarginResult {
   };
 }
 
-// ─── KPI ───────────────────────────────────────────────────────────────────────
+// KPI
 
 export interface MarketplaceKpi {
   marketplace: MarketplaceType;
@@ -108,7 +108,7 @@ export interface KpiResponse {
   computedAt: string;
 }
 
-// ─── Timeline ──────────────────────────────────────────────────────────────────
+// Timeline
 
 export interface TimelinePoint {
   /** ISO date string — e.g. "2026-04-01" */

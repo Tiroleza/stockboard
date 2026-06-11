@@ -39,7 +39,7 @@ export abstract class BaseAuthService {
    */
   protected readonly CACHE_SAFETY_MARGIN_SECONDS = 300;
 
-  // ── Shared utility methods ──────────────────────────────────────────────────
+  // Shared utility methods
 
   /**
    * Returns true when the token will expire within the preemptive refresh

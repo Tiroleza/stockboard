@@ -145,7 +145,7 @@ export class KpiService {
     let globalProductCostCents = 0;
 
     for (const order of orders) {
-      // ── Margin ──
+      // Margin
       const revenueCents = order.totalAmountCents;
       const shippingCostCents = order.shippingCostCents;
 
@@ -190,14 +190,14 @@ export class KpiService {
         marginCount++;
       }
 
-      // ── Reconciliation (in-memory) ──
+      // Reconciliation (in-memory)
       const approvedPayments = order.payments;
       let isMatched = false;
       if (approvedPayments.length > 0) {
         isMatched = approvedPayments[0].amountCents === order.totalAmountCents;
       }
 
-      // ── Per-marketplace accumulation ──
+      // Per-marketplace accumulation
       let mp = mpData.get(order.marketplace);
       if (!mp) {
         mp = { revenueCents: 0, orderVolume: 0, marginSum: 0, marginCount: 0, matched: 0, total: 0, commissionCents: 0, shippingCents: 0, otherFeesCents: 0, productCostCents: 0 };

@@ -34,7 +34,7 @@ export abstract class BaseAdapter implements MarketplaceAdapter {
 
   constructor(protected readonly circuitBreaker: CircuitBreaker) {}
 
-  // ── MarketplaceAdapter public surface ───────────────────────────────────────
+  // MarketplaceAdapter public surface
 
   async fetchOrders(
     connection: MarketplaceConnection,
@@ -115,7 +115,7 @@ export abstract class BaseAdapter implements MarketplaceAdapter {
    */
   abstract handleWebhook(payload: unknown, signature: string): Promise<void>;
 
-  // ── Abstract hooks for subclasses ───────────────────────────────────────────
+  // Abstract hooks for subclasses
 
   /**
    * Marketplace-specific order fetch logic.  Must return normalized orders
@@ -136,7 +136,7 @@ export abstract class BaseAdapter implements MarketplaceAdapter {
     since?: Date,
   ): Promise<NormalizedFinancials>;
 
-  // ── Circuit state helpers ───────────────────────────────────────────────────
+  // Circuit state helpers
 
   /**
    * Returns true when the circuit is OPEN for this adapter's marketplace.
@@ -148,7 +148,7 @@ export abstract class BaseAdapter implements MarketplaceAdapter {
     return this.circuitBreaker.isOpen(this.marketplace);
   }
 
-  // ── Private helpers ─────────────────────────────────────────────────────────
+  // Private helpers
 
   /**
    * Throw immediately if the circuit is OPEN so that BullMQ processors can

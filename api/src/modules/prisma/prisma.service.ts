@@ -34,7 +34,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     await this._client.$disconnect();
   }
 
-  // ── Model delegates ────────────────────────────────────────────────────────
+  // Model delegates
 
   get tenant() {
     return this._client.tenant;
@@ -72,7 +72,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this._client.emailChangeRequest;
   }
 
-  // ── Utility methods ────────────────────────────────────────────────────────
+  // Utility methods
 
   get $transaction() {
     return this._client.$transaction.bind(this._client);

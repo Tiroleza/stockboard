@@ -43,7 +43,7 @@ const webhookFixture = require('./__fixtures__/ml-webhook-payload.json') as {
   received: string;
 };
 
-// ── Zod contract schemas ────────────────────────────────────────────────────
+// Zod contract schemas
 // These schemas mirror the TypeScript interfaces in normalized-types.ts and
 // exist purely to validate the shape of adapter output at runtime during tests.
 
@@ -87,7 +87,7 @@ const NormalizedFinancialsSchema = z.object({
   fees: z.array(NormalizedFeeSchema),
 });
 
-// ── Shared test fixture ─────────────────────────────────────────────────────
+// Shared test fixture
 
 const MOCK_TENANT_ID = 'tenant_cltest0001';
 const MOCK_WEBHOOK_SECRET = 'test-webhook-secret-32bytes-long!!';
@@ -105,7 +105,7 @@ const mockConnection = {
   deletedAt: null,
 };
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
+// Helpers
 
 /** Build a Response-like object that fetch() can return for a given body. */
 function mockJsonResponse(body: unknown, status = 200): Response {
@@ -136,7 +136,7 @@ function assertAllCentsAreIntegers(obj: Record<string, unknown>): void {
   }
 }
 
-// ── fetchOrders contract tests ──────────────────────────────────────────────
+// fetchOrders contract tests
 
 describe('MercadoLivreOrdersService — fetchOrders contract', () => {
   let ordersService: MercadoLivreOrdersService;
@@ -265,7 +265,7 @@ describe('MercadoLivreOrdersService — fetchOrders contract', () => {
   });
 });
 
-// ── fetchFinancials contract tests ──────────────────────────────────────────
+// fetchFinancials contract tests
 
 describe('MercadoLivreFinancialsService — fetchFinancials contract', () => {
   let financialsService: MercadoLivreFinancialsService;
@@ -419,7 +419,7 @@ describe('MercadoLivreFinancialsService — fetchFinancials contract', () => {
   });
 });
 
-// ── handleWebhook contract tests ────────────────────────────────────────────
+// handleWebhook contract tests
 
 describe('MercadoLivreWebhookService — handleWebhook contract', () => {
   let webhookService: MercadoLivreWebhookService;
