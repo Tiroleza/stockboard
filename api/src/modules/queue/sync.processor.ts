@@ -16,7 +16,7 @@ import { SYNC_QUEUE_NAME, SyncJobData } from './queue.service';
 @Injectable()
 export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SyncProcessor.name);
-  private worker: Worker<SyncJobData>;
+  private worker: Worker<SyncJobData> | null = null;
   private readonly adapterRegistry: Map<string, MarketplaceAdapter>;
 
   constructor(
@@ -34,6 +34,11 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     const redisUrl = this.configService.get('REDIS_URL', { infer: true });
+    if (!redisUrl) {
+      this.logger.warn(`Worker disabled — REDIS_URL is not set`);
+      return;
+    }
+
     const isTls = redisUrl.startsWith('rediss://');
 
     this.worker = new Worker<SyncJobData>(
@@ -209,6 +214,7 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    if (!this.worker) return;
     await this.worker.close();
     this.logger.log(`Worker stopped — queue "${SYNC_QUEUE_NAME}"`);
   }

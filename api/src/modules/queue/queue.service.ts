@@ -15,12 +15,20 @@ export interface SyncJobData {
 @Injectable()
 export class QueueService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(QueueService.name);
-  private syncQueue: Queue<SyncJobData>;
+  private syncQueue: Queue<SyncJobData> | null = null;
 
   constructor(private readonly configService: ConfigService<Env, true>) {}
 
   onModuleInit(): void {
     const redisUrl = this.configService.get('REDIS_URL', { infer: true });
+    if (!redisUrl) {
+      this.logger.warn({
+        message: `Queue "${SYNC_QUEUE_NAME}" disabled: REDIS_URL is not set`,
+        module: 'QueueService',
+      });
+      return;
+    }
+
     const isTls = redisUrl.startsWith('rediss://');
 
     this.syncQueue = new Queue<SyncJobData>(SYNC_QUEUE_NAME, {
@@ -47,6 +55,16 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
   }
 
   async enqueueSync(tenantId: string, marketplace: MarketplaceType): Promise<void> {
+    if (!this.syncQueue) {
+      this.logger.warn({
+        message: 'Sync job skipped because queue is disabled',
+        module: 'QueueService',
+        tenantId,
+        marketplace,
+      });
+      return;
+    }
+
     const jobData: SyncJobData = {
       tenantId,
       marketplace,
@@ -65,6 +83,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    if (!this.syncQueue) return;
     await this.syncQueue.close();
     this.logger.log({ message: `Queue "${SYNC_QUEUE_NAME}" closed`, module: 'QueueService' });
   }

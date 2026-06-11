@@ -59,7 +59,7 @@ const marketplaceChips = [
     label: 'Magalu',
     short: 'Magalu',
     className:
-      'bg-[hsl(var(--tertiary)/0.12)] text-[hsl(var(--tertiary))] ring-1 ring-[hsl(var(--tertiary)/0.20)]',
+      'bg-[hsl(var(--primary)/0.10)] text-[hsl(var(--primary))] ring-1 ring-[hsl(var(--primary)/0.18)]',
   },
 ];
 
@@ -91,7 +91,7 @@ const productSlides = [
     channelBars: [
       { name: 'ML', pct: 72, tone: 'bg-[hsl(var(--marketplace-ml)/0.7)]' },
       { name: 'Shopee', pct: 58, tone: 'bg-[hsl(var(--marketplace-shopee)/0.7)]' },
-      { name: 'Magalu', pct: 34, tone: 'bg-[hsl(var(--tertiary)/0.55)]' },
+      { name: 'Magalu', pct: 34, tone: 'bg-[hsl(var(--primary)/0.42)]' },
     ],
   },
   {
@@ -291,13 +291,14 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen app-canvas text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border/50 bg-background/35 backdrop-blur-2xl supports-[backdrop-filter]:bg-background/25">
+      <header className="sticky top-0 z-40 border-b border-border/40 bg-background/20 shadow-sm backdrop-blur-2xl supports-[backdrop-filter]:bg-background/15">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-          <Link to="/login" className="flex items-center gap-2.5 text-foreground">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-foreground text-xs font-bold tracking-tight text-background">
-              SB
-            </span>
-            <span className="text-lg font-bold tracking-tight">StockBoard</span>
+          <Link
+            to="/login"
+            className="text-[27.2px] font-black tracking-tighter text-primary transition-all duration-200 hover:scale-105 hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+            style={{ fontFamily: "'Noto Serif', serif" }}
+          >
+            <span>StockBoard</span>
           </Link>
 
           <nav className="hidden items-center gap-6 md:flex">
@@ -316,7 +317,7 @@ export default function LoginPage() {
             <Button
               type="button"
               variant="outline"
-              className="h-9 rounded-lg border-border/70 bg-card/50 px-4 text-sm font-semibold text-foreground shadow-none backdrop-blur-md hover:bg-card/70"
+              className="h-9 rounded-lg border-primary/30 bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm backdrop-blur-md hover:bg-primary/90"
               onClick={() => (authOpen ? setAuthOpen(false) : openAuth('login'))}
               aria-expanded={authOpen}
               aria-controls="auth-panel"
@@ -336,9 +337,10 @@ export default function LoginPage() {
 
                 <div
                   id="auth-panel"
-                  className="glass-card absolute right-0 top-full z-50 mt-2 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl backdrop-blur-2xl"
+                  className="absolute right-0 top-full z-50 mt-2 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border/45 bg-background/72 shadow-[0_24px_80px_-18px_rgba(71,71,63,0.28),0_0_0_1px_rgba(255,255,255,0.24)_inset] backdrop-blur-2xl"
                 >
-                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.55),transparent_55%)] opacity-60" />
+                  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,hsl(var(--card)/0.55),hsl(var(--background)/0.20))]" />
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/70" />
                   <div className="relative z-10 max-h-[calc(100vh-6rem)] overflow-y-auto">
                     <div className="flex items-start justify-between gap-4 px-6 pb-2 pt-6">
                       <div>
@@ -356,7 +358,7 @@ export default function LoginPage() {
                         variant="ghost"
                         size="icon"
                         aria-label="Fechar"
-                        className="rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                        className="rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary"
                         onClick={() => setAuthOpen(false)}
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
@@ -420,7 +422,7 @@ export default function LoginPage() {
 
                               <Button
                                 type="submit"
-                                className="h-11 w-full rounded-lg bg-foreground text-background hover:bg-foreground/90"
+                                className="h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
                                 disabled={isLoginSubmitting}
                               >
                                 {isLoginSubmitting
@@ -433,7 +435,7 @@ export default function LoginPage() {
                           <Button
                             type="button"
                             variant="outline"
-                            className="h-10 w-full rounded-xl border-border/70 bg-card/40 text-sm font-semibold text-foreground shadow-none hover:bg-card/60"
+                            className="h-10 w-full rounded-lg border-primary/30 bg-primary/8 text-sm font-semibold text-primary shadow-none hover:bg-primary/12"
                             onClick={() => openAuth('register')}
                           >
                             {landing.registerButton}
@@ -564,7 +566,7 @@ export default function LoginPage() {
 
                               <Button
                                 type="submit"
-                                className="h-11 w-full rounded-lg bg-foreground text-background hover:bg-foreground/90"
+                                className="h-11 w-full rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
                                 disabled={isRegisterSubmitting}
                               >
                                 {isRegisterSubmitting
@@ -577,7 +579,7 @@ export default function LoginPage() {
                           <Button
                             type="button"
                             variant="ghost"
-                            className="h-10 w-full rounded-xl text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                            className="h-10 w-full rounded-lg text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary"
                             onClick={() => openAuth('login')}
                           >
                             {STRINGS.auth.register.loginLink}
@@ -611,9 +613,9 @@ export default function LoginPage() {
 
         <section id="contato" className="pb-20 pt-6 lg:pb-28">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <div className="glass-card relative overflow-hidden rounded-3xl px-8 py-12 text-center shadow-ambient-lg sm:px-12 sm:py-14">
+            <div className="glass-strong relative overflow-hidden rounded-2xl px-8 py-12 text-center shadow-ambient-lg sm:px-12 sm:py-14">
               <div className="pointer-events-none absolute -left-20 top-0 h-56 w-56 rounded-full bg-[hsl(var(--primary)/0.12)] blur-3xl" />
-              <div className="pointer-events-none absolute -right-16 bottom-0 h-48 w-48 rounded-full bg-[hsl(var(--secondary)/0.10)] blur-3xl" />
+              <div className="pointer-events-none absolute -right-16 bottom-0 h-48 w-48 rounded-full bg-[hsl(var(--primary)/0.08)] blur-3xl" />
               <div className="relative">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   {landing.footerEyebrow}
@@ -628,18 +630,10 @@ export default function LoginPage() {
                   <Button
                     type="button"
                     size="lg"
-                    className="h-11 min-w-[200px] rounded-full bg-foreground px-8 text-sm font-semibold text-background transition-transform hover:bg-foreground/90 active:scale-[0.98]"
+                    className="h-11 min-w-[200px] rounded-lg bg-primary px-8 text-sm font-semibold text-primary-foreground transition-transform hover:bg-primary/90 active:scale-[0.98]"
                     onClick={() => openAuth('login')}
                   >
                     {landing.footerPrimaryCta}
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="lg"
-                    className="h-11 min-w-[200px] rounded-full border-border/70 bg-background/40 px-8 text-sm font-semibold backdrop-blur-md hover:bg-background/60"
-                  >
-                    <a href="#produto">{landing.footerSecondaryCta}</a>
                   </Button>
                 </div>
               </div>
@@ -648,9 +642,14 @@ export default function LoginPage() {
         </section>
       </main>
 
-      <footer className="border-t border-border/60 bg-background/20 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <span className="font-bold text-foreground">{STRINGS.app.name}</span>
+      <footer className="border-t border-border/50 bg-background/25 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-10 lg:px-8">
+          <span
+            className="text-lg font-black tracking-tighter text-primary"
+            style={{ fontFamily: "'Noto Serif', serif" }}
+          >
+            {STRINGS.app.name}
+          </span>
           <span>{landing.footerCopyright}</span>
         </div>
       </footer>
@@ -684,7 +683,7 @@ const journeySteps = [
     text: 'Pedidos, repasses e alertas no mesmo fluxo. Menos abas, mais clareza operacional.',
     detail: 'Fila de pendências com prioridade financeira.',
     Icon: Activity,
-    accent: 'from-[hsl(var(--secondary)/0.22)] to-[hsl(var(--secondary)/0.05)]',
+    accent: 'from-[hsl(var(--primary)/0.18)] to-[hsl(var(--primary)/0.04)]',
   },
   {
     kicker: '03',
@@ -692,18 +691,18 @@ const journeySteps = [
     text: 'Veja lucro por venda com taxas e frete explicados — o financeiro amarrado ao pedido.',
     detail: 'Repasses e taxas rastreáveis por pedido.',
     Icon: TrendingUp,
-    accent: 'from-[hsl(var(--tertiary)/0.18)] to-[hsl(var(--tertiary)/0.05)]',
+    accent: 'from-[hsl(var(--primary)/0.14)] to-[hsl(var(--primary)/0.04)]',
   },
 ] as const;
 
 function TrustMetricsStrip({ landing }: TrustMetricsStripProps) {
   return (
-    <div className="relative border-y border-border/50 bg-background/30 backdrop-blur-md">
+    <div className="relative border-y border-border/40 bg-background/20 backdrop-blur-xl">
       <div className="pointer-events-none absolute inset-0 landing-noise" aria-hidden />
       <div className="relative mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-4 px-4 py-8 sm:justify-between sm:px-6 lg:px-8">
         {landing.metrics.map((m) => (
           <div key={m.label} className="flex flex-col items-center text-center sm:items-start sm:text-left">
-            <span className="text-3xl font-bold tabular-nums tracking-tight text-foreground sm:text-4xl">
+            <span className="text-3xl font-bold tabular-nums tracking-tight text-primary sm:text-4xl">
               {m.value}
             </span>
             <span className="mt-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -713,7 +712,7 @@ function TrustMetricsStrip({ landing }: TrustMetricsStripProps) {
         ))}
         <div className="hidden h-10 w-px bg-border/70 sm:block" aria-hidden />
         <p className="max-w-xs text-center text-sm leading-relaxed text-muted-foreground sm:text-left">
-          <span className="font-medium text-foreground">Operação e financeiro</span> no mesmo lugar — para o vendedor que
+          <span className="font-medium text-primary">Operação e financeiro</span> no mesmo lugar — para o vendedor que
           não quer mais reconciliar na mão.
         </p>
       </div>
@@ -732,13 +731,13 @@ function JourneySection() {
 
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/40 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground shadow-ambient-sm backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/8 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary shadow-ambient-sm backdrop-blur-md">
             <Sparkles className="h-3.5 w-3.5 text-[hsl(var(--primary))]" aria-hidden />
             Como funciona
           </span>
           <h2 className="mt-5 max-w-2xl text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Três passos. Um resultado:{' '}
-            <span className="bg-gradient-to-r from-foreground via-foreground to-foreground/70 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-primary via-primary to-primary/70 bg-clip-text text-transparent">
               saber onde você ganha.
             </span>
           </h2>
@@ -752,11 +751,11 @@ function JourneySection() {
             const Icon = step.Icon;
             return (
               <Fragment key={step.kicker}>
-                <div className="glass-strong group flex flex-1 flex-col rounded-3xl p-6 transition duration-300 hover:-translate-y-1 hover:shadow-ambient-lg sm:p-8">
+                <div className="glass-strong group flex flex-1 flex-col rounded-2xl p-6 transition duration-300 hover:-translate-y-1 hover:shadow-ambient-lg sm:p-8">
                   <div
-                    className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${step.accent} ring-1 ring-white/50 shadow-inner`}
+                    className={`flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br ${step.accent} ring-1 ring-white/50 shadow-inner`}
                   >
-                    <Icon className="h-7 w-7 text-foreground" aria-hidden />
+                    <Icon className="h-7 w-7 text-primary" aria-hidden />
                   </div>
                   <span className="mt-5 font-mono text-xs font-bold tabular-nums text-muted-foreground/80">
                     {step.kicker}
@@ -782,7 +781,7 @@ function JourneySection() {
         </div>
 
         <p className="mt-12 text-center text-xs text-muted-foreground">
-          <a href="#valor" className="font-medium text-foreground underline-offset-4 hover:underline">
+          <a href="#valor" className="font-medium text-primary underline-offset-4 hover:underline">
             Ver diferenciais do produto
           </a>
         </p>
@@ -822,7 +821,7 @@ function MinimalValueSection({ landing, featureIcons }: MinimalValueSectionProps
           <div className="mt-10 grid gap-8 sm:grid-cols-3 sm:gap-8">
             {landing.flowSteps.map((step) => (
               <div key={step.kicker} className="text-center sm:text-left">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-xs font-bold text-background">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
                   {step.kicker}
                 </span>
                 <h3 className="mt-4 text-sm font-semibold text-foreground">{step.title}</h3>
@@ -840,7 +839,7 @@ function MinimalValueSection({ landing, featureIcons }: MinimalValueSectionProps
                 key={feature.title}
                 className="glass-card rounded-xl px-4 py-5 transition-transform duration-300 hover:-translate-y-0.5"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground/5 text-foreground ring-1 ring-border/60">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <h3 className="mt-4 text-sm font-semibold text-foreground">{feature.title}</h3>
@@ -863,11 +862,11 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
       <div className="pointer-events-none absolute inset-0 opacity-[0.18] [background:linear-gradient(to_right,hsl(var(--border)/0.35)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border)/0.28)_1px,transparent_1px)] bg-[size:80px_80px]" />
       <div className="pointer-events-none absolute inset-0 landing-noise" aria-hidden />
       <div className="pointer-events-none absolute -left-32 top-1/4 h-[420px] w-[420px] rounded-full bg-[hsl(var(--primary)/0.12)] blur-3xl landing-shimmer" />
-      <div className="pointer-events-none absolute -right-24 bottom-0 h-[380px] w-[380px] rounded-full bg-[hsl(var(--secondary)/0.11)] blur-3xl landing-shimmer" />
+      <div className="pointer-events-none absolute -right-24 bottom-0 h-[380px] w-[380px] rounded-full bg-[hsl(var(--primary)/0.08)] blur-3xl landing-shimmer" />
 
       <div className="relative mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6 sm:pb-24 sm:pt-16 lg:px-8 lg:pb-28 lg:pt-20">
         <div className="mx-auto max-w-3xl text-center lg:mx-0 lg:max-w-2xl lg:text-left">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/45 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground shadow-ambient-sm backdrop-blur-xl">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/8 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-primary shadow-ambient-sm backdrop-blur-xl">
             <Sparkles className="h-3.5 w-3.5 text-[hsl(var(--primary))]" aria-hidden />
             Multicanal · Financeiro · BR
           </div>
@@ -892,10 +891,10 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
               aria-selected={index === activeIndex}
               aria-label={`${s.label}: ${s.headline}`}
               onClick={() => onChange(index)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                 index === activeIndex
-                  ? 'bg-foreground text-background shadow-ambient-sm'
-                  : 'glass-strong text-foreground/90 hover:bg-card/60'
+                  ? 'bg-primary text-primary-foreground shadow-ambient-sm'
+                  : 'glass-strong text-foreground/90 hover:bg-primary/10 hover:text-primary'
               }`}
             >
               {s.label}
@@ -905,7 +904,7 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
 
         <div className="mt-10 grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
           <div key={slide.key} className="landing-content-in space-y-6 lg:col-span-5">
-            <div className="glass-strong relative overflow-hidden rounded-3xl p-6 sm:p-8">
+            <div className="glass-strong relative overflow-hidden rounded-2xl p-6 sm:p-8">
               <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[hsl(var(--primary)/0.15)] blur-2xl" />
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[hsl(var(--primary))]">{slide.label}</p>
               <h2 className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{slide.headline}</h2>
@@ -922,7 +921,7 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
                 <Button
                   type="button"
                   size="lg"
-                  className="h-11 rounded-full bg-foreground px-8 text-sm font-semibold text-background transition-transform hover:bg-foreground/90 active:scale-[0.98]"
+                  className="h-11 rounded-lg bg-primary px-8 text-sm font-semibold text-primary-foreground transition-transform hover:bg-primary/90 active:scale-[0.98]"
                   onClick={onPrimaryCta}
                 >
                   {landing.heroPrimaryCta}
@@ -932,14 +931,14 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
                   asChild
                   variant="outline"
                   size="lg"
-                  className="h-11 rounded-full border-border/60 bg-background/30 px-7 text-sm font-semibold backdrop-blur-md hover:bg-background/50"
+                  className="h-11 rounded-lg border-primary/25 bg-background/30 px-7 text-sm font-semibold text-primary backdrop-blur-md hover:bg-primary/10"
                 >
                   <a href="#como-funciona">{landing.heroSecondaryCta}</a>
                 </Button>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border/50 bg-card/30 px-4 py-3 backdrop-blur-md sm:px-5">
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border/45 bg-card/30 px-4 py-3 backdrop-blur-xl sm:px-5">
               <span className="text-xs font-medium text-muted-foreground">Integrações</span>
               <div className="flex flex-wrap gap-2">
                 {marketplaceChips.map((ch) => (
@@ -957,8 +956,8 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
               <div className="flex -space-x-2">
                 {[
                   'bg-[hsl(var(--primary)/0.22)]',
-                  'bg-[hsl(var(--secondary)/0.18)]',
-                  'bg-[hsl(var(--tertiary)/0.14)]',
+                  'bg-[hsl(var(--primary)/0.16)]',
+                  'bg-[hsl(var(--primary)/0.10)]',
                   'bg-[hsl(var(--foreground)/0.10)]',
                 ].map((cls, i) => (
                   <span key={i} className={`inline-block h-8 w-8 rounded-full border-2 border-background ${cls}`} />
@@ -972,14 +971,14 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
 
           <div className="lg:col-span-7">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="glass-strong flex flex-col justify-between rounded-2xl p-5 sm:min-h-[140px]">
+              <div className="glass-strong flex flex-col justify-between rounded-xl p-5 sm:min-h-[140px]">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Sincronização</p>
                 <p className="mt-2 text-sm font-semibold text-foreground">Pedidos e financeiro no mesmo fuso.</p>
                 <span className="mt-3 inline-flex w-fit items-center rounded-full bg-[hsl(var(--primary)/0.12)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[hsl(var(--primary))]">
                   Ao vivo
                 </span>
               </div>
-              <div className="glass-strong flex flex-col justify-between rounded-2xl p-5 sm:min-h-[140px]">
+              <div className="glass-strong flex flex-col justify-between rounded-xl p-5 sm:min-h-[140px]">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Segurança</p>
                 <p className="mt-2 text-sm font-semibold text-foreground">Dados por loja — isolamento pensado para equipes.</p>
                 <ShieldCheck className="mt-3 h-5 w-5 text-[hsl(var(--primary))]" aria-hidden />
@@ -987,9 +986,9 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
             </div>
 
             <div className="relative mt-4">
-              <div className="pointer-events-none absolute -inset-3 rounded-[1.35rem] bg-gradient-to-br from-[hsl(var(--primary)/0.2)] via-transparent to-[hsl(var(--secondary)/0.15)] opacity-80 blur-xl" />
-              <div className="landing-float relative rounded-2xl ring-1 ring-white/60 shadow-[0_24px_80px_-12px_rgba(0,0,0,0.12)]">
-                <div key={slide.key} className="landing-mock-in rounded-2xl">
+              <div className="pointer-events-none absolute -inset-3 rounded-[1.1rem] bg-gradient-to-br from-[hsl(var(--primary)/0.22)] via-transparent to-[hsl(var(--primary)/0.10)] opacity-80 blur-xl" />
+              <div className="landing-float relative rounded-xl ring-1 ring-white/60 shadow-[0_24px_80px_-12px_rgba(71,71,63,0.16)]">
+                <div key={slide.key} className="landing-mock-in rounded-xl">
                   <ProductScreen slide={slide} />
                 </div>
               </div>
@@ -1009,15 +1008,20 @@ type ProductScreenProps = {
 
 function ProductScreen({ slide }: ProductScreenProps) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/30 bg-foreground/95 p-[3px] shadow-ambient-lg ring-1 ring-black/5">
-      <div className="rounded-[13px] bg-background/75 backdrop-blur-2xl">
+    <div className="overflow-hidden rounded-xl border border-border/45 bg-background/25 p-[3px] shadow-ambient-lg ring-1 ring-white/40 backdrop-blur-2xl">
+      <div className="rounded-lg bg-background/68 backdrop-blur-2xl">
         <div className="flex items-center justify-between border-b border-border/60 px-4 py-2.5">
           <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[hsl(var(--secondary)/0.65)]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[hsl(var(--tertiary)/0.55)]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[hsl(var(--primary)/0.28)]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[hsl(var(--primary)/0.44)]" />
             <span className="h-2.5 w-2.5 rounded-full bg-[hsl(var(--primary)/0.65)]" />
           </div>
-          <span className="text-xs font-bold tracking-tight text-muted-foreground">StockBoard</span>
+          <span
+            className="text-sm font-black tracking-tighter text-primary"
+            style={{ fontFamily: "'Noto Serif', serif" }}
+          >
+            StockBoard
+          </span>
           <div className="w-14" />
         </div>
 
@@ -1037,7 +1041,7 @@ function ProductScreen({ slide }: ProductScreenProps) {
 
 function MockHeader({ label, title, subtitle }: { label: string; title: string; subtitle: string }) {
   return (
-    <div className="glass-surface rounded-2xl p-4">
+    <div className="glass-surface rounded-xl p-4">
       <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
       <h4 className="mt-2 text-xl font-extrabold tracking-tight text-foreground">{title}</h4>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">{subtitle}</p>
@@ -1051,14 +1055,14 @@ function MockOverview({ slide }: { slide: Extract<ProductSlide, { key: 'overview
       <MockHeader label={slide.label} title={slide.screenTitle} subtitle={slide.screenSubtitle} />
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {slide.kpis.map((kpi) => (
-          <div key={kpi.label} className="glass-card rounded-xl p-3">
+          <div key={kpi.label} className="glass-card rounded-lg p-3">
             <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{kpi.label}</p>
             <p className="mt-2 text-lg font-extrabold tabular-nums tracking-tight text-foreground">{kpi.value}</p>
             <p className="mt-1 text-[10px] font-medium text-[hsl(var(--primary))]">{kpi.hint}</p>
           </div>
         ))}
       </div>
-      <div className="mt-3 glass-card rounded-xl p-4">
+      <div className="mt-3 glass-card rounded-lg p-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-bold text-foreground">Sincronização por canal</p>
           <span className="rounded-full bg-[hsl(var(--primary)/0.12)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[hsl(var(--primary))]">
@@ -1069,14 +1073,14 @@ function MockOverview({ slide }: { slide: Extract<ProductSlide, { key: 'overview
           {slide.syncChannels.map((row) => (
             <li
               key={row.name}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border/40 bg-background/45 px-3 py-2 backdrop-blur-sm"
+              className="flex items-center justify-between gap-3 rounded-lg border border-border/40 bg-background/38 px-3 py-2 backdrop-blur-sm"
             >
               <span className="text-xs font-semibold text-foreground">{row.name}</span>
               <span className="flex items-center gap-2">
                 {row.status === 'ok' ? (
                   <span className="h-2 w-2 rounded-full bg-[hsl(var(--primary))]" title="OK" />
                 ) : (
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" title="Sincronizando" />
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-[hsl(var(--primary)/0.55)]" title="Sincronizando" />
                 )}
                 <span className="text-[10px] font-medium text-muted-foreground">{row.ago}</span>
               </span>
@@ -1084,7 +1088,7 @@ function MockOverview({ slide }: { slide: Extract<ProductSlide, { key: 'overview
           ))}
         </ul>
       </div>
-      <div className="mt-3 glass-card rounded-xl p-4">
+      <div className="mt-3 glass-card rounded-lg p-4">
         <p className="text-xs font-bold text-foreground">Comparativo por canal (volume)</p>
         <p className="mt-0.5 text-[10px] text-muted-foreground">Mesma base de dados — sem exportar planilha.</p>
         <div className="mt-4 space-y-3">
@@ -1113,18 +1117,18 @@ function MockOrders({ slide }: { slide: Extract<ProductSlide, { key: 'orders' }>
         {slide.orderFilters.map((f, i) => (
           <span
             key={f}
-            className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
-              i === 0 ? 'bg-foreground text-background' : 'border border-border/60 bg-background/50 text-muted-foreground'
+            className={`rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
+              i === 0 ? 'bg-primary text-primary-foreground' : 'border border-border/60 bg-background/45 text-muted-foreground'
             }`}
           >
             {f}
           </span>
         ))}
       </div>
-      <div className="mt-3 glass-card rounded-xl p-3">
+      <div className="mt-3 glass-card rounded-lg p-3">
         <div className="mb-2 flex items-center justify-between">
           <p className="text-xs font-bold text-foreground">Lista unificada</p>
-          <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
+          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
             {slide.queueHint}
           </span>
         </div>
@@ -1142,7 +1146,7 @@ function MockOrders({ slide }: { slide: Extract<ProductSlide, { key: 'orders' }>
                       ? 'bg-[hsl(var(--marketplace-ml)/0.15)] text-[hsl(var(--marketplace-ml))]'
                       : row.channel === 'Shopee'
                         ? 'bg-[hsl(var(--marketplace-shopee)/0.15)] text-[hsl(var(--marketplace-shopee))]'
-                        : 'bg-[hsl(var(--tertiary)/0.12)] text-[hsl(var(--tertiary))]'
+                        : 'bg-[hsl(var(--primary)/0.10)] text-[hsl(var(--primary))]'
                   }`}
                 >
                   {row.channel}
@@ -1157,12 +1161,12 @@ function MockOrders({ slide }: { slide: Extract<ProductSlide, { key: 'orders' }>
         </ul>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <div className="glass-card rounded-xl p-3">
+        <div className="glass-card rounded-lg p-3">
           <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Utilidade</p>
           <p className="mt-1 text-xs font-semibold text-foreground">Exportar lista filtrada</p>
           <p className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">CSV para conferência com o time ou contador.</p>
         </div>
-        <div className="glass-card rounded-xl p-3">
+        <div className="glass-card rounded-lg p-3">
           <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Utilidade</p>
           <p className="mt-1 text-xs font-semibold text-foreground">Link com repasse</p>
           <p className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">Abre o pedido já com contexto financeiro.</p>
@@ -1176,7 +1180,7 @@ function MockMargin({ slide }: { slide: Extract<ProductSlide, { key: 'margin' }>
   const channelMeta: Record<number, { dot: string; bar: string }> = {
     0: { dot: 'hsl(var(--marketplace-ml))', bar: 'bg-[hsl(var(--marketplace-ml)/0.65)]' },
     1: { dot: 'hsl(var(--marketplace-shopee))', bar: 'bg-[hsl(var(--marketplace-shopee)/0.65)]' },
-    2: { dot: 'hsl(var(--tertiary))', bar: 'bg-[hsl(var(--tertiary)/0.55)]' },
+    2: { dot: 'hsl(var(--primary) / 0.7)', bar: 'bg-[hsl(var(--primary)/0.42)]' },
   };
   const widths = ['w-4/5', 'w-3/5', 'w-2/5'];
   return (
@@ -1186,7 +1190,7 @@ function MockMargin({ slide }: { slide: Extract<ProductSlide, { key: 'margin' }>
         {slide.cards.map((card, i) => {
           const meta = channelMeta[i] ?? { dot: 'hsl(var(--border))', bar: 'bg-border' };
           return (
-            <div key={card} className="glass-card rounded-xl p-3">
+            <div key={card} className="glass-card rounded-lg p-3">
               <div className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full" style={{ background: meta.dot }} />
                 <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{card}</p>
@@ -1198,7 +1202,7 @@ function MockMargin({ slide }: { slide: Extract<ProductSlide, { key: 'margin' }>
           );
         })}
       </div>
-      <div className="mt-3 glass-card rounded-xl p-4">
+      <div className="mt-3 glass-card rounded-lg p-4">
         <p className="text-xs font-bold text-foreground">Decomposição do pedido #ML-992184</p>
         <p className="mt-0.5 text-[10px] text-muted-foreground">Valores ilustrativos — rastreio por linha no app.</p>
         <ul className="mt-3 space-y-2">
@@ -1216,12 +1220,12 @@ function MockMargin({ slide }: { slide: Extract<ProductSlide, { key: 'margin' }>
         </ul>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <div className="glass-card rounded-xl p-3">
+        <div className="glass-card rounded-lg p-3">
           <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Conciliação</p>
           <p className="mt-1 text-xs font-semibold text-foreground">Repasse previsto × recebido</p>
-          <p className="mt-1 text-[10px] text-amber-900/90">Divergência de R$ 4,12 neste pedido — revisar taxa nova.</p>
+          <p className="mt-1 text-[10px] text-primary">Divergência de R$ 4,12 neste pedido — revisar taxa nova.</p>
         </div>
-        <div className="glass-card rounded-xl p-3">
+        <div className="glass-card rounded-lg p-3">
           <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Relatório</p>
           <p className="mt-1 text-xs font-semibold text-foreground">Exportar margem por período</p>
           <p className="mt-0.5 text-[10px] text-muted-foreground">PDF ou CSV com os mesmos totais do painel.</p>

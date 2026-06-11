@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-// TODO(phase-3): remove mock short-circuit and call real API
-import { mockOrdersResponse } from '@/lib/mocks/orders';
+import { api } from '@/lib/api';
 
 export type Marketplace = 'MERCADO_LIVRE' | 'SHOPEE';
 export type OrderStatus =
@@ -94,10 +93,41 @@ export interface OrdersKpisResponse {
   meta: { requestId: string; computedAt: string };
 }
 
+function buildOrdersParams(params: UseOrdersParams): Record<string, string | number> {
+  const query: Record<string, string | number> = {};
+  if (params.marketplace) query.marketplace = params.marketplace;
+  if (params.status) query.status = params.status;
+  if (params.cursor) query.cursor = params.cursor;
+  if (params.limit) query.limit = params.limit;
+  if (params.dateFrom) query.dateFrom = params.dateFrom;
+  if (params.dateTo) query.dateTo = params.dateTo;
+  if (params.search) query.search = params.search;
+  if (params.minAmountCents !== undefined) query.minAmountCents = params.minAmountCents;
+  if (params.maxAmountCents !== undefined) query.maxAmountCents = params.maxAmountCents;
+  if (params.reconciliation) query.reconciliation = params.reconciliation;
+  if (params.attentionPreset) query.attentionPreset = params.attentionPreset;
+  return query;
+}
+
+function normalizeOrder(order: Order): Order {
+  return {
+    ...order,
+    items: order.items ?? [],
+    netMarginCents: order.netMarginCents ?? null,
+    netMarginPercent: order.netMarginPercent ?? null,
+    reconciliationStatus: order.reconciliationStatus ?? null,
+  };
+}
+
 async function fetchOrders(params: UseOrdersParams): Promise<OrdersResponse> {
-  // TODO(phase-3): replace with real API call
-  await new Promise((r) => setTimeout(r, 400)); // simulate latency
-  return mockOrdersResponse(params);
+  const { data } = await api.get<OrdersResponse>('/orders', {
+    params: buildOrdersParams(params),
+  });
+
+  return {
+    ...data,
+    data: data.data.map(normalizeOrder),
+  };
 }
 
 export function useOrders(params: UseOrdersParams = {}) {
@@ -108,15 +138,85 @@ export function useOrders(params: UseOrdersParams = {}) {
   });
 }
 
-// TODO(phase-3): remove mock short-circuit and call real API
+async function fetchOrdersForKpis(params: UseOrdersParams): Promise<Order[]> {
+  const orders: Order[] = [];
+  let cursor: string | undefined;
+  let page = 0;
+
+  do {
+    const response = await fetchOrders({ ...params, cursor, limit: 100 });
+    orders.push(...response.data);
+    cursor = response.meta.nextCursor ?? undefined;
+    page += 1;
+  } while (cursor && page < 20);
+
+  return orders;
+}
+
+function computeOrdersKpis(orders: Order[]): OrdersKpis {
+  const orderCount = orders.length;
+  const grossRevenueCents = orders.reduce((sum, order) => sum + order.totalAmountCents, 0);
+  const totalShippingCostCents = orders.reduce(
+    (sum, order) => sum + order.shippingCostCents,
+    0,
+  );
+  const marginOrders = orders.filter((order) => order.netMarginCents !== null);
+  const netProfitCents = marginOrders.length
+    ? marginOrders.reduce((sum, order) => sum + (order.netMarginCents ?? 0), 0)
+    : null;
+  const averageMarginPercent =
+    marginOrders.length && grossRevenueCents > 0 && netProfitCents !== null
+      ? Math.round((netProfitCents / grossRevenueCents) * 10000)
+      : null;
+  const cancelled = orders.filter((order) => order.status === 'CANCELLED').length;
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  return {
+    orderCount,
+    grossRevenueCents,
+    averageTicketCents: orderCount ? Math.round(grossRevenueCents / orderCount) : 0,
+    totalShippingCostCents,
+    netProfitCents,
+    averageMarginPercent,
+    cancellationRate: orderCount ? Math.round((cancelled / orderCount) * 10000) : 0,
+    reconciliation: {
+      matched: orders.filter((order) => order.reconciliationStatus === 'MATCHED').length,
+      unmatchedSale: orders.filter((order) => order.reconciliationStatus === 'UNMATCHED_SALE').length,
+      amountMismatch: orders.filter((order) => order.reconciliationStatus === 'AMOUNT_MISMATCH').length,
+      divergentAmountCents: 0,
+    },
+    attention: {
+      negativeMargin: orders.filter((order) => (order.netMarginCents ?? 0) < 0).length,
+      stalePending: orders.filter(
+        (order) => order.status === 'PENDING' && new Date(order.createdAt) <= sevenDaysAgo,
+      ).length,
+      cancelledLast7d: orders.filter(
+        (order) => order.status === 'CANCELLED' && new Date(order.createdAt) >= sevenDaysAgo,
+      ).length,
+      returnedThisMonth: orders.filter(
+        (order) => order.status === 'RETURNED' && new Date(order.createdAt) >= monthStart,
+      ).length,
+      divergences: orders.filter(
+        (order) => order.reconciliationStatus && order.reconciliationStatus !== 'MATCHED',
+      ).length,
+    },
+  };
+}
+
 export function useOrdersKpis(params: UseOrdersParams = {}) {
   return useQuery({
     queryKey: ['orders-kpis', params],
     queryFn: async () => {
-      // TODO(phase-3): replace with real API call to GET /api/v1/orders/kpis
-      await new Promise((r) => setTimeout(r, 300));
-      const { mockOrdersKpis } = await import('@/lib/mocks/orders');
-      return mockOrdersKpis(params);
+      const orders = await fetchOrdersForKpis(params);
+      return {
+        data: computeOrdersKpis(orders),
+        meta: {
+          requestId: crypto.randomUUID(),
+          computedAt: new Date().toISOString(),
+        },
+      };
     },
     staleTime: 30_000,
   });

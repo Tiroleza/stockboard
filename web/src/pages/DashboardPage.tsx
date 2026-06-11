@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useEffect, useMemo } from 'react';
+import { Fragment, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertCircle, TrendingUp } from 'lucide-react';
 
@@ -642,15 +642,15 @@ function MarginDecomposition({ byMarketplace }: { byMarketplace: MarketplaceKpi[
             {rows.map((row, i) => {
               const isLastBeforeResult = i === rows.length - 2;
               return (
-                <>
+                <Fragment key={row.label}>
                   {isLastBeforeResult && (
-                    <tr key="divider" aria-hidden="true">
+                    <tr key={`${row.label}-divider`} aria-hidden="true">
                       <td colSpan={byMarketplace.length + 1} className="py-0.5">
                         <div className="border-t border-border/60" />
                       </td>
                     </tr>
                   )}
-                  <tr key={row.label} className={row.isResult ? 'font-semibold' : ''}>
+                  <tr className={row.isResult ? 'font-semibold' : ''}>
                     <td className={`py-1 pr-3 text-xs ${row.isResult ? 'text-foreground' : 'text-muted-foreground'}`}>
                       <span className="mr-0.5 select-none font-mono">
                         {row.isResult ? '=' : row.isDeduction ? '−' : '\u00A0'}
@@ -686,7 +686,7 @@ function MarginDecomposition({ byMarketplace }: { byMarketplace: MarketplaceKpi[
                       );
                     })}
                   </tr>
-                </>
+                </Fragment>
               );
             })}
           </tbody>

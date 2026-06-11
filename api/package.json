@@ -2,10 +2,13 @@
   "name": "@stockboard/api",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "nest start --watch",
     "build": "nest build",
-    "start": "node dist/main",
+    "start": "node dist/src/main",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "test": "jest",

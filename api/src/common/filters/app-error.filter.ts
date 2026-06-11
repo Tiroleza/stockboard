@@ -128,20 +128,30 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ?.trim() ??
       (request.ip ?? 'unknown');
 
-    this.prisma.auditLog
-      .create({
-        data: {
-          tenantId: 'system',
-          userId: null,
-          action: AuditAction.LOGIN,
-          resource: request.url,
-          ip,
-          metadata: {
-            success: false,
-            method: 'POST',
-            userAgent: (request.headers['user-agent'] as string | undefined) ?? null,
+    const email = this.getLoginEmail(request.body);
+
+    this.prisma.user
+      .findUnique({
+        where: { email: email ?? '' },
+        select: { id: true, tenantId: true },
+      })
+      .then((user) => {
+        if (!user) return null;
+
+        return this.prisma.auditLog.create({
+          data: {
+            tenantId: user.tenantId,
+            userId: user.id,
+            action: AuditAction.LOGIN,
+            resource: request.url,
+            ip,
+            metadata: {
+              success: false,
+              method: 'POST',
+              userAgent: (request.headers['user-agent'] as string | undefined) ?? null,
+            },
           },
-        },
+        });
       })
       .catch((err: unknown) => {
         // Audit log failures must never surface to the client (ADR-007 Rule 7).
@@ -152,5 +162,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
           'Failed to write failed-login audit log entry',
         );
       });
+  }
+
+  private getLoginEmail(body: unknown): string | null {
+    if (!body || typeof body !== 'object' || !('email' in body)) {
+      return null;
+    }
+
+    const email = (body as { email?: unknown }).email;
+    return typeof email === 'string' && email.length > 0 ? email : null;
   }
 }

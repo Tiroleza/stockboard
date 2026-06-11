@@ -40,7 +40,7 @@ async function lookupGeo(ip: string, redis: RedisService, logger: Logger): Promi
   const cacheKey = `${GEO_CACHE_PREFIX}${ip}`;
 
   try {
-    const cached = await redis['client'].get(cacheKey);
+    const cached = await redis.get(cacheKey);
     if (cached) return JSON.parse(cached) as GeoResult;
   } catch {}
 
@@ -53,7 +53,7 @@ async function lookupGeo(ip: string, redis: RedisService, logger: Logger): Promi
       : { city: null, region: null };
 
     try {
-      await redis['client'].set(cacheKey, JSON.stringify(result), 'EX', GEO_TTL);
+      await redis.setWithTTL(cacheKey, JSON.stringify(result), GEO_TTL);
     } catch {}
 
     return result;
