@@ -218,10 +218,11 @@ function Conversation({ tenantId, userId }: { tenantId: string; userId: string }
       <Button ref={trigger} type="button" size="icon" onClick={toggle}
         aria-controls="assistant-panel" aria-expanded={open}
         aria-label={open ? copy.close : copy.open}
+        aria-description={!open && unread > 0 ? copy.newAlerts : undefined}
         className="pointer-events-auto relative size-14 shrink-0 rounded-full border border-primary/20 bg-primary/90 shadow-lg backdrop-blur-md">
         <MessageSquare className="!size-6" aria-hidden="true" />
         {!open && unread > 0 && (
-          <span role="status" aria-label={copy.newAlerts} className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center">
+          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center">
             <span className="absolute size-full rounded-full bg-amber-400/75 motion-safe:animate-ping" aria-hidden="true" />
             <span className="relative size-3 rounded-full bg-amber-400 ring-2 ring-background" aria-hidden="true" />
           </span>

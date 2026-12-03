@@ -40,11 +40,11 @@ test('envia uma pergunta e permite reenviá-la quando a consulta falha', async (
 
   await page.goto('/orders');
   const launcher = page.getByRole('button', { name: 'Abrir assistente financeiro' });
-  await expect(page.getByLabel('Novos alertas')).toBeVisible();
+  await expect(launcher).toHaveAttribute('aria-description', 'Novos alertas');
   await launcher.click();
   await expect(page.getByRole('heading', { name: 'Assistente financeiro' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '8 pedidos pendentes' })).toBeVisible();
-  await expect(page.getByLabel('Novos alertas')).toHaveCount(0);
+  await expect(launcher).toHaveCount(0);
   await page.getByRole('button', { name: '7 dias', exact: true }).click();
   await page.getByRole('button', { name: 'Vendas por canal' }).click();
   const input = page.getByRole('textbox', { name: 'Escreva sua pergunta' });
@@ -77,5 +77,5 @@ test('envia uma pergunta e permite reenviá-la quando a consulta falha', async (
   await page.getByRole('heading', { name: 'Assistente financeiro' }).focus();
   await page.keyboard.press('Escape');
   await expect(launcher).toBeFocused();
-  await expect(page.getByLabel('Novos alertas')).toHaveCount(0);
+  await expect(launcher).not.toHaveAttribute('aria-description', 'Novos alertas');
 });
