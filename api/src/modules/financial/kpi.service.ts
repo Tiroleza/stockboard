@@ -38,12 +38,19 @@ export class KpiService {
    * Optimized: single Prisma query with all includes, margins and
    * reconciliation computed in-memory (was 3 round-trips).
    */
-  async computeKpis(tenantId: string, period: string = '30'): Promise<KpiResponse> {
+  async computeKpis(
+    tenantId: string,
+    period: string = '30',
+    options?: { assistantRevision: bigint },
+  ): Promise<KpiResponse> {
     const validPeriods = ['7', '30', '90'];
     const safePeriod = validPeriods.includes(period) ? period : '30';
+    const cachePeriod = options
+      ? `${safePeriod}:assistant:${options.assistantRevision}:${new Date().toISOString().slice(0, 10)}`
+      : safePeriod;
 
     // 1. Cache check
-    const cached = await this.redis.getKpiCache(tenantId, safePeriod);
+    const cached = await this.redis.getKpiCache(tenantId, cachePeriod);
     if (cached) {
       this.logger.log({
         message: 'KPI cache hit',
@@ -114,7 +121,7 @@ export class KpiService {
     const byMarketplace = [...new Set(orders.map(o => o.marketplace))].map(marketplace => ({ marketplace, ...summarize(orders.filter(o => o.marketplace === marketplace)) }));
     const response: KpiResponse = { ...summarize(orders), financialAvailable, byMarketplace, computedAt: new Date().toISOString() };
     // 6. Persist to Redis cache (TTL managed by RedisService — ADR-004)
-    await this.redis.setKpiCache(tenantId, safePeriod, JSON.stringify(response));
+    await this.redis.setKpiCache(tenantId, cachePeriod, JSON.stringify(response));
 
     this.logger.log({
       message: 'KPI computation complete and cached',

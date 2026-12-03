@@ -75,8 +75,20 @@ model Tenant {
   payments               Payment[]
   fees                   Fee[]
   auditLogs              AuditLog[]
+  assistantDataRevision  AssistantDataRevision?
 
   @@map("tenants")
+}
+
+// Updated by PostgreSQL triggers when source financial data changes.
+model AssistantDataRevision {
+  tenantId  String   @id @map("tenant_id")
+  revision  BigInt   @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("assistant_data_revisions")
 }
 
 model User {

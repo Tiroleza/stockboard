@@ -16,6 +16,7 @@ import { FinancialModule } from './modules/financial/financial.module';
 import { UsersModule } from './modules/users/users.module';
 import { LogsModule } from './modules/logs/logs.module';
 import { AllExceptionsFilter } from './common/filters';
+import { AssistantModule } from './modules/assistant/assistant.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { AllExceptionsFilter } from './common/filters';
     OrdersModule,
     PaymentsModule,
     FinancialModule,
+    AssistantModule,
     UsersModule,
     LogsModule,
   ],

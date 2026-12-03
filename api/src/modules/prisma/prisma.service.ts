@@ -40,6 +40,10 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this._client.tenant;
   }
 
+  get assistantDataRevision() {
+    return this._client.assistantDataRevision;
+  }
+
   get user() {
     return this._client.user;
   }

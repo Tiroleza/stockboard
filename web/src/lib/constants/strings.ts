@@ -12,6 +12,37 @@ export const STRINGS = {
     connections: 'Conexões',
   },
 
+  assistant: {
+    title: 'Assistente financeiro',
+    open: 'Abrir assistente financeiro',
+    close: 'Recolher assistente financeiro',
+    alerts: 'Alertas da loja',
+    newAlerts: 'Novos alertas',
+    noAlerts: 'Nenhum alerta ativo.',
+    alertsUnavailable: 'Não foi possível atualizar os alertas.',
+    alertsLoading: 'Consultando alertas…',
+    welcome: 'Posso resumir as vendas e ajudar a interpretar margem, custos e repasses. O que você quer consultar?',
+    conversation: 'Conversa com o assistente',
+    suggestionLabel: 'Perguntas sugeridas',
+    suggestions: [
+      'Resumo da loja',
+      'Vendas por canal',
+      'Como está minha margem?',
+      'Quanto gastei em taxas e frete?',
+      'Como acompanhar os repasses?',
+    ],
+    period: 'Período de análise',
+    sourcePeriod: 'Janela do painel',
+    sourceUpdate: 'Última alteração registrada',
+    inputLabel: 'Escreva sua pergunta',
+    inputPlaceholder: 'Ex.: Quanto vendi por canal?',
+    send: 'Enviar',
+    loading: 'Consultando os indicadores…',
+    error: 'Não foi possível consultar os indicadores. Tente enviar a pergunta novamente.',
+    senderUser: 'Você',
+    senderAssistant: 'Assistente',
+  },
+
   auth: {
     login: {
       title: 'Entrar',

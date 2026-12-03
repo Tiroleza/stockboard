@@ -13,6 +13,7 @@ const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/RegisterPage'));
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
+const ProfitCalculatorPage = lazy(() => import('@/pages/ProfitCalculatorPage'));
 const ConnectionsPage = lazy(() => import('@/pages/ConnectionsPage'));
 const PendenciasPage = lazy(() => import('@/pages/PendenciasPage'));
 const SettingsAccountPage = lazy(() => import('@/pages/settings/AccountPage'));
@@ -38,12 +39,14 @@ export default function App() {
             {/* Public routes */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/demo/pedidos" element={<OrdersPage demonstration />} />
+            <Route path="/calculadora" element={<ProfitCalculatorPage />} />
             <Route path="/register" element={<RegisterPage />} />
 
             {/* Protected routes — require authenticated user */}
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/" element={<DashboardPage />} />
+                <Route path="/assistente" element={<Navigate to="/" replace />} />
                 <Route path="/orders" element={<OrdersPage />} />
                 <Route path="/connections" element={<ConnectionsPage />} />
                 <Route path="/pendencias" element={<PendenciasPage />} />

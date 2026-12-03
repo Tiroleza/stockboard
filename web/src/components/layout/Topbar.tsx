@@ -73,7 +73,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
     <header
       className="
         sticky top-0 z-50
-        flex h-[72px] items-center justify-between
+        flex h-[var(--app-topbar-height)] shrink-0 items-center justify-between
         bg-background
         border-b border-border/40
         shadow-sm

@@ -7,6 +7,7 @@ import { Topbar } from './Topbar';
 import { SupportModal } from '@/components/SupportModal';
 import { AdSidebar } from '@/components/ads/AdSidebar';
 import { useAuthStore } from '@/stores/auth.store';
+import { AssistantWidget } from '@/components/assistant/AssistantWidget';
 import {
   Sheet,
   SheetContent,
@@ -23,7 +24,7 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background app-canvas">
+    <div className="flex min-h-screen flex-col bg-background app-canvas [--app-topbar-height:72px]">
       {/* Topbar spans full width at the top */}
       <Topbar onMenuClick={() => setMobileOpen(true)} />
 
@@ -67,6 +68,7 @@ export function AppLayout() {
       </div>
 
       <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
+      <AssistantWidget />
     </div>
   );
 }
