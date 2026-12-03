@@ -145,7 +145,7 @@ export class AuthController {
     }
 
     // Decode without verification to extract the subject for DB lookup.
-    // The AuthService performs the real validation (bcrypt hash comparison).
+    // AuthService verifies signature, expiry and kind before any DB lookup.
     let userId: string;
     try {
       const raw = incomingToken.split('.')[1];

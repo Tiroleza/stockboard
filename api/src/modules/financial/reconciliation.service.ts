@@ -42,7 +42,7 @@ export class ReconciliationService {
       where: {
         tenantId,
         deletedAt: null,
-        status: { notIn: [OrderStatus.CANCELLED, OrderStatus.RETURNED] },
+        status: { in: [OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DELIVERED] },
         ...(marketplace ? { marketplace } : {}),
         ...(since ? { createdAt: { gte: since } } : {}),
       },
@@ -83,7 +83,7 @@ export class ReconciliationService {
       // Use the most recent approved payment (first after ordering by paidAt desc)
       const payment = approvedPayments[0];
       const orderAmount: number = order.totalAmountCents;
-      const paymentAmount: number = payment.amountCents;
+      const paymentAmount: number = approvedPayments.reduce((sum, p) => sum + p.amountCents, 0);
 
       if (orderAmount === paymentAmount) {
         results.push({

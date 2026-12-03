@@ -6,6 +6,7 @@ import { QueueModule } from '../../../queue/queue.module';
 import { CryptoModule } from '../../../../common/crypto/crypto.module';
 import { CircuitBreakerService } from '../../circuit-breaker/circuit-breaker.service';
 import { CIRCUIT_BREAKER } from '../../circuit-breaker/circuit-breaker.noop';
+import { MercadoLivreConnectionController } from './mercadolivre.connection.controller';
 import { MercadoLivreAuthService } from './mercadolivre.auth.service';
 import { MercadoLivreOrdersService } from './mercadolivre.orders.service';
 import { MercadoLivreFinancialsService } from './mercadolivre.financials.service';
@@ -28,6 +29,7 @@ import { MercadoLivreAdapter } from './mercadolivre.adapter';
  */
 @Module({
   imports: [PrismaModule, RedisModule, CryptoModule, forwardRef(() => QueueModule)],
+  controllers: [MercadoLivreConnectionController],
   providers: [
     MercadoLivreAuthService,
     MercadoLivreOrdersService,

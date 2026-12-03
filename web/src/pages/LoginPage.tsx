@@ -291,7 +291,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen app-canvas text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border/40 bg-background/20 shadow-sm backdrop-blur-2xl supports-[backdrop-filter]:bg-background/15">
+      <header className="sticky top-0 z-40 border-b border-border/40 bg-background/20 shadow-sm before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-background/15 before:backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
           <Link
             to="/login"
@@ -314,6 +314,7 @@ export default function LoginPage() {
           </nav>
 
           <div ref={authRef} className="relative">
+            <Link to="/demo/pedidos" className="mr-3 text-sm font-semibold text-primary hover:underline">Demonstrar pedidos</Link>
             <Button
               type="button"
               variant="outline"
@@ -337,9 +338,8 @@ export default function LoginPage() {
 
                 <div
                   id="auth-panel"
-                  className="absolute right-0 top-full z-50 mt-2 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border/45 bg-background/72 shadow-[0_24px_80px_-18px_rgba(71,71,63,0.28),0_0_0_1px_rgba(255,255,255,0.24)_inset] backdrop-blur-2xl"
+                  className="absolute right-0 top-full z-50 mt-2 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border/40 bg-background/20 shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] backdrop-blur"
                 >
-                  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,hsl(var(--card)/0.55),hsl(var(--background)/0.20))]" />
                   <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/70" />
                   <div className="relative z-10 max-h-[calc(100vh-6rem)] overflow-y-auto">
                     <div className="flex items-start justify-between gap-4 px-6 pb-2 pt-6">

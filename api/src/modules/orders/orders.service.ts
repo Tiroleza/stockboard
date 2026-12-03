@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { MarketplaceType, OrderStatus, Prisma } from '@prisma/client';
+import { orderFinancials } from '../financial/order-financials';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface FindAllParams {
@@ -13,6 +14,7 @@ interface FindAllParams {
   minAmountCents?: number;
   maxAmountCents?: number;
   attentionPreset?: string;
+  reconciliation?: string;
 }
 
 @Injectable()
@@ -24,74 +26,43 @@ export class OrdersService {
     const take = Math.min(limit, 100);
     const where = this.buildWhere(tenantId, params);
 
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    const advanced = Boolean(params.reconciliation || ['divergences', 'negativeMargin'].includes(params.attentionPreset ?? ''));
     const items = await this.prisma.order.findMany({
       where,
-      take: take + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      ...(!advanced ? { take: take + 1, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}) } : {}),
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      include: {
-        items: true,
-        fees: { where: { deletedAt: null } },
-      },
+      include: { items: true, fees: { where: { deletedAt: null } }, payments: { where: { deletedAt: null } } },
     });
-
-    const hasNextPage = items.length > take;
-    const pageItems = hasNextPage ? items.slice(0, take) : items;
-    const data = pageItems.map((order) => {
-      const marketplaceFeeCents = order.fees
-        .filter((fee) => fee.type === 'COMMISSION')
-        .reduce((sum, fee) => sum + fee.amountCents, 0);
-      const feeShippingCents = order.fees
-        .filter((fee) => fee.type === 'SHIPPING')
-        .reduce((sum, fee) => sum + fee.amountCents, 0);
-      const otherFeesCents = order.fees
-        .filter((fee) => fee.type === 'OTHER')
-        .reduce((sum, fee) => sum + fee.amountCents, 0);
-      const totalFeesCents = marketplaceFeeCents + feeShippingCents + otherFeesCents;
-      const netMarginCents = order.totalAmountCents - order.shippingCostCents - totalFeesCents;
-      const netMarginPercent =
-        order.totalAmountCents > 0
-          ? Math.round((netMarginCents / order.totalAmountCents) * 10000)
-          : null;
-
-      return {
-        id: order.id,
-        tenantId: order.tenantId,
-        marketplace: order.marketplace,
-        externalId: order.externalId,
-        status: order.status,
-        totalAmountCents: order.totalAmountCents,
-        shippingCostCents: order.shippingCostCents,
-        createdAt: order.createdAt,
-        updatedAt: order.updatedAt,
-        deletedAt: order.deletedAt,
-        items: order.items.map((item) => ({
-          id: item.id,
-          title: item.title,
-          quantity: item.quantity,
-          unitPriceCents: item.unitPriceCents,
-        })),
-        netMarginCents,
-        netMarginPercent,
-        reconciliationStatus: null,
-        financialBreakdown: {
-          grossRevenueCents: order.totalAmountCents,
-          marketplaceFeeCents,
-          shippingCents: order.shippingCostCents + feeShippingCents,
-          otherFeesCents,
-          productCostCents: null,
-        },
-      };
+    const mapped = items.map(order => ({ ...order, payments: undefined, fees: undefined,
+      ...orderFinancials(order, tenant?.isDemo ?? false),
+    }));
+    const filtered = mapped.filter(order => {
+      if (params.reconciliation && order.reconciliationStatus !== params.reconciliation) return false;
+      if (params.attentionPreset === 'negativeMargin' && (order.netMarginCents === null || order.netMarginCents >= 0)) return false;
+      if (params.attentionPreset === 'divergences' && (!order.reconciliationStatus || order.reconciliationStatus === 'MATCHED')) return false;
+      return true;
     });
-    const nextCursor = hasNextPage ? data[data.length - 1].id : null;
-
-    return { data, nextCursor };
+    const start = advanced && cursor ? Math.max(0, filtered.findIndex(o => o.id === cursor) + 1) : 0;
+    const page = filtered.slice(start, start + take + 1);
+    const hasNextPage = page.length > take;
+    const data = page.slice(0, take);
+    return { data, nextCursor: hasNextPage ? data[data.length - 1].id : null };
   }
 
   async countByTenant(
     tenantId: string,
     filters: Omit<FindAllParams, 'cursor' | 'limit'>,
   ): Promise<number> {
+    if (filters.reconciliation || ['divergences', 'negativeMargin'].includes(filters.attentionPreset ?? '')) {
+      let count = 0;
+      let cursor: string | undefined;
+      do {
+        const page = await this.findAll(tenantId, { ...filters, cursor, limit: 100 });
+        count += page.data.length; cursor = page.nextCursor ?? undefined;
+      } while (cursor);
+      return count;
+    }
     return this.prisma.order.count({ where: this.buildWhere(tenantId, filters) });
   }
 
@@ -132,7 +103,7 @@ export class OrdersService {
         ...(typeof where.createdAt === 'object' && where.createdAt !== null
           ? where.createdAt
           : {}),
-        lte: new Date(Date.now() - 48 * 60 * 60 * 1000),
+        lte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
       };
     }
 

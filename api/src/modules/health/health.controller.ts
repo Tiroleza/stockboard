@@ -8,7 +8,7 @@ import { MarketplaceType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
-type ComponentStatus = 'up' | 'down';
+type ComponentStatus = 'up' | 'down' | 'disabled';
 
 interface SyncStatus {
   marketplace: MarketplaceType;
@@ -54,7 +54,8 @@ export class HealthController {
       lastSyncAt: syncMap[marketplace] ?? null,
     }));
 
-    const allHealthy = dbOk && redisOk;
+    const redisConfigured = Boolean(process.env.REDIS_URL);
+    const allHealthy = dbOk && (!redisConfigured || redisOk);
 
     const response: HealthResponse = {
       status: allHealthy ? 'ok' : 'degraded',
@@ -62,7 +63,7 @@ export class HealthController {
       timestamp: new Date().toISOString(),
       checks: {
         database: dbOk ? 'up' : 'down',
-        redis: redisOk ? 'up' : 'down',
+        redis: !redisConfigured ? 'disabled' : redisOk ? 'up' : 'down',
       },
       sync,
     };

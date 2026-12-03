@@ -22,6 +22,7 @@ const TEST_WEBHOOK_SECRET = 'test-webhook-secret';
 
 /** A MarketplaceConnection shape that satisfies all adapter method signatures. */
 const mockConnection = {
+  externalAccountId: '200000001',
   id: 'conn-1',
   tenantId: TEST_TENANT_ID,
   marketplace: MarketplaceType.MERCADO_LIVRE,

@@ -1,7 +1,8 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
 import { MarketplaceType } from '@prisma/client';
+import { redisConnectionOptions } from '../redis/redis-connection';
 import { Env } from '../../config/env.validation';
 
 export const SYNC_QUEUE_NAME = 'sync-queue';
@@ -10,6 +11,8 @@ export interface SyncJobData {
   tenantId: string;
   marketplace: MarketplaceType;
   enqueuedAt: string;
+  connectionId?: string;
+  externalAccountId?: string;
 }
 
 @Injectable()
@@ -29,14 +32,9 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    const isTls = redisUrl.startsWith('rediss://');
-
     this.syncQueue = new Queue<SyncJobData>(SYNC_QUEUE_NAME, {
-      connection: {
-        url: redisUrl,
-        tls: isTls ? {} : undefined,
-        maxRetriesPerRequest: null,
-      },
+      connection: redisConnectionOptions(redisUrl),
+      skipWaitingForReady: true,
       defaultJobOptions: {
         attempts: 3,
         backoff: {
@@ -54,32 +52,14 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async enqueueSync(tenantId: string, marketplace: MarketplaceType): Promise<void> {
-    if (!this.syncQueue) {
-      this.logger.warn({
-        message: 'Sync job skipped because queue is disabled',
-        module: 'QueueService',
-        tenantId,
-        marketplace,
-      });
-      return;
-    }
+  isConfigured(): boolean { return this.syncQueue !== null; }
 
-    const jobData: SyncJobData = {
-      tenantId,
-      marketplace,
-      enqueuedAt: new Date().toISOString(),
-    };
-
-    const job = await this.syncQueue.add('sync', jobData);
-
-    this.logger.log({
-      message: 'Sync job enqueued',
-      module: 'QueueService',
-      jobId: job.id,
-      tenantId,
-      marketplace,
-    });
+  async enqueueSync(tenantId: string, marketplace: MarketplaceType, connectionId?: string, externalAccountId?: string): Promise<string> {
+    if (!this.syncQueue) throw new ServiceUnavailableException('Fila indisponível. Configure REDIS_URL.');
+    const job = await this.syncQueue.add('sync', {
+      tenantId, marketplace, connectionId, externalAccountId, enqueuedAt: new Date().toISOString(),
+    }, { deduplication: { id: connectionId ?? `${tenantId}-${marketplace}` } });
+    return String(job.id);
   }
 
   async onModuleDestroy(): Promise<void> {

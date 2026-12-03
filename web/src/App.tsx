@@ -37,6 +37,7 @@ export default function App() {
           <Routes>
             {/* Public routes */}
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/demo/pedidos" element={<OrdersPage demonstration />} />
             <Route path="/register" element={<RegisterPage />} />
 
             {/* Protected routes — require authenticated user */}

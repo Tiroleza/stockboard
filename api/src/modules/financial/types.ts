@@ -78,11 +78,12 @@ export interface MarketplaceKpi {
   totalCommissionCents: number;
   totalShippingCents: number;
   totalOtherFeesCents: number;
-  totalProductCostCents: number;
-  netProfitCents: number;
+  totalProductCostCents: number | null;
+  netProfitCents: number | null;
 }
 
 export interface KpiResponse {
+  financialAvailable: boolean;
   /** Sum of non-cancelled/non-returned order amounts — centavos */
   totalRevenueCents: number;
   /** Average ticket value — centavos */
@@ -100,8 +101,8 @@ export interface KpiResponse {
   totalCommissionCents: number;
   totalShippingCents: number;
   totalOtherFeesCents: number;
-  totalProductCostCents: number;
-  netProfitCents: number;
+  totalProductCostCents: number | null;
+  netProfitCents: number | null;
   /** Per-marketplace breakdown */
   byMarketplace: MarketplaceKpi[];
   /** ISO-8601 UTC timestamp of cache computation */

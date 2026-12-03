@@ -9,6 +9,8 @@ interface AuthUser {
   name?: string | null;
   role: UserRole;
   tenantId: string;
+  // Supplied by the API once subscription billing is connected.
+  plan?: 'FREE' | 'VIP';
 }
 
 interface AuthState {

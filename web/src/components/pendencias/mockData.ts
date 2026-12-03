@@ -20,6 +20,7 @@ export type SlaVariant = 'info' | 'warning' | 'danger';
 
 export interface PendenciaCase {
   id: string;
+  orderExternalId?: string;
   type: CaseType;
   marketplace: Marketplace;
   title: string;

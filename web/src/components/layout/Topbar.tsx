@@ -15,36 +15,7 @@ interface TopbarProps {
   onMenuClick: () => void;
 }
 
-const INITIAL_NOTIFICATIONS = [
-  {
-    id: '1',
-    title: 'Pedido sincronizado',
-    body: 'Mercado Livre — 3 novos pedidos importados.',
-    time: '2 min atrás',
-    read: false,
-  },
-  {
-    id: '2',
-    title: 'Reconciliação concluída',
-    body: 'Shopee — pagamentos de abril conferidos.',
-    time: '1 h atrás',
-    read: false,
-  },
-  {
-    id: '3',
-    title: 'Alerta de margem',
-    body: 'Produto "Camiseta Básica" abaixo de 10%.',
-    time: '3 h atrás',
-    read: true,
-  },
-  {
-    id: '4',
-    title: 'Novo funcionário adicionado',
-    body: 'Ana Lima foi convidada para a organização.',
-    time: 'ontem',
-    read: true,
-  },
-];
+const INITIAL_NOTIFICATIONS: { id: string; title: string; body: string; time: string; read: boolean }[] = [];
 
 const PERIOD_ROUTES = ['/', '/orders', '/pendencias'];
 
@@ -94,7 +65,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
     }
   }
 
-  const displayName = 'Sérgio Atelier';
+  const displayName = user?.name || user?.email || 'Minha conta';
   const roleName = user?.role === 'OWNER' ? 'Sócio' : user?.role === 'ASSISTANT' ? 'Funcionário' : undefined;
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -242,6 +213,8 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
+            aria-label="Menu da conta"
+            aria-expanded={dropdownOpen}
             className="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition-opacity outline-none"
             onClick={() => setDropdownOpen(!dropdownOpen)}
           >

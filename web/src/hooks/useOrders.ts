@@ -27,6 +27,7 @@ export interface Order {
   createdAt: string;
   updatedAt: string;
   items?: OrderItem[];
+  divergentAmountCents?: number;
   netMarginCents: number | null;
   netMarginPercent: number | null; // integer 2dp (2350 = 23.50%)
   reconciliationStatus: 'MATCHED' | 'UNMATCHED_SALE' | 'AMOUNT_MISMATCH' | null;
@@ -52,6 +53,7 @@ export interface OrdersResponse {
 }
 
 export interface UseOrdersParams {
+  demonstration?: boolean;
   marketplace?: string;
   status?: string;
   cursor?: string;
@@ -120,6 +122,10 @@ function normalizeOrder(order: Order): Order {
 }
 
 async function fetchOrders(params: UseOrdersParams): Promise<OrdersResponse> {
+  if (params.demonstration) {
+    const { mockOrdersResponse } = await import('@/lib/mocks/orders');
+    return mockOrdersResponse(params);
+  }
   const { data } = await api.get<OrdersResponse>('/orders', {
     params: buildOrdersParams(params),
   });
@@ -138,7 +144,7 @@ export function useOrders(params: UseOrdersParams = {}) {
   });
 }
 
-async function fetchOrdersForKpis(params: UseOrdersParams): Promise<Order[]> {
+export async function fetchOrdersForKpis(params: UseOrdersParams, requireComplete = false): Promise<Order[]> {
   const orders: Order[] = [];
   let cursor: string | undefined;
   let page = 0;
@@ -150,12 +156,15 @@ async function fetchOrdersForKpis(params: UseOrdersParams): Promise<Order[]> {
     page += 1;
   } while (cursor && page < 20);
 
+  if (cursor && requireComplete) throw new Error('Refine os filtros para obter um resumo completo.');
+
   return orders;
 }
 
 function computeOrdersKpis(orders: Order[]): OrdersKpis {
   const orderCount = orders.length;
-  const grossRevenueCents = orders.reduce((sum, order) => sum + order.totalAmountCents, 0);
+  const activeOrders = orders.filter(o => ['PAID', 'SHIPPED', 'DELIVERED'].includes(o.status));
+  const grossRevenueCents = activeOrders.reduce((sum, order) => sum + order.totalAmountCents, 0);
   const totalShippingCostCents = orders.reduce(
     (sum, order) => sum + order.shippingCostCents,
     0,
@@ -176,7 +185,7 @@ function computeOrdersKpis(orders: Order[]): OrdersKpis {
   return {
     orderCount,
     grossRevenueCents,
-    averageTicketCents: orderCount ? Math.round(grossRevenueCents / orderCount) : 0,
+    averageTicketCents: activeOrders.length ? Math.round(grossRevenueCents / activeOrders.length) : 0,
     totalShippingCostCents,
     netProfitCents,
     averageMarginPercent,
@@ -185,7 +194,7 @@ function computeOrdersKpis(orders: Order[]): OrdersKpis {
       matched: orders.filter((order) => order.reconciliationStatus === 'MATCHED').length,
       unmatchedSale: orders.filter((order) => order.reconciliationStatus === 'UNMATCHED_SALE').length,
       amountMismatch: orders.filter((order) => order.reconciliationStatus === 'AMOUNT_MISMATCH').length,
-      divergentAmountCents: 0,
+      divergentAmountCents: orders.reduce((sum, o) => sum + (o.divergentAmountCents ?? 0), 0),
     },
     attention: {
       negativeMargin: orders.filter((order) => (order.netMarginCents ?? 0) < 0).length,
@@ -209,7 +218,7 @@ export function useOrdersKpis(params: UseOrdersParams = {}) {
   return useQuery({
     queryKey: ['orders-kpis', params],
     queryFn: async () => {
-      const orders = await fetchOrdersForKpis(params);
+      const orders = await fetchOrdersForKpis(params, true);
       return {
         data: computeOrdersKpis(orders),
         meta: {
@@ -217,6 +226,22 @@ export function useOrdersKpis(params: UseOrdersParams = {}) {
           computedAt: new Date().toISOString(),
         },
       };
+    },
+    staleTime: 30_000,
+  });
+}
+
+export function useOrderStatusSummary(params: UseOrdersParams) {
+  const summaryParams = { ...params, status: undefined, cursor: undefined };
+  return useQuery({
+    queryKey: ['orders-status-summary', summaryParams],
+    queryFn: async () => {
+      const orders = await fetchOrdersForKpis(summaryParams, true);
+      const statuses: OrderStatus[] = ['PENDING', 'PAID', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'RETURNED'];
+      return statuses.map((status) => {
+        const matching = orders.filter((order) => order.status === status);
+        return { status, count: matching.length, amountCents: matching.reduce((sum, order) => sum + order.totalAmountCents, 0) };
+      });
     },
     staleTime: 30_000,
   });

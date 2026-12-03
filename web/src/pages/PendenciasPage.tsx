@@ -1,3 +1,5 @@
+import { usePendingCases } from '@/hooks/usePendingCases';
+import { Button } from '@/components/ui/button';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Wallet, AlertCircle, TrendingDown, Clock } from 'lucide-react';
@@ -7,9 +9,7 @@ import { useTopbarStore } from '@/stores/topbar.store';
 import {
   CASE_TYPE_LABEL,
   CASE_TYPE_ACCENT,
-  KPI_DATA,
   MARKETPLACE_LABEL,
-  MOCK_CASES,
   countByType,
   formatBRL,
   type CaseType,
@@ -66,7 +66,14 @@ function KpiCard({ label, value, caption, icon: Icon, tone }: KpiCardProps) {
   );
 }
 
-function KpiStrip() {
+function KpiStrip({ cases }: { cases: PendenciaCase[] }) {
+  const total = (types: CaseType[]) => cases.filter(c => types.includes(c.type)).reduce((sum, c) => sum + c.amountCents, 0);
+  const KPI_DATA = {
+    toReceiveCents: total(['REPASSE']), toReceiveWindow: 'Vendas sem pagamento conciliado',
+    inDisputeCents: total(['CONTESTACAO']), inDisputeCount: cases.filter(c => c.type === 'CONTESTACAO').length,
+    lostCents: total(['ANOMALIA']), lostWindow: 'Prejuízo nas vendas com margem negativa',
+    atRiskCents: total(['DEVOLUCAO', 'CANCELAMENTO']), atRiskCount: cases.filter(c => ['DEVOLUCAO', 'CANCELAMENTO'].includes(c.type)).length,
+  };
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <KpiCard
@@ -93,7 +100,7 @@ function KpiStrip() {
       <KpiCard
         label="Em risco"
         value={formatBRL(KPI_DATA.atRiskCents)}
-        caption={`${KPI_DATA.atRiskCount} casos SLA < 10d`}
+        caption={`${KPI_DATA.atRiskCount} cancelamentos e devoluções`}
         icon={Clock}
         tone="destructive"
       />
@@ -184,20 +191,10 @@ export default function PendenciasPage() {
   const [searchParams] = useSearchParams();
   const periodDays = parseInt(searchParams.get('period') ?? '30', 10);
 
-  // Filter cases by period (detectedDaysAgo within window)
-  const casesInPeriod = useMemo(
-    () => MOCK_CASES.filter((c) => c.detectedDaysAgo <= periodDays),
-    [periodDays],
-  );
+  const pending = usePendingCases(periodDays);
+  const casesInPeriod = useMemo(() => pending.data ?? [], [pending.data]);
 
   const [activeFilter, setActiveFilter] = useState<CaseType | 'ALL'>('ALL');
-
-  // Reset filter when period changes and the active filter becomes empty
-  useEffect(() => {
-    if (activeFilter === 'ALL') return;
-    const hasAny = casesInPeriod.some((c) => c.type === activeFilter);
-    if (!hasAny) setActiveFilter('ALL');
-  }, [casesInPeriod, activeFilter]);
 
   // Register export config in topbar
 
@@ -253,9 +250,11 @@ export default function PendenciasPage() {
         </p>
       </div>
 
+      {pending.isLoading && <p>Carregando pendências…</p>}
+      {pending.isError && <div role="alert">Não foi possível consultar as pendências. <Button onClick={() => void pending.refetch()}>Tentar novamente</Button></div>}
       {/* KPI strip */}
       <div className="mb-6">
-        <KpiStrip />
+        <KpiStrip cases={casesInPeriod} />
       </div>
 
       {/* Feed with chip filters */}

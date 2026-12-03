@@ -40,7 +40,7 @@ function save(prefs: NotifPrefs) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
     window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
-  } catch {}
+  } catch { /* Preferences remain in memory if storage is unavailable. */ }
 }
 
 export function useNotifPrefs() {

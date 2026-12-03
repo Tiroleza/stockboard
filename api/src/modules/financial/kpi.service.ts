@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { FeeType, MarketplaceType, OrderStatus, PaymentStatus } from '@prisma/client';
+import { orderFinancials } from './order-financials';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { KpiResponse, MarketplaceKpi, TimelinePoint, TimelineResponse } from './types';
@@ -19,33 +20,9 @@ export class KpiService {
     activeStatuses: OrderStatus[],
   ): Promise<{ startDate: Date; endDate: Date; endDay: Date }> {
     const today = new Date();
-    const currentStartDate = new Date(today);
-    currentStartDate.setDate(currentStartDate.getDate() - Number(period));
-    currentStartDate.setHours(0, 0, 0, 0);
-
-    const latest = await this.prisma.order.aggregate({
-      where: {
-        tenantId,
-        deletedAt: null,
-        status: { in: activeStatuses },
-      },
-      _max: { createdAt: true },
-    });
-
-    const latestOrderDate = latest._max.createdAt;
-    const anchorDate =
-      latestOrderDate && latestOrderDate < currentStartDate ? latestOrderDate : today;
-
-    const endDay = new Date(anchorDate);
-    endDay.setHours(0, 0, 0, 0);
-
-    const endDate = new Date(endDay);
-    endDate.setHours(23, 59, 59, 999);
-
-    const startDate = new Date(endDay);
-    startDate.setDate(startDate.getDate() - Number(period));
-    startDate.setHours(0, 0, 0, 0);
-
+    const endDay = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+    const endDate = new Date(endDay.getTime() + 86400000 - 1);
+    const startDate = new Date(endDay.getTime() - Number(period) * 86400000);
     return { startDate, endDate, endDay };
   }
 
@@ -87,7 +64,6 @@ export class KpiService {
     // 2. Single query: fetch orders with all relations needed for
     //    revenue, margins, and reconciliation (replaces 3 separate round-trips)
     const activeStatuses: OrderStatus[] = [
-      OrderStatus.PENDING,
       OrderStatus.PAID,
       OrderStatus.SHIPPED,
       OrderStatus.DELIVERED,
@@ -116,160 +92,27 @@ export class KpiService {
       },
     });
 
-    // 3. Compute aggregates in-memory
-    const orderVolume = orders.length;
-    const totalRevenueCents = orders.reduce((acc, o) => acc + o.totalAmountCents, 0);
-    const averageTicketCents = orderVolume > 0 ? Math.round(totalRevenueCents / orderVolume) : 0;
-
-    // 4. Margin computation in-memory (same logic as MarginService)
-    let marginSum = 0;
-    let marginCount = 0;
-
-    // Per-marketplace accumulators
-    const mpData = new Map<MarketplaceType, {
-      revenueCents: number;
-      orderVolume: number;
-      marginSum: number;
-      marginCount: number;
-      matched: number;
-      total: number;
-      commissionCents: number;
-      shippingCents: number;
-      otherFeesCents: number;
-      productCostCents: number;
-    }>();
-
-    let globalCommissionCents = 0;
-    let globalShippingCents = 0;
-    let globalOtherFeesCents = 0;
-    let globalProductCostCents = 0;
-
-    for (const order of orders) {
-      // Margin
-      const revenueCents = order.totalAmountCents;
-      const shippingCostCents = order.shippingCostCents;
-
-      let totalFeesCents = 0;
-      let orderCommissionCents = 0;
-      let orderShippingCents = 0;
-      let orderOtherFeesCents = 0;
-      for (const fee of order.fees) {
-        if (fee.type === FeeType.COMMISSION) {
-          orderCommissionCents += fee.amountCents;
-          totalFeesCents += fee.amountCents;
-        } else if (fee.type === FeeType.SHIPPING) {
-          orderShippingCents += fee.amountCents;
-        } else if (fee.type === FeeType.OTHER) {
-          orderOtherFeesCents += fee.amountCents;
-          totalFeesCents += fee.amountCents;
-        }
-      }
-
-      const totalItemFeeCents = order.items.reduce(
-        (acc, item) => acc + item.feeCents * item.quantity,
-        0,
-      );
-      const productCostCents =
-        order.items.length > 0 && totalItemFeeCents > 0 ? totalItemFeeCents : null;
-
-      globalCommissionCents += orderCommissionCents;
-      globalShippingCents += orderShippingCents;
-      globalOtherFeesCents += orderOtherFeesCents;
-      globalProductCostCents += totalItemFeeCents;
-
-      let netMarginPercent: number | null = null;
-      if (productCostCents !== null) {
-        const netMarginCents = revenueCents - totalFeesCents - shippingCostCents - productCostCents;
-        if (revenueCents !== 0) {
-          netMarginPercent = Math.round((netMarginCents / revenueCents) * 10000);
-        }
-      }
-
-      if (netMarginPercent !== null) {
-        marginSum += netMarginPercent;
-        marginCount++;
-      }
-
-      // Reconciliation (in-memory)
-      const approvedPayments = order.payments;
-      let isMatched = false;
-      if (approvedPayments.length > 0) {
-        isMatched = approvedPayments[0].amountCents === order.totalAmountCents;
-      }
-
-      // Per-marketplace accumulation
-      let mp = mpData.get(order.marketplace);
-      if (!mp) {
-        mp = { revenueCents: 0, orderVolume: 0, marginSum: 0, marginCount: 0, matched: 0, total: 0, commissionCents: 0, shippingCents: 0, otherFeesCents: 0, productCostCents: 0 };
-        mpData.set(order.marketplace, mp);
-      }
-      mp.revenueCents += order.totalAmountCents;
-      mp.orderVolume++;
-      mp.total++;
-      mp.commissionCents += orderCommissionCents;
-      mp.shippingCents += orderShippingCents;
-      mp.otherFeesCents += orderOtherFeesCents;
-      mp.productCostCents += totalItemFeeCents;
-      if (isMatched) mp.matched++;
-      if (netMarginPercent !== null) {
-        mp.marginSum += netMarginPercent;
-        mp.marginCount++;
-      }
-    }
-
-    const averageMarginPercent = marginCount > 0 ? Math.round(marginSum / marginCount) : null;
-
-    // Global match rate
-    const totalReconItems = orders.length;
-    let globalMatched = 0;
-    for (const mp of mpData.values()) {
-      globalMatched += mp.matched;
-    }
-    const matchRate = totalReconItems > 0
-      ? Math.round((globalMatched / totalReconItems) * 10000) / 100
-      : 100;
-
-    // 5. Per-marketplace breakdown
-    const byMarketplace: MarketplaceKpi[] = [];
-    for (const [marketplace, mp] of mpData) {
-      const mpAverageTicketCents = mp.orderVolume > 0 ? Math.round(mp.revenueCents / mp.orderVolume) : 0;
-      const mpAverageMarginPercent = mp.marginCount > 0 ? Math.round(mp.marginSum / mp.marginCount) : null;
-      const mpMatchRate = mp.total > 0 ? Math.round((mp.matched / mp.total) * 10000) / 100 : 100;
-
-      const mpNetProfitCents = mp.revenueCents - mp.commissionCents - mp.shippingCents - mp.otherFeesCents - mp.productCostCents;
-
-      byMarketplace.push({
-        marketplace,
-        totalRevenueCents: mp.revenueCents,
-        orderVolume: mp.orderVolume,
-        averageTicketCents: mpAverageTicketCents,
-        averageMarginPercent: mpAverageMarginPercent,
-        matchRate: mpMatchRate,
-        totalCommissionCents: mp.commissionCents,
-        totalShippingCents: mp.shippingCents,
-        totalOtherFeesCents: mp.otherFeesCents,
-        totalProductCostCents: mp.productCostCents,
-        netProfitCents: mpNetProfitCents,
-      });
-    }
-
-    const globalNetProfitCents = totalRevenueCents - globalCommissionCents - globalShippingCents - globalOtherFeesCents - globalProductCostCents;
-
-    const response: KpiResponse = {
-      totalRevenueCents,
-      averageTicketCents,
-      orderVolume,
-      averageMarginPercent,
-      matchRate,
-      totalCommissionCents: globalCommissionCents,
-      totalShippingCents: globalShippingCents,
-      totalOtherFeesCents: globalOtherFeesCents,
-      totalProductCostCents: globalProductCostCents,
-      netProfitCents: globalNetProfitCents,
-      byMarketplace,
-      computedAt: new Date().toISOString(),
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    const financialAvailable = tenant?.isDemo ?? false;
+    const summarize = (rows: typeof orders) => {
+      const finances = rows.map(order => orderFinancials(order, financialAvailable));
+      const totalRevenueCents = rows.reduce((n, o) => n + o.totalAmountCents, 0);
+      const totalCommissionCents = finances.reduce((n, f) => n + f.financialBreakdown.marketplaceFeeCents, 0);
+      const totalShippingCents = finances.reduce((n, f) => n + f.financialBreakdown.shippingCents, 0);
+      const totalOtherFeesCents = finances.reduce((n, f) => n + f.financialBreakdown.otherFeesCents, 0);
+      const totalProductCostCents = financialAvailable ? finances.reduce((n, f) => n + (f.financialBreakdown.productCostCents ?? 0), 0) : null;
+      const netProfitCents = financialAvailable ? finances.reduce((n, f) => n + (f.netMarginCents ?? 0), 0) : null;
+      const eligible = finances.filter(f => f.reconciliationStatus !== null);
+      return {
+        totalRevenueCents, orderVolume: rows.length,
+        averageTicketCents: rows.length ? Math.round(totalRevenueCents / rows.length) : 0,
+        averageMarginPercent: netProfitCents !== null && totalRevenueCents ? Math.round(netProfitCents / totalRevenueCents * 10000) : null,
+        matchRate: eligible.length ? Math.round(eligible.filter(f => f.reconciliationStatus === 'MATCHED').length / eligible.length * 10000) / 100 : 0,
+        totalCommissionCents, totalShippingCents, totalOtherFeesCents, totalProductCostCents, netProfitCents,
+      };
     };
-
+    const byMarketplace = [...new Set(orders.map(o => o.marketplace))].map(marketplace => ({ marketplace, ...summarize(orders.filter(o => o.marketplace === marketplace)) }));
+    const response: KpiResponse = { ...summarize(orders), financialAvailable, byMarketplace, computedAt: new Date().toISOString() };
     // 6. Persist to Redis cache (TTL managed by RedisService — ADR-004)
     await this.redis.setKpiCache(tenantId, safePeriod, JSON.stringify(response));
 
@@ -278,8 +121,8 @@ export class KpiService {
       module: 'KpiService',
       tenantId,
       period: safePeriod,
-      orderVolume,
-      totalRevenueCents,
+      orderVolume: response.orderVolume,
+      totalRevenueCents: response.totalRevenueCents,
     });
 
     return response;
@@ -319,7 +162,6 @@ export class KpiService {
 
     // 2. Build date range
     const activeStatuses: OrderStatus[] = [
-      OrderStatus.PENDING,
       OrderStatus.PAID,
       OrderStatus.SHIPPED,
       OrderStatus.DELIVERED,

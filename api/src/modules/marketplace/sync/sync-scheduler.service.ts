@@ -69,12 +69,12 @@ export class SyncSchedulerService implements OnModuleInit, OnModuleDestroy {
       module: 'SyncSchedulerService',
     });
 
-    let connections: { id: string; tenantId: string; marketplace: MarketplaceType }[];
+    let connections: { id: string; tenantId: string; marketplace: MarketplaceType; externalAccountId: string | null }[];
 
     try {
       connections = await this.prisma.marketplaceConnection.findMany({
-        where: { deletedAt: null },
-        select: { id: true, tenantId: true, marketplace: true },
+        where: { deletedAt: null, requiresReconnect: false, isDemo: false },
+        select: { id: true, tenantId: true, marketplace: true, externalAccountId: true },
       });
     } catch (err) {
       this.logger.error({
@@ -96,6 +96,8 @@ export class SyncSchedulerService implements OnModuleInit, OnModuleDestroy {
         await this.queueService.enqueueSync(
           connection.tenantId,
           connection.marketplace,
+          connection.id,
+          connection.externalAccountId ?? undefined,
         );
       } catch (err) {
         // Log the failure but continue so other connections are still scheduled.

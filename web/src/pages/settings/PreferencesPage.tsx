@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -39,12 +39,9 @@ function loadPreferences(): Preferences {
 }
 
 export default function PreferencesPage() {
-  const [prefs, setPrefs] = useState<Preferences>(DEFAULT_PREFERENCES);
+  const [prefs, setPrefs] = useState<Preferences>(loadPreferences);
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => {
-    setPrefs(loadPreferences());
-  }, []);
 
   function handleSave() {
     try {

@@ -10,7 +10,7 @@ import { MercadoLivreAdapter } from '../marketplace/adapters/mercadolivre/mercad
 import { ShopeeAdapter } from '../marketplace/adapters/shopee/shopee.adapter';
 import { MarketplaceAdapter } from '../marketplace/interfaces/marketplace-adapter.interface';
 import { BaseAdapter } from '../marketplace/adapters/base/base-adapter';
-import { SyncState } from '../marketplace/interfaces/normalized-types';
+import { redisConnectionOptions } from '../redis/redis-connection';
 import { SYNC_QUEUE_NAME, SyncJobData } from './queue.service';
 
 @Injectable()
@@ -39,19 +39,13 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    const isTls = redisUrl.startsWith('rediss://');
-
     this.worker = new Worker<SyncJobData>(
       SYNC_QUEUE_NAME,
       async (job: Job<SyncJobData>) => {
         await this.process(job);
       },
       {
-        connection: {
-          url: redisUrl,
-          tls: isTls ? {} : undefined,
-          maxRetriesPerRequest: null,
-        },
+        connection: redisConnectionOptions(redisUrl),
         concurrency: 5,
       },
     );
@@ -83,134 +77,41 @@ export class SyncProcessor implements OnModuleInit, OnModuleDestroy {
    * moves to the dead-letter set without blocking subsequent sync cycles.
    */
   private async process(job: Job<SyncJobData>): Promise<void> {
-    const { tenantId, marketplace, enqueuedAt } = job.data;
-    const startTime = Date.now();
-
-    this.logger.log(`→ Sync started: ${marketplace} / tenant ${tenantId} (job #${job.id}, enqueued ${enqueuedAt})`);
-
-    // 1. Look up the active marketplace connection
-    const connection = await this.prisma.marketplaceConnection.findFirst({
-      where: {
-        tenantId,
-        marketplace,
-        deletedAt: null,
-      },
-    });
-
-    if (!connection) {
-      this.logger.warn(`⚠ Sync ${marketplace} skipped — no active connection for tenant ${tenantId}`);
-      return;
-    }
-
-    // 2. Select the adapter for the requested marketplace
-    const adapter = this.adapterRegistry.get(marketplace);
-    if (!adapter) {
-      this.logger.warn(`⚠ Sync ${marketplace} skipped — no adapter registered`);
-      return;
-    }
-    // 3. Short-circuit if the circuit breaker is OPEN
-    // Checking here — before any adapter call — collapses what would otherwise
-    // be 4+ duplicate log lines (2× WARN from guardCircuit + 2× ERROR from the
-    // catch blocks below) into a single DEBUG entry.  The job completes without
-    // error so BullMQ does not count it as a failure or trigger a retry.
-    if (adapter instanceof BaseAdapter && adapter.isCircuitOpen()) {
-      this.logger.log(`⊘ Sync ${marketplace} skipped — circuit breaker OPEN`);
-      return;
-    }
-
-    const since: Date | undefined = connection.lastSyncAt ?? undefined;
-    const errors: string[] = [];
-    let recordsSynced = 0;
-
-    // 3. Fetch orders (incremental)
-    try {
-      const orders = await adapter.fetchOrders(connection, since);
-      recordsSynced += orders.length;
-
-      this.logger.log(
-        `  orders: ${orders.length} synced (since: ${since?.toISOString() ?? 'full-resync'})`,
-      );
-    } catch (err) {
-      const message = (err as Error).message;
-      errors.push(`fetchOrders: ${message}`);
-
-      this.logger.error(
-        `  orders FAILED [${marketplace}] attempt ${job.attemptsMade}: ${message}`,
-      );
-    }
-
-    // 4. Fetch financials (incremental)
-    try {
-      const financials = await adapter.fetchFinancials(connection, since);
-      recordsSynced += financials.payments.length + financials.fees.length;
-
-      this.logger.log(
-        `  financials: ${financials.payments.length} payments, ${financials.fees.length} fees synced`,
-      );
-    } catch (err) {
-      const message = (err as Error).message;
-      errors.push(`fetchFinancials: ${message}`);
-
-      this.logger.error(
-        `  financials FAILED [${marketplace}] attempt ${job.attemptsMade}: ${message}`,
-      );
-    }
-
-    // 5. Persist lastSyncAt and update Redis sync state
-    const syncedAt = new Date();
-
-    try {
-      await this.prisma.marketplaceConnection.updateMany({
-        where: { tenantId, marketplace, deletedAt: null },
-        data: { lastSyncAt: syncedAt },
+    const { tenantId, marketplace, connectionId, externalAccountId } = job.data;
+    await this.redis.withLock(`connection-operation:${tenantId}:${marketplace}`, async () => {
+      const connection = await this.prisma.marketplaceConnection.findFirst({
+        where: { tenantId, marketplace, deletedAt: null, ...(connectionId ? { id: connectionId } : {}) },
       });
-    } catch (err) {
-      this.logger.error(
-        `  Failed to update lastSyncAt [${marketplace} / tenant ${tenantId}]: ${(err as Error).message}`,
-      );
-    }
-
-    const syncState: SyncState = {
-      marketplaceId: marketplace,
-      lastSyncAt: syncedAt,
-      recordsSynced,
-      errors,
-    };
-
-    try {
-      await Promise.all([
-        this.redis.setSyncState(tenantId, marketplace, JSON.stringify(syncState)),
-        this.redis.setLastSyncAt(marketplace, syncedAt.toISOString()),
-      ]);
-    } catch (err) {
-      this.logger.error(
-        `  Failed to write sync state to Redis [${marketplace} / tenant ${tenantId}]: ${(err as Error).message}`,
-      );
-    }
-
-    // 6. Invalidate KPI cache so dashboard reflects fresh data
-    try {
-      await this.redis.invalidateKpiCache(tenantId);
-    } catch (err) {
-      this.logger.error(
-        `  Failed to invalidate KPI cache [tenant ${tenantId}]: ${(err as Error).message}`,
-      );
-    }
-
-    // 7. If any adapter call failed, rethrow to trigger BullMQ retry
-    // ADR-012: failed jobs use BullMQ's built-in retry with exponential backoff
-    // (3 attempts, 5s base). After all attempts are exhausted the job moves to
-    // the dead-letter set without blocking subsequent cycles.
-    if (errors.length > 0) {
-      throw new Error(
-        `Sync cycle completed with errors for ${marketplace}/${tenantId}: ${errors.join('; ')}`,
-      );
-    }
-
-    const elapsed = Date.now() - startTime;
-    this.logger.log(
-      `✓ Sync ${marketplace} — ${recordsSynced} records (orders + financials) in ${elapsed}ms`,
-    );
+      if (!connection || connection.isDemo || connection.requiresReconnect) return;
+      // Jobs from an earlier authorization must not run against a new seller.
+      if (externalAccountId && externalAccountId !== connection.externalAccountId) return;
+      const adapter = this.adapterRegistry.get(marketplace);
+      if (!adapter) throw new Error('Marketplace não suportado');
+      const startedAt = new Date();
+      await this.prisma.marketplaceConnection.update({ where: { id: connection.id }, data: {
+        syncStatus: 'RUNNING', lastAttemptAt: startedAt, lastSyncError: null,
+      } });
+      try {
+        if (adapter instanceof BaseAdapter && adapter.isCircuitOpen()) throw new Error('Marketplace temporariamente indisponível');
+        const since = connection.lastSyncAt
+          ? new Date(connection.lastSyncAt.getTime() - 5 * 60 * 1000)
+          : new Date(startedAt.getTime() - 30 * 86400000);
+        const orders = await adapter.fetchOrders(connection, since);
+        // ML pilot imports orders only. Financial permissions have a separate acceptance gate.
+        if (marketplace !== MarketplaceType.MERCADO_LIVRE) await adapter.fetchFinancials(connection, since);
+        await this.prisma.marketplaceConnection.update({ where: { id: connection.id }, data: {
+          lastSyncAt: startedAt, syncStatus: 'SUCCEEDED', lastSyncError: null, recordsSynced: orders.length,
+        } });
+        await this.redis.invalidateKpiCache(tenantId);
+        await this.redis.setLastSyncAt(marketplace, startedAt.toISOString());
+      } catch {
+        // Preserve lastSyncAt on failure; no provider response/token is exposed to the browser.
+        await this.prisma.marketplaceConnection.update({ where: { id: connection.id }, data: {
+          syncStatus: 'FAILED', lastSyncError: 'Não foi possível concluir a importação. Tente novamente ou reconecte a conta.',
+        } });
+        throw new Error('Falha na sincronização de pedidos');
+      }
+    });
   }
 
   async onModuleDestroy(): Promise<void> {

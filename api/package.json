@@ -13,10 +13,15 @@
     "lint": "eslint src",
     "test": "jest",
     "db:generate": "prisma generate",
+    "db:local": "node scripts/local-postgres.mjs",
+    "db:local:stop": "node scripts/local-postgres.mjs stop",
     "db:deploy": "prisma migrate deploy",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "demo:prepare": "ts-node scripts/prepare-demo.ts",
+    "demo:setup": "npm run db:local && npm run db:deploy && npm run db:generate && npm run demo:prepare",
+    "demo:start": "node scripts/start-presentation.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "^9.4.0",

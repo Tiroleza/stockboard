@@ -1,4 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { useKpis } from './useKpis';
+import { useConnections } from './useConnections';
 import type { MarketplaceType } from '@/hooks/useConnections';
 
 // Types
@@ -28,47 +30,22 @@ export interface ChannelFeesData {
   fees: ChannelFee[];
 }
 
-// Mock data
-
-const MOCK_CHANNEL_FEES: ChannelFeesData[] = [
-  {
-    marketplace: 'MERCADO_LIVRE',
-    isConnected: true,
-    lastSyncAt: '2026-04-12T08:00:00Z',
-    fees: [
-      { type: 'commission',         value: 1250, unit: 'percent', source: 'api'         },
-      { type: 'subsidizedShipping', value: 1200, unit: 'cents',   source: 'api'         },
-      { type: 'fixedFee',           value: null, unit: 'cents',   source: 'unavailable' },
-      { type: 'advancePayment',     value:  349, unit: 'percent', source: 'manual'      },
-      { type: 'adjustment',         value: null, unit: 'cents',   source: 'unavailable' },
-    ],
-  },
-  {
-    marketplace: 'SHOPEE',
-    isConnected: true,
-    lastSyncAt: '2026-04-12T08:15:00Z',
-    fees: [
-      { type: 'commission',         value: 1800, unit: 'percent', source: 'api'         },
-      { type: 'subsidizedShipping', value: null, unit: 'cents',   source: 'unavailable' },
-      { type: 'fixedFee',           value:  200, unit: 'cents',   source: 'manual'      },
-      { type: 'advancePayment',     value: null, unit: 'percent', source: 'unavailable' },
-      { type: 'adjustment',         value: null, unit: 'cents',   source: 'unavailable' },
-    ],
-  },
-];
-
-// Hook
-
-async function fetchChannelFees(): Promise<ChannelFeesData[]> {
-  // TODO(phase-3): replace with real API call to GET /api/v1/channels/fees
-  await new Promise((r) => setTimeout(r, 350));
-  return MOCK_CHANNEL_FEES;
-}
-
+// Derived from the same stored orders as the dashboard.
 export function useChannelFees() {
-  return useQuery<ChannelFeesData[]>({
-    queryKey: ['channel-fees'],
-    queryFn: fetchChannelFees,
-    staleTime: 60_000,
-  });
+  const [params] = useSearchParams();
+  const kpis = useKpis(params.get('period') ?? '30');
+  const connections = useConnections();
+  const data: ChannelFeesData[] | undefined = kpis.data?.byMarketplace.map(mp => ({
+    marketplace: mp.marketplace,
+    isConnected: Boolean(connections.data?.some(c => c.marketplace === mp.marketplace)),
+    lastSyncAt: connections.data?.find(c => c.marketplace === mp.marketplace)?.lastSyncAt ?? null,
+    fees: [
+      { type: 'commission', value: mp.totalRevenueCents ? Math.round(mp.totalCommissionCents / mp.totalRevenueCents * 10000) : null, unit: 'percent', source: 'api' },
+      { type: 'subsidizedShipping', value: mp.orderVolume ? Math.round(mp.totalShippingCents / mp.orderVolume) : null, unit: 'cents', source: 'api' },
+      { type: 'fixedFee', value: mp.orderVolume ? Math.round(mp.totalOtherFeesCents / mp.orderVolume) : null, unit: 'cents', source: 'api' },
+      { type: 'advancePayment', value: null, unit: 'percent', source: 'unavailable' },
+      { type: 'adjustment', value: null, unit: 'cents', source: 'unavailable' },
+    ],
+  }));
+  return { data, isLoading: kpis.isLoading || connections.isLoading };
 }

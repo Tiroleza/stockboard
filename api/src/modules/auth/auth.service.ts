@@ -9,6 +9,8 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
+import { createHash, randomUUID } from 'crypto';
+const tokenDigest = (value: string) => createHash('sha256').update(value).digest('hex');
 import { UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
@@ -143,6 +145,12 @@ export class AuthService {
   }
 
   async refresh(userId: string, incomingRefreshToken: string): Promise<TokenPair> {
+    try {
+      const payload = await this.jwt.verifyAsync<{ sub: string; kind: string }>(incomingRefreshToken, {
+        secret: this.config.get<string>('JWT_REFRESH_SECRET'), algorithms: ['HS256'],
+      });
+      if (payload.sub !== userId || payload.kind !== 'refresh') throw new Error('Invalid refresh identity');
+    } catch { throw new UnauthorizedException('Refresh token is invalid or expired'); }
     const user = await this.prisma.user.findUnique({
       where: { id: userId, deletedAt: null },
     });
@@ -159,7 +167,7 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token is invalid or has been revoked');
     }
 
-    const isMatch = await bcrypt.compare(incomingRefreshToken, user.refreshTokenHash);
+    const isMatch = await bcrypt.compare(tokenDigest(incomingRefreshToken), user.refreshTokenHash);
     if (!isMatch) {
       // Rotated token reuse detected — invalidate entire token family (ADR-007 Rule 13)
       await this.prisma.user.update({
@@ -170,7 +178,7 @@ export class AuthService {
     }
 
     // Issue new token pair (rotation)
-    return this.generateTokens(userId, user.role);
+    return this.generateTokens(userId, user.role, user.refreshTokenHash);
   }
 
   async logout(userId: string): Promise<void> {
@@ -249,13 +257,13 @@ export class AuthService {
 
   /**
    * Generates a new access token (15 min) and refresh token (7 days).
-   * Saves the bcrypt hash of the refresh token in the database for server-side
+   * Saves the bcrypt hash of a SHA-256 digest of the refresh token in the database for server-side
    * validation and rotation tracking (ADR-007 Rules 1 and 13).
    *
    * The JWT payload includes tenantId so guards can enforce tenant isolation
    * without additional DB lookups.
    */
-  async generateTokens(userId: string, role: UserRole): Promise<TokenPair> {
+  async generateTokens(userId: string, role: UserRole, expectedRefreshHash?: string): Promise<TokenPair> {
     // Fetch tenantId from DB since it is needed in the access token payload
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -268,18 +276,23 @@ export class AuthService {
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwt.signAsync(payload, { expiresIn: '15m' }),
-      this.jwt.signAsync(payload, {
+      this.jwt.signAsync({ ...payload, kind: 'refresh', jti: randomUUID() }, {
         secret: refreshSecret,
         expiresIn: '7d',
       }),
     ]);
 
     // Store bcrypt hash of refresh token — never the raw token (ADR-007 Rule 10)
-    const refreshTokenHash = await bcrypt.hash(refreshToken, BCRYPT_COST);
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { refreshTokenHash, updatedAt: new Date() },
-    });
+    const refreshTokenHash = await bcrypt.hash(tokenDigest(refreshToken), BCRYPT_COST);
+    if (expectedRefreshHash) {
+      const rotated = await this.prisma.user.updateMany({
+        where: { id: userId, refreshTokenHash: expectedRefreshHash, deletedAt: null },
+        data: { refreshTokenHash, updatedAt: new Date() },
+      });
+      if (rotated.count !== 1) throw new UnauthorizedException('Session changed during refresh');
+    } else {
+      await this.prisma.user.update({ where: { id: userId }, data: { refreshTokenHash, updatedAt: new Date() } });
+    }
 
     return { accessToken, refreshToken };
   }

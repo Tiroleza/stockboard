@@ -42,7 +42,8 @@ export class MercadoLivreOrdersService {
     since?: Date,
   ): Promise<NormalizedOrder[]> {
     const token = await this.authService.getValidToken(connection);
-    const rawOrders = await this.fetchAllPages(token, since);
+    if (!connection.externalAccountId) throw new Error('Reconecte a conta para identificar o vendedor');
+    const rawOrders = await this.fetchAllPages(token, connection.externalAccountId, since);
     const normalized = rawOrders.map((o: any) =>
       this.normalizeOrder(o, connection.tenantId),
     );
@@ -143,18 +144,21 @@ export class MercadoLivreOrdersService {
 
   // Private: pagination
 
-  private async fetchAllPages(token: string, since?: Date): Promise<any[]> {
+  private async fetchAllPages(token: string, sellerId: string, since?: Date): Promise<any[]> {
     const results: any[] = [];
+    const until = new Date().toISOString();
     let offset = 0;
     let hasMore = true;
 
     while (hasMore) {
-      const url = this.buildSearchUrl(offset, since);
+      const url = this.buildSearchUrl(offset, sellerId, since);
+      url.searchParams.set('order.date_last_updated.to', until);
       const response = await fetch(url, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
+        signal: AbortSignal.timeout(20000),
       });
 
       if (!response.ok) {
@@ -168,29 +172,33 @@ export class MercadoLivreOrdersService {
       }
 
       const data: any = await response.json();
-      const page: any[] = data.results ?? [];
+      if (!Array.isArray(data.results)) throw new Error('Resposta de pedidos inválida');
+      const page: any[] = data.results;
       results.push(...page);
 
       const paging = data.paging ?? {};
       const total: number = paging.total ?? page.length;
+      if (page.length === 0 && offset < total) throw new Error('Paginação incompleta do Mercado Livre');
       offset += page.length;
+      if (offset >= 10000 && offset < total) throw new Error('Volume acima do limite do piloto; divida a importação em janelas menores');
       hasMore = page.length === PAGE_LIMIT && offset < total;
     }
 
     return results;
   }
 
-  private buildSearchUrl(offset: number, since?: Date): string {
+  private buildSearchUrl(offset: number, sellerId: string, since?: Date): URL {
     const params = new URLSearchParams({
-      sort: 'date_desc',
+      seller: sellerId,
+      sort: 'date_asc',
       limit: String(PAGE_LIMIT),
       offset: String(offset),
     });
 
     if (since) {
-      params.set('date_created_after', since.toISOString());
+      params.set('order.date_last_updated.from', since.toISOString());
     }
 
-    return `${ML_API_BASE}/orders/search?${params.toString()}`;
+    return new URL(`${ML_API_BASE}/orders/search?${params.toString()}`);
   }
 }

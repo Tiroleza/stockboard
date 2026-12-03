@@ -13,24 +13,33 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let pendingRefresh: Promise<string> | null = null;
+
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && !original._retry) {
+    const isAuthRequest = /\/auth\/(login|register|refresh)(?:\?|$)/.test(original?.url ?? '');
+    if (error.response?.status === 401 && original && !original._retry && !isAuthRequest && useAuthStore.getState().user) {
       original._retry = true;
       try {
         const baseURL =
           original.baseURL ?? import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
-        const { data } = await axios.post(
-          `${baseURL}/auth/refresh`,
-          {},
-          { withCredentials: true },
-        );
+        const currentToken = useAuthStore.getState().accessToken;
+        let token = currentToken;
+        if (!currentToken || original.headers.Authorization === `Bearer ${currentToken}`) {
+          pendingRefresh ??= axios.post(`${baseURL}/auth/refresh`, {}, { withCredentials: true })
+            .then(({ data }) => {
+              const next = data.data.accessToken as string;
+              useAuthStore.getState().setAccessToken(next);
+              return next;
+            }).finally(() => { pendingRefresh = null; });
+          token = await pendingRefresh;
+        }
         const currentUser = useAuthStore.getState().user;
         if (currentUser) {
-          useAuthStore.getState().setAuth(currentUser, data.data.accessToken);
-          original.headers.Authorization = `Bearer ${data.data.accessToken}`;
+          useAuthStore.getState().setAuth(currentUser, token!);
+          original.headers.Authorization = `Bearer ${token}`;
           return api(original);
         }
       } catch {

@@ -3,6 +3,8 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { createHash } from 'crypto';
+const tokenDigest = (value: string) => createHash('sha256').update(value).digest('hex');
 import { AuthService } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RegisterDto } from './dto/register.dto';
@@ -37,6 +39,7 @@ const mockPrisma = {
     findUniqueOrThrow: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+    updateMany: jest.fn(),
   },
   tenant: { create: jest.fn() },
   $transaction: jest.fn(),
@@ -44,6 +47,7 @@ const mockPrisma = {
 
 const mockJwtService = {
   signAsync: jest.fn(),
+  verifyAsync: jest.fn(),
 };
 
 const mockConfigService = {
@@ -76,6 +80,8 @@ describe('AuthService', () => {
 
     // Default token outputs so generateTokens doesn't throw unless overridden
     mockJwtService.signAsync.mockResolvedValue('signed-token');
+    mockJwtService.verifyAsync.mockResolvedValue({ sub: 'user-uuid-1', kind: 'refresh' });
+    mockPrisma.user.updateMany.mockResolvedValue({ count: 1 });
     mockConfigService.get.mockReturnValue('refresh-secret-value');
 
     // generateTokens always fetches tenantId via findUniqueOrThrow
@@ -272,7 +278,7 @@ describe('AuthService', () => {
     const rawRefreshToken = 'raw-refresh-token-value';
 
     it('returns a new token pair on valid refresh token (rotation)', async () => {
-      const hash = await bcrypt.hash(rawRefreshToken, 12);
+      const hash = await bcrypt.hash(tokenDigest(rawRefreshToken), 12);
       const user = makeUser({ refreshTokenHash: hash });
       mockPrisma.user.findUnique.mockResolvedValue(user);
 
@@ -295,7 +301,7 @@ describe('AuthService', () => {
     });
 
     it('clears refreshTokenHash and throws when hash does not match (reuse detection)', async () => {
-      const hash = await bcrypt.hash('different-token', 12);
+      const hash = await bcrypt.hash(tokenDigest('different-token'), 12);
       const user = makeUser({ refreshTokenHash: hash });
       mockPrisma.user.findUnique.mockResolvedValue(user);
 
@@ -325,7 +331,7 @@ describe('AuthService', () => {
     });
 
     it('rejects the old token after rotation (old hash is gone from DB)', async () => {
-      const hash = await bcrypt.hash(rawRefreshToken, 12);
+      const hash = await bcrypt.hash(tokenDigest(rawRefreshToken), 12);
       const user = makeUser({ refreshTokenHash: hash });
       mockPrisma.user.findUnique.mockResolvedValue(user);
 
@@ -414,7 +420,7 @@ describe('AuthService', () => {
       expect(storedHash).not.toBe('refresh-token-value');
       expect(storedHash).toMatch(/^\$2b\$/);
 
-      const isMatch = await bcrypt.compare('refresh-token-value', storedHash);
+      const isMatch = await bcrypt.compare(tokenDigest('refresh-token-value'), storedHash);
       expect(isMatch).toBe(true);
     });
 

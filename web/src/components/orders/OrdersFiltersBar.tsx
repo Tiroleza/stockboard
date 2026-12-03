@@ -95,8 +95,9 @@ export default function OrdersFiltersBar() {
     };
   }, [advancedOpen]);
 
-  // Debounce search writes to URL
+  // Write only actual search edits; no-op navigation could restore an old status filter.
   useEffect(() => {
+    if ((searchParams.get('search') ?? '') === searchInput) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       setSearchParams((prev) => {
@@ -113,7 +114,7 @@ export default function OrdersFiltersBar() {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [searchInput, setSearchParams]);
+  }, [searchInput, searchParams, setSearchParams]);
 
   function updateParam(key: string, value: string) {
     setSearchParams((prev) => {

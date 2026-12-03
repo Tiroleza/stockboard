@@ -1083,6 +1083,15 @@ export const MOCK_ORDERS: Order[] = [
   },
 ];
 
+// Keep public demo dates recent while preserving the original event intervals.
+const demoShift = Date.now() - new Date('2026-04-09T23:59:59Z').getTime();
+const shiftDate = (date: string) => new Date(new Date(date).getTime() + demoShift).toISOString();
+for (const order of MOCK_ORDERS) {
+  order.createdAt = shiftDate(order.createdAt);
+  order.updatedAt = shiftDate(order.updatedAt);
+  order.statusHistory = order.statusHistory?.map(event => ({ ...event, at: shiftDate(event.at) }));
+}
+
 // ---------------------------------------------------------------------------
 // Filter logic
 // ---------------------------------------------------------------------------

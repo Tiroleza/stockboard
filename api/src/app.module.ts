@@ -1,3 +1,4 @@
+import { DemoModule } from './modules/demo/demo.module';
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
@@ -20,6 +21,8 @@ import { AllExceptionsFilter } from './common/filters';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      // Local database settings override the saved cloud environment.
+      envFilePath: ['.env.local', '.env'],
       validate: validateEnv,
     }),
     // Default rate limit: 100 requests per minute. Auth endpoints override
@@ -28,6 +31,7 @@ import { AllExceptionsFilter } from './common/filters';
       ttl: 60000,  // 1-minute window in milliseconds
       limit: 100,  // 100 requests per minute default
     }]),
+    DemoModule,
     RedisModule,
     QueueModule,
     PrismaModule,

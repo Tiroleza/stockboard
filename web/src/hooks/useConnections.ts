@@ -5,6 +5,14 @@ export type MarketplaceType = 'MERCADO_LIVRE' | 'SHOPEE';
 
 export interface MarketplaceConnection {
   id: string;
+  isDemo: boolean;
+  accountName: string | null;
+  externalAccountId: string | null;
+  syncStatus: string;
+  requiresReconnect: boolean;
+  lastAttemptAt: string | null;
+  lastSyncError: string | null;
+  recordsSynced: number;
   marketplace: MarketplaceType;
   lastSyncAt: string | null;
   createdAt: string;

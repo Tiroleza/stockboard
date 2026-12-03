@@ -93,6 +93,7 @@ const MOCK_TENANT_ID = 'tenant_cltest0001';
 const MOCK_WEBHOOK_SECRET = 'test-webhook-secret-32bytes-long!!';
 
 const mockConnection = {
+  externalAccountId: '200000001',
   id: 'conn_cltest0001',
   tenantId: MOCK_TENANT_ID,
   marketplace: 'MERCADO_LIVRE' as const,

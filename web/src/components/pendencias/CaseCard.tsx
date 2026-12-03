@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -90,13 +91,13 @@ export function CaseCard({ data, showTypeBar = false, showTypeTag = false }: Cas
           {data.context}
         </p>
 
-        <button
-          type="button"
+        <Link
+          to={`/orders?search=${encodeURIComponent(data.orderExternalId ?? '')}&period=90`}
           className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
         >
           {data.action}
           <ArrowRight className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
-        </button>
+        </Link>
       </div>
     </article>
   );

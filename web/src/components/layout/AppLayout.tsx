@@ -1,15 +1,20 @@
+import { useDemo } from '@/hooks/useDemo';
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { SupportModal } from '@/components/SupportModal';
+import { AdSidebar } from '@/components/ads/AdSidebar';
+import { useAuthStore } from '@/stores/auth.store';
 import {
   Sheet,
   SheetContent,
 } from '@/components/ui/sheet';
 
 export function AppLayout() {
+  const demo = useDemo();
+  const showAds = useAuthStore((state) => state.user?.plan !== 'VIP');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
@@ -53,9 +58,12 @@ export function AppLayout() {
         </Sheet>
 
         {/* Main content area */}
+        {showAds && <AdSidebar side="left" />}
         <main className="flex-1 min-w-0 p-4 lg:p-6 lg:pt-5 overflow-y-auto">
+          {demo.data?.isDemo && <div role="note" className="mb-4 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2 text-sm text-muted-foreground">Demonstração • Loja preenchida com dados simulados de Mercado Livre e Shopee.</div>}
           <Outlet />
         </main>
+        {showAds && <AdSidebar side="right" />}
       </div>
 
       <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />

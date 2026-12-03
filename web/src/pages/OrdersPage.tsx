@@ -12,6 +12,7 @@ import { OrderMarginBadge } from '@/components/orders/OrderMarginBadge';
 import { ReconciliationBadge } from '@/components/orders/ReconciliationBadge';
 import { OrderDetailDrawer } from '@/components/orders/OrderDetailDrawer';
 import { OrderCardMobile } from '@/components/orders/OrderCardMobile';
+import { OrdersStatusSummary } from '@/components/orders/OrdersStatusSummary';
 
 // Helpers
 
@@ -94,7 +95,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 
 // Main page
 
-export default function OrdersPage() {
+export default function OrdersPage({ demonstration = false }: { demonstration?: boolean }) {
   const S = STRINGS.orders;
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -127,6 +128,7 @@ export default function OrdersPage() {
 
   // Filter params shared between useOrders and OrdersKpiBar
   const filterParams: UseOrdersParams = {
+    demonstration,
     marketplace: marketplace || undefined,
     status: status || undefined,
     search: search || undefined,
@@ -144,6 +146,15 @@ export default function OrdersPage() {
   });
 
   // Pagination handlers
+
+  function handleStatusChange(nextStatus?: OrderStatus) {
+    const next = new URLSearchParams(searchParams);
+    if (nextStatus) next.set('status', nextStatus);
+    else next.delete('status');
+    next.delete('cursor');
+    setCursorStack([]);
+    setSearchParams(next);
+  }
 
   function goNext() {
     if (!data?.meta.nextCursor) return;
@@ -236,6 +247,7 @@ export default function OrdersPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
+      {demonstration && <p role="note" className="mb-6 rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm">Demonstração — pedidos fictícios com datas atualizadas para a apresentação. Os filtros, totais e detalhes funcionam com dados de exemplo, sem acessar o banco.</p>}
       {/* Page header */}
       <div className="mb-6">
         <h1 className="font-manrope text-3xl font-bold tracking-tight text-foreground">{S.pageTitle}</h1>
@@ -244,6 +256,7 @@ export default function OrdersPage() {
 
       {/* KPI bar — recalculates with active filters */}
       <OrdersKpiBar params={filterParams} />
+      <OrdersStatusSummary params={filterParams} onSelect={handleStatusChange} />
 
       {/* Attention chips */}
       <AttentionChips

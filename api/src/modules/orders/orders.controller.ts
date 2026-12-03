@@ -47,6 +47,7 @@ export class OrdersController {
     @Query('minAmountCents') minAmountCents?: string,
     @Query('maxAmountCents') maxAmountCents?: string,
     @Query('attentionPreset') attentionPreset?: string,
+    @Query('reconciliation') reconciliation?: string,
   ) {
     const { tenantId } = req.user;
     const safeLimit = Math.min(limit ?? 20, 100);
@@ -59,6 +60,7 @@ export class OrdersController {
       minAmountCents: minAmountCents ? Number(minAmountCents) : undefined,
       maxAmountCents: maxAmountCents ? Number(maxAmountCents) : undefined,
       attentionPreset,
+      reconciliation,
     };
 
     const [{ data, nextCursor }, total] = await Promise.all([

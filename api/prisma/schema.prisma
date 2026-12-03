@@ -62,6 +62,7 @@ enum AuditAction {
 // ─── Core tenant / auth models ────────────────────────────────────────────────
 
 model Tenant {
+  isDemo Boolean @default(false) @map("is_demo")
   id        String    @id @default(cuid())
   name      String
   createdAt DateTime  @default(now()) @map("created_at")
@@ -103,6 +104,13 @@ model MarketplaceConnection {
   tenantId          String          @map("tenant_id")
   marketplace       MarketplaceType
   externalAccountId String?         @map("external_account_id")
+  accountName String? @map("account_name")
+  syncStatus String @default("IDLE") @map("sync_status")
+  lastAttemptAt DateTime? @map("last_attempt_at")
+  lastSyncError String? @map("last_sync_error")
+  recordsSynced Int @default(0) @map("records_synced")
+  requiresReconnect Boolean @default(false) @map("requires_reconnect")
+  isDemo Boolean @default(false) @map("is_demo")
   accessToken       String          @map("access_token")
   refreshToken      String?         @map("refresh_token")
   expiresAt         DateTime?       @map("expires_at")
@@ -113,12 +121,14 @@ model MarketplaceConnection {
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
+  @@unique([tenantId, marketplace])
   @@map("marketplace_connections")
 }
 
 // ─── Business / domain models ─────────────────────────────────────────────────
 
 model Order {
+  productCostCents Int? @map("product_cost_cents")
   id                String      @id @default(cuid())
   tenantId          String      @map("tenant_id")
   marketplace       MarketplaceType

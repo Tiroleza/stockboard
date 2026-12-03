@@ -11,11 +11,12 @@ export interface MarketplaceKpi {
   totalCommissionCents: number;
   totalShippingCents: number;
   totalOtherFeesCents: number;
-  totalProductCostCents: number;
-  netProfitCents: number;
+  totalProductCostCents: number | null;
+  netProfitCents: number | null;
 }
 
 export interface KpisData {
+  financialAvailable?: boolean;
   totalRevenueCents: number;
   averageTicketCents: number;
   orderVolume: number;

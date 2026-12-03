@@ -233,9 +233,9 @@ function KpiCard({ label, value, breakdown, trend, sparkline, sparklineVariant, 
 function formatDateLabel(iso: string, totalPoints: number): string {
   const d = new Date(iso);
   if (totalPoints <= 9) {
-    return d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    return d.toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
   }
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 function RevenueTrendChart({ globalPeriod }: { globalPeriod: string }) {
@@ -339,6 +339,7 @@ function RevenueTrendChart({ globalPeriod }: { globalPeriod: string }) {
                 cursor={{ stroke: 'hsl(var(--border))', strokeWidth: 1 }}
               />
               <Line
+                isAnimationActive={false}
                 type="monotone"
                 dataKey="ml"
                 stroke="#4c6455"
@@ -347,6 +348,7 @@ function RevenueTrendChart({ globalPeriod }: { globalPeriod: string }) {
                 activeDot={{ r: 4, fill: '#4c6455', strokeWidth: 0 }}
               />
               <Line
+                isAnimationActive={false}
                 type="monotone"
                 dataKey="shopee"
                 stroke="#8d4e2d"
@@ -370,11 +372,11 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
   const chartData = byMarketplace.flatMap((mp) => {
     const label = formatMarketplaceLabel(mp.marketplace);
     return [
-      { name: `${label} — Lucro`, key: 'profit', value: Math.max(0, mp.netProfitCents), mp: mp.marketplace },
+      { name: `${label} — Lucro`, key: 'profit', value: Math.max(0, mp.netProfitCents ?? 0), mp: mp.marketplace },
       { name: `${label} — Comissão`, key: 'commission', value: mp.totalCommissionCents, mp: mp.marketplace },
       { name: `${label} — Frete`, key: 'shipping', value: mp.totalShippingCents, mp: mp.marketplace },
       { name: `${label} — Outras Taxas`, key: 'otherFees', value: mp.totalOtherFeesCents, mp: mp.marketplace },
-      { name: `${label} — Custo`, key: 'productCost', value: mp.totalProductCostCents, mp: mp.marketplace },
+      { name: `${label} — Custo`, key: 'productCost', value: mp.totalProductCostCents ?? 0, mp: mp.marketplace },
     ].filter((d) => d.value > 0);
   });
 
@@ -399,6 +401,7 @@ function ChannelDistribution({ byMarketplace }: { byMarketplace: MarketplaceKpi[
             <ResponsiveContainer width={195} height={195}>
               <PieChart>
                 <Pie
+                  isAnimationActive={false}
                   data={chartData}
                   cx="50%"
                   cy="50%"
@@ -494,7 +497,7 @@ function MarketplaceHub() {
     <Card className="h-full">
       <CardHeader className="pb-2">
         <CardTitle className="font-manrope text-lg font-semibold">Taxas por Canal</CardTitle>
-        <CardDescription>Comissões e descontos por marketplace</CardDescription>
+        <CardDescription>Comissão efetiva e custos médios por pedido</CardDescription>
       </CardHeader>
       <CardContent className="pt-0">
         {isLoading ? (
@@ -602,13 +605,13 @@ function MarginDecomposition({ byMarketplace }: { byMarketplace: MarketplaceKpi[
     },
     {
       label: s.productCost,
-      getValue: (mp) => mp.totalProductCostCents,
+      getValue: (mp) => mp.totalProductCostCents ?? 0,
       isDeduction: true,
       nullable: true,
     },
     {
       label: s.netProfit,
-      getValue: (mp) => mp.netProfitCents,
+      getValue: (mp) => mp.netProfitCents ?? 0,
       isResult: true,
     },
   ];
@@ -704,60 +707,11 @@ export default function DashboardPage() {
   const { data, isLoading, isError, refetch } = useKpis(activePeriod);
   const s = STRINGS.dashboard;
 
-  // Placeholder sparkline series (7 data points leading up to current value).
-  // Replace with real time-series data from the API once available.
-
-  // Revenue — ascending trend → green
-  const revenueSparkline = data
-    ? [
-        data.totalRevenueCents * 0.70,
-        data.totalRevenueCents * 0.76,
-        data.totalRevenueCents * 0.73,
-        data.totalRevenueCents * 0.82,
-        data.totalRevenueCents * 0.88,
-        data.totalRevenueCents * 0.94,
-        data.totalRevenueCents,
-      ]
-    : undefined;
-
-  // Margin — flat / oscillating → gray
-  const marginSparkline = data?.averageMarginPercent != null
-    ? [
-        data.averageMarginPercent * 1.02,
-        data.averageMarginPercent * 0.97,
-        data.averageMarginPercent * 1.03,
-        data.averageMarginPercent * 0.98,
-        data.averageMarginPercent * 1.01,
-        data.averageMarginPercent * 0.99,
-        data.averageMarginPercent,
-      ]
-    : undefined;
-
-  // Orders — ascending trend → green
-  const ordersSparkline = data
-    ? [
-        data.orderVolume * 0.65,
-        data.orderVolume * 0.72,
-        data.orderVolume * 0.69,
-        data.orderVolume * 0.79,
-        data.orderVolume * 0.86,
-        data.orderVolume * 0.93,
-        data.orderVolume,
-      ]
-    : undefined;
-
-  // Ticket — descending trend (started higher, came down) → red
-  const ticketSparkline = data
-    ? [
-        data.averageTicketCents * 1.14,
-        data.averageTicketCents * 1.10,
-        data.averageTicketCents * 1.12,
-        data.averageTicketCents * 1.07,
-        data.averageTicketCents * 1.04,
-        data.averageTicketCents * 1.02,
-        data.averageTicketCents,
-      ]
-    : undefined;
+  // Only the real revenue timeline below represents historical changes.
+  const revenueSparkline = undefined;
+  const marginSparkline = undefined;
+  const ordersSparkline = undefined;
+  const ticketSparkline = undefined;
 
   // Build KPI card breakdowns from marketplace data
   const revenueBreakdown = data?.byMarketplace.map((mp) => ({
@@ -795,7 +749,7 @@ export default function DashboardPage() {
         orders: mp.orderVolume.toLocaleString('pt-BR'),
         ticket: formatBRL(mp.averageTicketCents),
         margin: formatMargin(mp.averageMarginPercent),
-        matchRate: `${mp.matchRate.toFixed(1)}%`,
+        matchRate: data.financialAvailable ? `${mp.matchRate.toFixed(1)}%` : 'Indisponível',
       })),
       columns: [
         { key: 'marketplace', label: s.comparison.colMarketplace },
@@ -893,13 +847,13 @@ export default function DashboardPage() {
               <div className="flex flex-col gap-6 h-full">
                 <RevenueTrendChart globalPeriod={activePeriod} />
                 <div className="flex-1 min-h-0">
-                  <MarginDecomposition byMarketplace={data.byMarketplace} />
+                  {data.financialAvailable ? <MarginDecomposition byMarketplace={data.byMarketplace} /> : <p className="rounded-lg border p-4">Pedidos reais importados. Lucro, custos, taxas e conciliação aguardam a validação financeira e não estão disponíveis neste piloto.</p>}
                 </div>
               </div>
               <div className="flex flex-col gap-2 h-full">
-                <ChannelDistribution byMarketplace={data.byMarketplace} />
+                {data.financialAvailable && <ChannelDistribution byMarketplace={data.byMarketplace} />}
                 <div className="flex-1 min-h-0">
-                  <MarketplaceHub />
+                  {data.financialAvailable && <MarketplaceHub />}
                 </div>
               </div>
             </>

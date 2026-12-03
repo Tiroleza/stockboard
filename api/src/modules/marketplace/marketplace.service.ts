@@ -7,9 +7,17 @@ export class MarketplaceService {
 
   async findConnectionsByTenant(tenantId: string) {
     return this.prisma.marketplaceConnection.findMany({
-      where: { tenantId },
+      where: { tenantId, deletedAt: null },
       select: {
         id: true,
+        isDemo: true,
+        accountName: true,
+        externalAccountId: true,
+        syncStatus: true,
+        requiresReconnect: true,
+        lastAttemptAt: true,
+        lastSyncError: true,
+        recordsSynced: true,
         marketplace: true,
         lastSyncAt: true,
         createdAt: true,

@@ -1,4 +1,5 @@
-import { Injectable, OnModuleDestroy, Logger } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, Logger, ServiceUnavailableException, ConflictException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { Env } from '../../config/env.validation';
@@ -178,6 +179,28 @@ export class RedisService implements OnModuleDestroy {
   }
 
   // Lifecycle
+
+  async requireReady(): Promise<void> {
+    if (!await this.ping()) throw new ServiceUnavailableException('Redis indisponível');
+  }
+
+  async withLock<T>(key: string, run: () => Promise<T>): Promise<T> {
+    await this.requireReady();
+    const client = this.getClient();
+    const token = randomUUID();
+    const lock = `lock:${key}`;
+    if (await client.set(lock, token, 'PX', 120000, 'NX') !== 'OK') {
+      throw new ConflictException('Operação em andamento. Tente novamente.');
+    }
+    const timer = setInterval(() => {
+      void client.eval("if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('pexpire',KEYS[1],120000) else return 0 end", 1, lock, token).catch(() => undefined);
+    }, 30000);
+    try { return await run(); }
+    finally {
+      clearInterval(timer);
+      await client.eval("if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end", 1, lock, token);
+    }
+  }
 
   async onModuleDestroy(): Promise<void> {
     if (!this.client) return;
