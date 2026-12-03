@@ -36,6 +36,12 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum ListingStatus {
+  ACTIVE
+  PAUSED
+  DRAFT
+}
+
 enum FeeType {
   COMMISSION
   SHIPPING
@@ -75,6 +81,9 @@ model Tenant {
   payments               Payment[]
   fees                   Fee[]
   auditLogs              AuditLog[]
+  products               Product[]
+  stores                 MarketplaceStore[]
+  productListings        ProductListing[]
 
   @@map("tenants")
 }
@@ -120,12 +129,74 @@ model MarketplaceConnection {
   deletedAt         DateTime?       @map("deleted_at")
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
+  store MarketplaceStore?
 
   @@unique([tenantId, marketplace])
   @@map("marketplace_connections")
 }
 
 // ─── Business / domain models ─────────────────────────────────────────────────
+
+model Product {
+  id                 String    @id @default(cuid())
+  tenantId           String    @map("tenant_id")
+  sku                String
+  name               String
+  salePriceCents     Int?      @map("sale_price_cents")
+  purchaseCostCents  Int       @map("purchase_cost_cents")
+  packagingCostCents Int       @default(0) @map("packaging_cost_cents")
+  otherCostCents     Int       @default(0) @map("other_cost_cents")
+  notes              String?
+  archivedAt         DateTime? @map("archived_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  tenant             Tenant    @relation(fields: [tenantId], references: [id])
+  listings           ProductListing[]
+
+  @@unique([tenantId, sku])
+  @@unique([id, tenantId])
+  @@index([tenantId, archivedAt])
+  @@map("products")
+}
+
+model MarketplaceStore {
+  id                String @id @default(cuid())
+  tenantId          String @map("tenant_id")
+  marketplace       MarketplaceType
+  name              String
+  externalAccountId String @map("external_account_id")
+  connectionId      String? @unique @map("connection_id")
+  isDemo            Boolean @default(false) @map("is_demo")
+  createdAt         DateTime @default(now()) @map("created_at")
+  tenant            Tenant @relation(fields: [tenantId], references: [id], onUpdate: NoAction)
+  connection        MarketplaceConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  listings          ProductListing[]
+
+  @@unique([tenantId, marketplace, externalAccountId])
+  @@unique([id, tenantId])
+  @@map("marketplace_stores")
+}
+
+model ProductListing {
+  id              String @id @default(cuid())
+  tenantId        String @map("tenant_id")
+  productId       String @map("product_id")
+  storeId         String @map("store_id")
+  externalId      String @map("external_id")
+  title           String
+  priceCents      Int @map("price_cents")
+  stock           Int @default(0)
+  status          ListingStatus @default(DRAFT)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  tenant          Tenant @relation(fields: [tenantId], references: [id], onUpdate: NoAction)
+  product         Product @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Restrict, onUpdate: NoAction, map: "product_listings_product_fkey")
+  store           MarketplaceStore @relation(fields: [storeId, tenantId], references: [id, tenantId], onDelete: Restrict, onUpdate: NoAction, map: "product_listings_store_fkey")
+
+  @@unique([storeId, externalId])
+  @@index([tenantId, productId], map: "product_listings_tenant_product_idx")
+  @@map("product_listings")
+}
 
 model Order {
   productCostCents Int? @map("product_cost_cents")

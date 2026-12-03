@@ -71,3 +71,46 @@ Execute `npm run demo:prepare --prefix api` na raiz antes de apresentar, caso qu
 voltar aos 360 pedidos originais. Redis é opcional nesta demonstração; sem ele o
 health retorna `redis: disabled`. As integrações oficiais continuam dependendo
 de configuração e autorização futuras, fora do fluxo demonstrativo.
+
+
+## Produtos, lojas e anúncios
+
+A rota `/products` mantém o catálogo interno por empresa: SKU único, nome,
+compra, embalagem, outros custos e preço de referência opcional. O custo total é
+calculado em centavos. O saldo de referência ainda não desconta os custos da venda.
+
+Cada produto pode ter vários anúncios, inclusive em duas lojas do mesmo canal.
+A relação é `Product → ProductListing → MarketplaceStore`. O anúncio tem título,
+identificador externo, preço, estoque e status próprios. Os vínculos de produto e
+loja incluem a empresa na chave estrangeira, protegendo também contra vínculos
+entre empresas no banco. As tabelas seguem o padrão de RLS existente.
+
+Mercado Livre e Shopee têm filtros e selos próprios; o seletor de loja permite
+escolher uma conta específica. Produtos sem anúncios continuam no catálogo interno.
+Arquivar um cadastro não pausa seus anúncios e não altera os pedidos existentes.
+
+Após aplicar as migrações, execute `npm run demo:products --prefix api` para criar
+os exemplos de catálogo e anúncios na conta demonstrativa. O comando preserva
+edições anteriores e pedidos. `demo:setup` e `demo:prepare` também incluem o catálogo.
+
+Somente proprietários podem criar, editar e arquivar. Funcionários consultam os
+custos e anúncios. A edição de anúncios está habilitada apenas para empresas e
+lojas demonstrativas; as alterações ficam locais e não enviam chamadas externas.
+As conexões oficiais continuam no piloto de uma conta por canal; o catálogo já
+aceita múltiplas lojas, mas a autorização de várias contas por canal e a publicação
+oficial de anúncios requerem uma próxima etapa de integração.
+
+A exportação pelo topo usa os produtos da página e os anúncios do filtro atual.
+Um produto em duas lojas gera duas linhas, cada uma identificada pelo canal,
+loja e anúncio; os custos internos são repetidos para contexto.
+
+Validação com API e frontend iniciados:
+
+```sh
+cd web
+npx playwright test --config playwright.products.config.ts
+```
+
+O teste usa empresas temporárias no banco local para validar cadastro, edição,
+isolamento, restrições e várias lojas, removendo apenas seus próprios dados ao final.
+As capturas do catálogo demonstrativo ficam em `web/test-results/products`.

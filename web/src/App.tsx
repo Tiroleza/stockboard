@@ -13,6 +13,7 @@ const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/RegisterPage'));
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
+const ProductsPage = lazy(() => import('@/pages/ProductsPage'));
 const ConnectionsPage = lazy(() => import('@/pages/ConnectionsPage'));
 const PendenciasPage = lazy(() => import('@/pages/PendenciasPage'));
 const SettingsAccountPage = lazy(() => import('@/pages/settings/AccountPage'));
@@ -45,6 +46,7 @@ export default function App() {
               <Route element={<AppLayout />}>
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/products" element={<ProductsPage />} />
                 <Route path="/connections" element={<ConnectionsPage />} />
                 <Route path="/pendencias" element={<PendenciasPage />} />
 

@@ -52,6 +52,13 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this._client.order;
   }
 
+  get product() {
+    return this._client.product;
+  }
+
+  get marketplaceStore() { return this._client.marketplaceStore; }
+  get productListing() { return this._client.productListing; }
+
   get orderItem() {
     return this._client.orderItem;
   }
