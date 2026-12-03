@@ -14,6 +14,7 @@ const RegisterPage = lazy(() => import('@/pages/RegisterPage'));
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
 const ProfitCalculatorPage = lazy(() => import('@/pages/ProfitCalculatorPage'));
+const ProductsPage = lazy(() => import('@/pages/ProductsPage'));
 const ConnectionsPage = lazy(() => import('@/pages/ConnectionsPage'));
 const PendenciasPage = lazy(() => import('@/pages/PendenciasPage'));
 const SettingsAccountPage = lazy(() => import('@/pages/settings/AccountPage'));
@@ -48,6 +49,7 @@ export default function App() {
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/assistente" element={<Navigate to="/" replace />} />
                 <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/products" element={<ProductsPage />} />
                 <Route path="/connections" element={<ConnectionsPage />} />
                 <Route path="/pendencias" element={<PendenciasPage />} />
 

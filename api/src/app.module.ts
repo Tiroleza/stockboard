@@ -1,3 +1,4 @@
+import { ProductsModule } from './modules/products/products.module';
 import { DemoModule } from './modules/demo/demo.module';
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
@@ -32,6 +33,7 @@ import { AssistantModule } from './modules/assistant/assistant.module';
       ttl: 60000,  // 1-minute window in milliseconds
       limit: 100,  // 100 requests per minute default
     }]),
+    ProductsModule,
     DemoModule,
     RedisModule,
     QueueModule,

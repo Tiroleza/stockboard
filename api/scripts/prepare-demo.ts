@@ -5,6 +5,7 @@ import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { hash } from 'bcrypt';
 import { demoOrder } from '../src/modules/demo/demo-data';
+import { seedDemoProducts } from '../src/modules/demo/demo-products';
 
 const connectionString = process.env.DATABASE_POOL_URL ?? process.env.DATABASE_URL;
 if (!connectionString || !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(connectionString).hostname) || process.env.NODE_ENV === 'production') {
@@ -43,6 +44,7 @@ async function main() {
         update: { isDemo: true, syncStatus: 'SUCCEEDED', lastSyncAt: now, recordsSynced: 180, deletedAt: null, requiresReconnect: false, lastSyncError: null },
       });
     }
+    await seedDemoProducts(tx, tenantId);
   }, { timeout: 60000 });
   console.log('Demonstração pronta: 360 pedidos, 90 dias, Mercado Livre e Shopee.');
   console.log('Login local: stockboard@visitante.com | senha inicial: stock777@ (contas existentes preservam a senha).');
