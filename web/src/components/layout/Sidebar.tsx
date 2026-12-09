@@ -30,7 +30,7 @@ export function Sidebar({ onNavClick, onSupportClick }: SidebarProps) {
       aria-label="Navegação principal"
     >
       {/* Navigation links */}
-      <ul className="flex-1 overflow-y-auto px-2 py-6 space-y-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]" role="list">
+      <ul className="flex-1 overflow-y-auto px-2 py-6 space-y-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none" role="list">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink
@@ -40,10 +40,10 @@ export function Sidebar({ onNavClick, onSupportClick }: SidebarProps) {
               className={({ isActive }) =>
                 cn(
                   'flex w-full items-center rounded-xl p-2.5 text-base font-semibold transition-all duration-200 overflow-hidden',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+                  'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
                   isActive
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:bg-primary/20 hover:text-primary hover:shadow-sm',
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'text-muted-foreground hover:bg-primary/20 hover:text-primary hover:shadow-xs',
                 )
               }
               aria-current={undefined}
@@ -70,10 +70,10 @@ export function Sidebar({ onNavClick, onSupportClick }: SidebarProps) {
           className={({ isActive }) =>
             cn(
               'flex w-full items-center rounded-xl p-2.5 text-base font-semibold transition-all duration-200 overflow-hidden',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
               isActive
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:bg-primary/20 hover:text-primary hover:shadow-sm',
+                ? 'bg-primary text-primary-foreground shadow-xs'
+                : 'text-muted-foreground hover:bg-primary/20 hover:text-primary hover:shadow-xs',
             )
           }
         >
@@ -92,8 +92,8 @@ export function Sidebar({ onNavClick, onSupportClick }: SidebarProps) {
           onClick={onSupportClick}
           className={cn(
             'flex w-full items-center rounded-xl p-2.5 text-base font-semibold transition-all duration-200 overflow-hidden',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-            'text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:shadow-sm'
+            'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+            'text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:shadow-xs'
           )}
           aria-label="Suporte"
         >

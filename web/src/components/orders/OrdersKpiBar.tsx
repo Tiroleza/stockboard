@@ -110,7 +110,7 @@ export function OrdersKpiBar({ params }: OrdersKpiBarProps) {
   if (isLoading || !data) {
     return (
       <section aria-label="KPIs de pedidos" className="mb-6">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:[grid-template-columns:1fr_1fr_1.4fr_1fr_1fr] items-end">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:grid-cols-[1fr_1fr_1.4fr_1fr_1fr] items-end">
           <SkeletonOuter className={H_OUTER} />
           <SkeletonInner className={H_INNER} />
           <SkeletonCenter className={`${H_CENTER} col-span-2 sm:col-span-1`} />
@@ -161,7 +161,7 @@ export function OrdersKpiBar({ params }: OrdersKpiBarProps) {
 
   return (
     <section aria-label="KPIs de pedidos" className="mb-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:[grid-template-columns:1fr_1fr_1.4fr_1fr_1fr] items-end">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:grid-cols-[1fr_1fr_1.4fr_1fr_1fr] items-end">
         <KpiCard
           className={H_OUTER}
           label={S.orderCount}

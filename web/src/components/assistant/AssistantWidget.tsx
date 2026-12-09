@@ -122,15 +122,15 @@ function Conversation({ tenantId, userId }: { tenantId: string; userId: string }
   }
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 top-[calc(var(--app-topbar-height)_+_0.75rem)] z-40 flex flex-col items-end justify-end gap-3 sm:bottom-6 sm:right-6">
+    <div className="pointer-events-none fixed bottom-4 right-4 top-[calc(var(--app-topbar-height)+0.75rem)] z-40 flex flex-col items-end justify-end gap-3 sm:bottom-6 sm:right-6">
       <section id="assistant-panel" aria-labelledby="assistant-title"
         onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); toggle(); } }}
-        className={`pointer-events-auto max-h-[42rem] min-h-0 w-[min(25rem,calc(100vw_-_2rem))] flex-col overflow-hidden rounded-2xl border border-border/60 bg-background/15 shadow-2xl backdrop-blur-xl ${open ? 'flex' : 'hidden'}`}>
+        className={`pointer-events-auto max-h-168 min-h-0 w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border/60 bg-background/15 shadow-2xl backdrop-blur-xl ${open ? 'flex' : 'hidden'}`}>
         <header className="flex shrink-0 items-center gap-3 border-b border-border/50 px-4 py-2.5">
           <span className="rounded-xl bg-primary/10 p-2 text-primary">
             <MessageSquare className="size-4" aria-hidden="true" />
           </span>
-          <h2 ref={title} tabIndex={-1} id="assistant-title" className="flex-1 text-sm font-semibold outline-none">{copy.title}</h2>
+          <h2 ref={title} tabIndex={-1} id="assistant-title" className="flex-1 text-sm font-semibold outline-hidden">{copy.title}</h2>
           <Button type="button" variant="ghost" size="icon" onClick={toggle} aria-label={copy.close} className="size-8">
             <Minus aria-hidden="true" />
           </Button>
@@ -158,7 +158,7 @@ function Conversation({ tenantId, userId }: { tenantId: string; userId: string }
             <p className="mr-auto w-fit max-w-[90%] rounded-2xl bg-card/95 px-3 py-2 text-sm">{copy.welcome}</p>
             {exchanges.map(({ question, reply }, index) => (
               <div key={index} className="space-y-3">
-                <p className="ml-auto w-fit max-w-[85%] break-words rounded-2xl bg-primary px-4 py-3 text-sm text-primary-foreground">
+                <p className="ml-auto w-fit max-w-[85%] wrap-break-word rounded-2xl bg-primary px-4 py-3 text-sm text-primary-foreground">
                   <span className="sr-only">{copy.senderUser} </span>{question}
                 </p>
                 <div className="mr-auto w-fit max-w-[90%] space-y-2 rounded-2xl bg-card/95 px-4 py-3 text-sm">
@@ -175,7 +175,7 @@ function Conversation({ tenantId, userId }: { tenantId: string; userId: string }
             ))}
             {pending && (
               <>
-                <p className="ml-auto w-fit max-w-[85%] break-words rounded-2xl bg-primary px-4 py-3 text-sm text-primary-foreground">
+                <p className="ml-auto w-fit max-w-[85%] wrap-break-word rounded-2xl bg-primary px-4 py-3 text-sm text-primary-foreground">
                   <span className="sr-only">{copy.senderUser} </span>{pending}
                 </p>
                 <p className="text-xs text-muted-foreground">{copy.loading}</p>
@@ -220,7 +220,7 @@ function Conversation({ tenantId, userId }: { tenantId: string; userId: string }
         aria-label={open ? copy.close : copy.open}
         aria-description={!open && unread > 0 ? copy.newAlerts : undefined}
         className="pointer-events-auto relative size-14 shrink-0 rounded-full border border-primary/20 bg-primary/90 shadow-lg backdrop-blur-md">
-        <MessageSquare className="!size-6" aria-hidden="true" />
+        <MessageSquare className="size-6!" aria-hidden="true" />
         {!open && unread > 0 && (
           <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center">
             <span className="absolute size-full rounded-full bg-amber-400/75 motion-safe:animate-ping" aria-hidden="true" />

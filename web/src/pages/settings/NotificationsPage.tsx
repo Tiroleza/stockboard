@@ -43,7 +43,7 @@ function ToggleRow({
       >
         <span
           className={cn(
-            'absolute top-1 h-3 w-3 rounded-full bg-white shadow-sm transition-transform duration-200',
+            'absolute top-1 h-3 w-3 rounded-full bg-white shadow-xs transition-transform duration-200',
             checked ? 'translate-x-5' : 'translate-x-1',
           )}
         />
@@ -100,7 +100,7 @@ export default function NotificationsPage() {
               >
                 <span
                   className={cn(
-                    'absolute top-1 h-3 w-3 rounded-full bg-white shadow-sm transition-transform duration-200',
+                    'absolute top-1 h-3 w-3 rounded-full bg-white shadow-xs transition-transform duration-200',
                     prefs.emailEnabled ? 'translate-x-5' : 'translate-x-1',
                   )}
                 />

@@ -15,7 +15,7 @@ export function AdSidebar({ side }: AdSidebarProps) {
       <div className="sticky top-6">
         <p className="mb-2 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground/70">Publicidade</p>
         <div className="relative flex min-h-[480px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-primary/20 bg-card/40 px-4 text-center">
-          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-primary/5 to-transparent" />
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-primary/5 to-transparent" />
           <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/10 bg-primary/5 text-primary/60">
             <Megaphone className="h-5 w-5" aria-hidden="true" />
           </div>

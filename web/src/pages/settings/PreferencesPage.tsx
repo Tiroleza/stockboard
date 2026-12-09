@@ -76,7 +76,7 @@ export default function PreferencesPage() {
               id="language-select"
               value={prefs.language}
               onChange={(e) => setPrefs((p) => ({ ...p, language: e.target.value }))}
-              className="flex h-10 w-full max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-10 w-full max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="pt-BR">Português (BR)</option>
               <option value="en" disabled>
@@ -103,7 +103,7 @@ export default function PreferencesPage() {
               id="timezone-select"
               value={prefs.timezone}
               onChange={(e) => setPrefs((p) => ({ ...p, timezone: e.target.value }))}
-              className="flex h-10 w-full max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-10 w-full max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {TIMEZONES.map((tz) => (
                 <option key={tz.value} value={tz.value}>
@@ -128,7 +128,7 @@ export default function PreferencesPage() {
           <fieldset className="space-y-2">
             <legend className="sr-only">Escolha o formato de moeda preferido</legend>
 
-            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-accent/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-accent/50 has-checked:border-primary has-checked:bg-primary/5">
               <input
                 type="radio"
                 name="currencyFormat"
@@ -143,7 +143,7 @@ export default function PreferencesPage() {
               </span>
             </label>
 
-            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-accent/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-accent/50 has-checked:border-primary has-checked:bg-primary/5">
               <input
                 type="radio"
                 name="currencyFormat"

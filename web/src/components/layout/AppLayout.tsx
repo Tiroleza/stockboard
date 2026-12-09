@@ -38,14 +38,14 @@ export function AppLayout() {
           <div className="fixed top-[88px] bottom-4 left-4 w-16 group-hover/sidebar:w-64 transition-[width] duration-300 ease-in-out pointer-events-none flex">
             
             {/* The actual internal background and text masking boundaries */}
-            <div className="w-full h-full pointer-events-auto bg-background/20 backdrop-blur border border-border/40 rounded-2xl overflow-x-hidden shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)]">
+            <div className="w-full h-full pointer-events-auto bg-background/20 backdrop-blur-sm border border-border/40 rounded-2xl overflow-x-hidden shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)]">
               <Sidebar onSupportClick={() => setSupportOpen(true)} />
             </div>
 
             {/* Floating arrow tab extruded from the right edge */}
             <div className="absolute top-1/2 left-[calc(100%-1px)] -translate-y-1/2 pointer-events-none opacity-60 group-hover/sidebar:opacity-100 transition-opacity duration-300">
-              <div className="flex items-center justify-start w-[22px] h-11 bg-background/20 backdrop-blur border border-l-0 border-border/40 rounded-r-xl shadow-[2px_0_4px_-2px_rgba(0,0,0,0.05)]">
-                <ChevronRight className="w-5 h-5 ml-[-1px] text-muted-foreground transition-transform duration-300 group-hover/sidebar:-rotate-180" />
+              <div className="flex items-center justify-start w-[22px] h-11 bg-background/20 backdrop-blur-sm border border-l-0 border-border/40 rounded-r-xl shadow-[2px_0_4px_-2px_rgba(0,0,0,0.05)]">
+                <ChevronRight className="w-5 h-5 -ml-px text-muted-foreground transition-transform duration-300 group-hover/sidebar:-rotate-180" />
               </div>
             </div>
           </div>

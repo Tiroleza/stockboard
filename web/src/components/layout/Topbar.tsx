@@ -73,10 +73,10 @@ export function Topbar({ onMenuClick }: TopbarProps) {
     <header
       className="
         sticky top-0 z-50
-        flex h-[var(--app-topbar-height)] shrink-0 items-center justify-between
+        flex h-(--app-topbar-height) shrink-0 items-center justify-between
         bg-background
         border-b border-border/40
-        shadow-sm
+        shadow-xs
         px-4 lg:px-8
       "
     >
@@ -95,7 +95,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         {/* Logo — always visible */}
         <Link
           to="/"
-          className="text-[27.2px] font-black text-primary tracking-tighter select-none shrink-0 hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-sm inline-block transform-gpu"
+          className="text-[27.2px] font-black text-primary tracking-tighter select-none shrink-0 hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-sm inline-block transform-gpu"
           style={{ fontFamily: "'Noto Serif', serif" }}
         >
           {STRINGS.app.name}
@@ -130,12 +130,12 @@ export function Topbar({ onMenuClick }: TopbarProps) {
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-3 w-80 bg-background/20 backdrop-blur border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] z-50 overflow-hidden">
+            <div className="absolute right-0 mt-3 w-80 bg-background/20 backdrop-blur-sm border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] z-50 overflow-hidden">
               <div className="px-4 py-3 border-b border-border/40">
                 <span className="text-sm font-bold text-foreground">Notificações</span>
               </div>
 
-              <ul className="divide-y divide-border/30 max-h-[320px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+              <ul className="divide-y divide-border/30 max-h-[320px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none">
                 {notifications.slice(0, 10).map((n) => (
                   <li
                     key={n.id}
@@ -179,7 +179,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
                     prefs.emailEnabled ? 'bg-primary' : 'bg-border'
                   )}>
                     <span className={cn(
-                      'absolute top-0.5 h-3 w-3 rounded-full bg-white shadow-sm transition-transform duration-200',
+                      'absolute top-0.5 h-3 w-3 rounded-full bg-white shadow-xs transition-transform duration-200',
                       prefs.emailEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
                     )} />
                   </div>
@@ -215,17 +215,17 @@ export function Topbar({ onMenuClick }: TopbarProps) {
             type="button"
             aria-label="Menu da conta"
             aria-expanded={dropdownOpen}
-            className="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition-opacity outline-none"
+            className="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition-opacity outline-hidden"
             onClick={() => setDropdownOpen(!dropdownOpen)}
           >
-            <div className="h-10 w-10 rounded-full overflow-hidden border-2 border-primary/40 shadow-sm shrink-0 bg-primary/10 flex items-center justify-center text-primary">
+            <div className="h-10 w-10 rounded-full overflow-hidden border-2 border-primary/40 shadow-xs shrink-0 bg-primary/10 flex items-center justify-center text-primary">
               <User className="h-5 w-5" />
             </div>
             <ChevronDown className="h-4 w-4 text-primary/60" />
           </button>
 
           {dropdownOpen && (
-            <div className="absolute right-0 mt-3 w-48 bg-background/20 backdrop-blur border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] py-1 z-50">
+            <div className="absolute right-0 mt-3 w-48 bg-background/20 backdrop-blur-sm border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] py-1 z-50">
               <div className="px-4 py-2.5 border-b border-border/40">
                 <p className="text-sm font-bold text-foreground leading-tight truncate">
                   {user?.name ?? (user?.email ? user.email.split('@')[0] : displayName)}

@@ -88,7 +88,7 @@ function CompactCard({ conn }: { conn: ConnectionMock }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="w-full px-5 py-4 text-left transition-colors hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="w-full px-5 py-4 text-left transition-colors hover:bg-muted/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="flex items-center gap-4">
           <MarketplaceLogo marketplace={conn.marketplace} size={40} />

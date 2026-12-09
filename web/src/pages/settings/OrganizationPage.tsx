@@ -56,7 +56,7 @@ function RoleSelect({ value, onChange }: { value: UserRole; onChange: (r: UserRo
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as UserRole)}
-        className="appearance-none h-7 pl-2.5 pr-7 text-xs font-medium rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+        className="appearance-none h-7 pl-2.5 pr-7 text-xs font-medium rounded-md border border-input bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring cursor-pointer"
       >
         <option value="OWNER">Sócio</option>
         <option value="ASSISTANT">Funcionário</option>

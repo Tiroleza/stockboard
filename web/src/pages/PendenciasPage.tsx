@@ -146,9 +146,9 @@ function PendenciasFeed({ cases, active, onActiveChange }: PendenciasFeedProps) 
               onClick={() => onActiveChange(key)}
               className={cn(
                 'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 isActive
-                  ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                  ? 'border-primary bg-primary text-primary-foreground shadow-xs'
                   : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground',
               )}
             >

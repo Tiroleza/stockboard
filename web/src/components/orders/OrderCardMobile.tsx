@@ -57,7 +57,7 @@ export function OrderCardMobile({ order, onOpen }: Props) {
   return (
     <button
       type="button"
-      className="w-full cursor-pointer rounded-xl border border-border bg-card p-4 text-left hover:bg-muted/30 focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
+      className="w-full cursor-pointer rounded-xl border border-border bg-card p-4 text-left hover:bg-muted/30 focus:outline-hidden focus:ring-2 focus:ring-ring transition-colors"
       onClick={() => onOpen(order)}
       aria-label={`${STRINGS.orders.detail.drawerTitle}: ${order.externalId}`}
     >

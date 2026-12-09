@@ -291,11 +291,11 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen app-canvas text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border/40 bg-background/20 shadow-sm before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-background/15 before:backdrop-blur-2xl">
+      <header className="sticky top-0 z-40 border-b border-border/40 bg-background/20 shadow-xs before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-background/15 before:backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
           <Link
             to="/login"
-            className="text-[27.2px] font-black tracking-tighter text-primary transition-all duration-200 hover:scale-105 hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+            className="text-[27.2px] font-black tracking-tighter text-primary transition-all duration-200 hover:scale-105 hover:opacity-90 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
             style={{ fontFamily: "'Noto Serif', serif" }}
           >
             <span>StockBoard</span>
@@ -318,7 +318,7 @@ export default function LoginPage() {
             <Button
               type="button"
               variant="outline"
-              className="h-9 rounded-lg border-primary/30 bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm backdrop-blur-md hover:bg-primary/90"
+              className="h-9 rounded-lg border-primary/30 bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs backdrop-blur-md hover:bg-primary/90"
               onClick={() => (authOpen ? setAuthOpen(false) : openAuth('login'))}
               aria-expanded={authOpen}
               aria-controls="auth-panel"
@@ -338,7 +338,7 @@ export default function LoginPage() {
 
                 <div
                   id="auth-panel"
-                  className="absolute right-0 top-full z-50 mt-2 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border/40 bg-background/20 shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] backdrop-blur"
+                  className="absolute right-0 top-full z-50 mt-2 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border/40 bg-background/20 shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] backdrop-blur-sm"
                 >
                   <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/70" />
                   <div className="relative z-10 max-h-[calc(100vh-6rem)] overflow-y-auto">
@@ -737,7 +737,7 @@ function JourneySection() {
           </span>
           <h2 className="mt-5 max-w-2xl text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Três passos. Um resultado:{' '}
-            <span className="bg-gradient-to-r from-primary via-primary to-primary/70 bg-clip-text text-transparent">
+            <span className="bg-linear-to-r from-primary via-primary to-primary/70 bg-clip-text text-transparent">
               saber onde você ganha.
             </span>
           </h2>
@@ -753,7 +753,7 @@ function JourneySection() {
               <Fragment key={step.kicker}>
                 <div className="glass-strong group flex flex-1 flex-col rounded-2xl p-6 transition duration-300 hover:-translate-y-1 hover:shadow-ambient-lg sm:p-8">
                   <div
-                    className={`flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br ${step.accent} ring-1 ring-white/50 shadow-inner`}
+                    className={`flex h-14 w-14 items-center justify-center rounded-xl bg-linear-to-br ${step.accent} ring-1 ring-white/50 shadow-inner`}
                   >
                     <Icon className="h-7 w-7 text-primary" aria-hidden />
                   </div>
@@ -762,7 +762,7 @@ function JourneySection() {
                   </span>
                   <h3 className="mt-2 text-xl font-bold tracking-tight text-foreground">{step.title}</h3>
                   <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
-                  <div className="mt-5 flex items-center gap-2 rounded-xl border border-border/50 bg-background/40 px-3 py-2 text-xs text-foreground/80 backdrop-blur-sm">
+                  <div className="mt-5 flex items-center gap-2 rounded-xl border border-border/50 bg-background/40 px-3 py-2 text-xs text-foreground/80 backdrop-blur-xs">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[hsl(var(--primary))]" />
                     {step.detail}
                   </div>
@@ -798,7 +798,7 @@ type MinimalValueSectionProps = {
 function MinimalValueSection({ landing, featureIcons }: MinimalValueSectionProps) {
   return (
     <section id="valor" className="relative scroll-mt-24 border-t border-border/30 py-24 sm:py-32">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-border/80 to-transparent" aria-hidden />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-border/80 to-transparent" aria-hidden />
       <div className="pointer-events-none absolute left-1/2 top-20 h-64 w-[min(90vw,48rem)] -translate-x-1/2 rounded-full bg-[hsl(var(--primary)/0.06)] blur-3xl" aria-hidden />
       <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="text-center">
@@ -859,7 +859,7 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
   return (
     <div className="relative min-h-[calc(100vh-64px)] overflow-hidden">
       <div className="pointer-events-none absolute inset-0 landing-mesh landing-mesh-breathe" />
-      <div className="pointer-events-none absolute inset-0 opacity-[0.18] [background:linear-gradient(to_right,hsl(var(--border)/0.35)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border)/0.28)_1px,transparent_1px)] bg-[size:80px_80px]" />
+      <div className="pointer-events-none absolute inset-0 opacity-[0.18] [background:linear-gradient(to_right,hsl(var(--border)/0.35)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border)/0.28)_1px,transparent_1px)] bg-size-[80px_80px]" />
       <div className="pointer-events-none absolute inset-0 landing-noise" aria-hidden />
       <div className="pointer-events-none absolute -left-32 top-1/4 h-[420px] w-[420px] rounded-full bg-[hsl(var(--primary)/0.12)] blur-3xl landing-shimmer" />
       <div className="pointer-events-none absolute -right-24 bottom-0 h-[380px] w-[380px] rounded-full bg-[hsl(var(--primary)/0.08)] blur-3xl landing-shimmer" />
@@ -891,7 +891,7 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
               aria-selected={index === activeIndex}
               aria-label={`${s.label}: ${s.headline}`}
               onClick={() => onChange(index)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                 index === activeIndex
                   ? 'bg-primary text-primary-foreground shadow-ambient-sm'
                   : 'glass-strong text-foreground/90 hover:bg-primary/10 hover:text-primary'
@@ -986,7 +986,7 @@ function HeroBento({ activeIndex, onChange, onPrimaryCta, landing }: HeroBentoPr
             </div>
 
             <div className="relative mt-4">
-              <div className="pointer-events-none absolute -inset-3 rounded-[1.1rem] bg-gradient-to-br from-[hsl(var(--primary)/0.22)] via-transparent to-[hsl(var(--primary)/0.10)] opacity-80 blur-xl" />
+              <div className="pointer-events-none absolute -inset-3 rounded-[1.1rem] bg-linear-to-br from-[hsl(var(--primary)/0.22)] via-transparent to-[hsl(var(--primary)/0.10)] opacity-80 blur-xl" />
               <div className="landing-float relative rounded-xl ring-1 ring-white/60 shadow-[0_24px_80px_-12px_rgba(71,71,63,0.16)]">
                 <div key={slide.key} className="landing-mock-in rounded-xl">
                   <ProductScreen slide={slide} />
@@ -1073,7 +1073,7 @@ function MockOverview({ slide }: { slide: Extract<ProductSlide, { key: 'overview
           {slide.syncChannels.map((row) => (
             <li
               key={row.name}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border/40 bg-background/38 px-3 py-2 backdrop-blur-sm"
+              className="flex items-center justify-between gap-3 rounded-lg border border-border/40 bg-background/38 px-3 py-2 backdrop-blur-xs"
             >
               <span className="text-xs font-semibold text-foreground">{row.name}</span>
               <span className="flex items-center gap-2">
@@ -1136,7 +1136,7 @@ function MockOrders({ slide }: { slide: Extract<ProductSlide, { key: 'orders' }>
           {slide.orderRows.map((row) => (
             <li
               key={row.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/40 bg-background/50 px-2.5 py-2 backdrop-blur-sm"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/40 bg-background/50 px-2.5 py-2 backdrop-blur-xs"
             >
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="truncate font-mono text-[11px] font-semibold text-foreground">{row.id}</span>

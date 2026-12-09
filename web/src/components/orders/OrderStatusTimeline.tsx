@@ -21,13 +21,13 @@ export function OrderStatusTimeline({ statusHistory }: Props) {
             {/* Vertical connector line */}
             {!isLast && (
               <span
-                className="absolute left-[-0.875rem] top-3 h-full w-px bg-border"
+                className="absolute -left-3.5 top-3 h-full w-px bg-border"
                 aria-hidden="true"
               />
             )}
             {/* Dot */}
             <span
-              className="absolute left-[-1.125rem] top-1 h-2 w-2 rounded-full bg-primary"
+              className="absolute -left-4.5 top-1 h-2 w-2 rounded-full bg-primary"
               aria-hidden="true"
             />
             <span className="text-sm font-medium text-foreground">{label}</span>

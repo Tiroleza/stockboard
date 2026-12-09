@@ -830,7 +830,7 @@ export default function DashboardPage() {
 
       {/* Revenue Trend + Transactions (left) | Marketplace Hub (right) */}
       <section aria-label="Receita e Transações">
-        <div className="grid grid-cols-1 gap-4 lg:[grid-template-columns:minmax(0,64fr)_minmax(0,36fr)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,64fr)_minmax(0,36fr)]">
           {isLoading ? (
             <>
               <div className="flex flex-col gap-4">

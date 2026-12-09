@@ -93,7 +93,7 @@ export function CaseCard({ data, showTypeBar = false, showTypeTag = false }: Cas
 
         <Link
           to={`/orders?search=${encodeURIComponent(data.orderExternalId ?? '')}&period=90`}
-          className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+          className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded"
         >
           {data.action}
           <ArrowRight className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />

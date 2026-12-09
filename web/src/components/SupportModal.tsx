@@ -90,7 +90,7 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
                 id="support-subject"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full h-9 appearance-none rounded-md border border-input bg-background px-3 pr-8 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                className="w-full h-9 appearance-none rounded-md border border-input bg-background px-3 pr-8 text-sm text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
               >
                 <option value="">Selecione um assunto…</option>
                 {SUBJECTS.map((s) => (
@@ -110,7 +110,7 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Descreva sua dúvida ou problema com o máximo de detalhes possível…"
-              className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             />
           </div>
         </div>

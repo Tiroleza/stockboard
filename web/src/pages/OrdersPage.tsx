@@ -320,7 +320,7 @@ export default function OrdersPage({ demonstration = false }: { demonstration?: 
                   >
                     <td className="px-4 py-3">
                       <button
-                        className="flex items-center gap-1 text-sm font-medium text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-ring rounded"
+                        className="flex items-center gap-1 text-sm font-medium text-primary hover:underline focus:outline-hidden focus:ring-2 focus:ring-ring rounded"
                         aria-label={`${S.detail.drawerTitle}: ${order.externalId}`}
                         onClick={(e) => {
                           e.stopPropagation();

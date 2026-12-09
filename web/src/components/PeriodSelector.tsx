@@ -53,7 +53,7 @@ export function PeriodSelector() {
       {open && (
         <div
           role="listbox"
-          className="absolute right-0 mt-3 min-w-[130px] rounded-2xl border border-border/40 bg-background/20 backdrop-blur shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] py-1 z-50 overflow-hidden"
+          className="absolute right-0 mt-3 min-w-[130px] rounded-2xl border border-border/40 bg-background/20 backdrop-blur-sm shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] py-1 z-50 overflow-hidden"
         >
           {PERIODS.map((p) => (
             <button

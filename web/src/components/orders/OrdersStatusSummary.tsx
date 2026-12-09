@@ -18,7 +18,7 @@ export function OrdersStatusSummary({ params, onSelect }: { params: UseOrdersPar
         : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
           {data?.map(({ status, count, amountCents }) => (
             <button key={status} type="button" aria-pressed={params.status === status} onClick={() => onSelect(params.status === status ? undefined : status)}
-              className={`rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${params.status === status ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-muted/50'}`}>
+              className={`rounded-xl border p-4 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${params.status === status ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-muted/50'}`}>
               <span className="block text-sm font-medium">{STRINGS.orders.status[status]}</span>
               <span className="mt-2 block text-2xl font-bold tabular-nums">{count}</span>
               <span className="text-xs text-muted-foreground">{(amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>

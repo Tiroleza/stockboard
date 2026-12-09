@@ -62,12 +62,12 @@ export function MarketplaceToggle({ value, onChange }: MarketplaceToggleProps) {
             onClick={() => onChange(selected ? '' : key)}
             className={cn(
               'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-all cursor-pointer',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
               'active:scale-95',
               selected
-                ? 'shadow-sm border'
+                ? 'shadow-xs border'
                 : active
-                  ? 'hover:bg-muted/60 hover:shadow-sm'
+                  ? 'hover:bg-muted/60 hover:shadow-xs'
                   : 'opacity-35 hover:opacity-60',
             )}
             style={{

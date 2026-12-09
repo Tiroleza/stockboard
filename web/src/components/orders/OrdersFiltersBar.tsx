@@ -159,7 +159,7 @@ export default function OrdersFiltersBar() {
   const maxAmountDisplay = maxAmountCents ? String(parseInt(maxAmountCents, 10) / 100) : '';
 
   const dateInputClass =
-    'h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+    'h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
   const selectedStatusLabel = status
     ? STRINGS.orders.status[status as OrderStatus]
@@ -226,7 +226,7 @@ export default function OrdersFiltersBar() {
               <div
                 role="dialog"
                 aria-label={STRINGS.orders.filters.advanced}
-                className="absolute right-0 mt-3 w-[min(calc(100vw-2rem),420px)] bg-background/20 backdrop-blur border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] z-50 overflow-hidden"
+                className="absolute right-0 mt-3 w-[min(calc(100vw-2rem),420px)] bg-background/20 backdrop-blur-sm border border-border/40 rounded-2xl shadow-[0_6px_32px_-4px_rgba(71,71,63,0.26),0_2px_8px_-2px_rgba(71,71,63,0.14)] z-50 overflow-hidden"
               >
                 <div className="flex flex-col gap-3 p-4">
                   {/* Marketplace toggle */}

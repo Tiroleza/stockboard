@@ -189,7 +189,7 @@ export default function RegisterPage() {
           <p className="mt-4 text-center text-sm text-muted-foreground">
             <Link
               to="/login"
-              className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+              className="underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
             >
               {STRINGS.auth.register.loginLink}
             </Link>
