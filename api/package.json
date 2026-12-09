@@ -47,8 +47,8 @@
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.1",
     "rxjs": "^7.8.1",
-    "ua-parser-js": "^2.0.9",
-    "zod": "^4.3.6"
+    "ua-parser-js": "^2.0.11",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
@@ -59,15 +59,14 @@
     "@types/node": "^24.19.4",
     "@types/passport-jwt": "^4.0.1",
     "@types/ua-parser-js": "^0.7.39",
-    "@typescript-eslint/eslint-plugin": "^7.0.0",
-    "@typescript-eslint/parser": "^7.0.0",
     "dotenv": "^18.0.10",
-    "eslint": "^8.57.0",
+    "eslint": "^10.16.0",
     "jest": "^30.5.2",
     "prisma": "^7.10.1",
     "ts-jest": "^29.1.2",
     "ts-node": "^10.9.2",
-    "typescript": "~6.0.0"
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.75.0"
   },
   "jest": {
     "moduleFileExtensions": [

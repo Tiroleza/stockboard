@@ -16,22 +16,22 @@ import { MercadoLivreOrdersService } from './mercadolivre.orders.service';
 import { MercadoLivreFinancialsService } from './mercadolivre.financials.service';
 import { MercadoLivreWebhookService } from './mercadolivre.webhook.service';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const ordersFixture = require('./__fixtures__/ml-orders-response.json') as {
   results: any[];
   paging: { total: number; offset: number; limit: number };
 };
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const paymentsFixture = require('./__fixtures__/ml-payments-response.json') as {
   results: any[];
   paging: { total: number; limit: number; offset: number };
 };
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const billingInfoFixture = require('./__fixtures__/ml-billing-info-response.json') as {
   sale_fees: any[];
   items: any[];
 };
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const webhookFixture = require('./__fixtures__/ml-webhook-payload.json') as {
   id: number;
   topic: string;

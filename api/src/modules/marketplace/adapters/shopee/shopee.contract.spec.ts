@@ -19,22 +19,22 @@ import { ShopeeOrdersService } from './shopee.orders.service';
 import { ShopeeFinancialsService } from './shopee.financials.service';
 import { ShopeeWebhookService } from './shopee.webhook.service';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const orderListFixture = require('./__fixtures__/shopee-order-list-response.json') as {
   error: string;
   response: { order_list: any[]; more: boolean; next_cursor: string };
 };
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const orderDetailFixture = require('./__fixtures__/shopee-order-detail-response.json') as {
   error: string;
   response: { order_list: any[] };
 };
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const escrowDetailFixture = require('./__fixtures__/shopee-escrow-detail-response.json') as {
   error: string;
   response: { order_sn: string; order_income: any };
 };
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const webhookFixture = require('./__fixtures__/shopee-webhook-payload.json') as {
   code: number;
   timestamp: number;
