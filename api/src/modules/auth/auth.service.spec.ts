@@ -2,7 +2,7 @@ import { ConflictException, InternalServerErrorException, UnauthorizedException 
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { UserRole } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import bcrypt from 'bcrypt';
 import { createHash } from 'crypto';
 const tokenDigest = (value: string) => createHash('sha256').update(value).digest('hex');
 import { AuthService } from './auth.service';

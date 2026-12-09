@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import * as bcrypt from 'bcrypt';
+import bcrypt from 'bcrypt';
 import { createHash, randomUUID } from 'crypto';
 const tokenDigest = (value: string) => createHash('sha256').update(value).digest('hex');
 import { UserRole } from '@prisma/client';
