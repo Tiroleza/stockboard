@@ -1,4 +1,4 @@
-import { RedisOptions } from 'ioredis';
+import type { RedisOptions } from 'bullmq';
 
 export function redisConnectionOptions(value: string): RedisOptions {
   const url = new URL(value);
