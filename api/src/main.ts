@@ -33,6 +33,7 @@ async function bootstrap() {
   app.enableCors({
     origin: true,
     credentials: true,
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
   });
 
   const port = process.env.PORT ? Number(process.env.PORT) : 3000;
