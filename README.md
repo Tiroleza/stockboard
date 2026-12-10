@@ -63,11 +63,6 @@ npx playwright test --config playwright.products.config.ts
 
 Na revisão da versão de apresentação passaram 154 testes da API e 10 cenários atuais de navegador, incluindo os testes de catálogo executados separadamente.
 
-## Pendências técnicas
-
-- **Lint da API.** Configurar o ESLint para analisar os arquivos TypeScript e corrigir os apontamentos de tipagem e manutenção do código.
-- **Testes antigos de interface.** Atualizar as suítes numeradas de painel, conexões e conciliação. Os 12 cenários pararam na etapa de login porque o seletor ainda corresponde ao formulário anterior. A revisão também deve alinhar as rotas e os controles desses cenários à interface atual.
-
 ## Escopo da versão
 
 A demonstração utiliza dados simulados e grava as alterações de anúncios no banco local. O piloto com contas reais do Mercado Livre exige configuração da aplicação, autorização da loja e fila de sincronização. A autorização de contas Shopee permanece em preparação. A tela de planos serve para comparar preços.
