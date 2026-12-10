@@ -1,14 +1,16 @@
 # StockBoard
 
-Projeto de conclusão de curso de Engenharia de Software da PUC-Campinas. O StockBoard reúne pedidos, custos, repasses e indicadores financeiros para vendedores que operam em mais de um marketplace.
+O StockBoard reúne pedidos, custos e indicadores financeiros para lojistas que operam em marketplaces. Esta é a versão de entrega do projeto de Engenharia de Software da PUC-Campinas. O ambiente de apresentação usa dados simulados de Mercado Livre e Shopee.
 
-A versão de apresentação está na branch [`apresentacao-2`](https://github.com/Tiroleza/stockboard/tree/apresentacao-2). A [revisão `2de1bbb`](https://github.com/Tiroleza/stockboard/tree/2de1bbb4341eda0502a7338e253c67a09641989c) é a referência dos relatórios de entrega do segundo semestre de 2026.
+[Documentação técnica oficial](documentacao/StockBoard-Documentacao-Tecnica.docx) · [Guia local e conta de demonstração](api/LOGIN-LOCAL.md) · [Histórico do projeto](documentacao/historico/README.md)
 
-## Demonstração local
+## Rodar a demonstração no macOS
 
-O roteiro usa macOS, Homebrew, PostgreSQL 17 e Node.js 20.19.4, conforme a versão em `.nvmrc`. Na raiz da cópia do repositório, execute:
+Com nvm e Homebrew disponíveis, execute na raiz do projeto:
 
 ```sh
+nvm install
+nvm use
 brew install postgresql@17
 npm ci --prefix api
 npm ci --prefix web
@@ -16,53 +18,37 @@ npm run demo:setup --prefix api
 npm run demo:start --prefix api
 ```
 
-Abra [a página de acesso](http://localhost:5173/login) e use a conta indicada no [guia de execução local](api/LOGIN-LOCAL.md#apresentação-com-dados-simulados). O preparo aplica as migrações e carrega 360 pedidos fictícios de Mercado Livre e Shopee nos últimos 90 dias, além de seis produtos. A execução funciona com PostgreSQL local e Redis opcional.
+Abra o [StockBoard](http://localhost:5173/login) e acesse a conta do guia local. O preparo aplica as migrações e carrega 360 pedidos fictícios de 90 dias e seis produtos em um banco de demonstração local. Redis é opcional nesse ambiente.
 
-1. Abra o painel, selecione 90 dias e compare o desempenho dos canais.
-2. Em **Pedidos**, abra uma venda e confira a composição da margem. Em **Pendências**, use **Ver pedido** para localizar a venda de origem.
-3. Em **Produtos e custos**, compare o custo unitário de um produto com o preço e o estoque de seus anúncios por loja.
-4. Em **Conexões**, sincronize um canal para acrescentar três pedidos fictícios. Consulte **Vendas por canal** no assistente financeiro.
+1. No **Painel**, selecione 90 dias para comparar os canais.
+2. Em **Pedidos**, abra os detalhes de uma venda e confira a composição da margem. Em **Pendências**, use **Ver pedido** para localizar a venda de origem.
+3. Em **Produtos e custos**, compare custos, preços e estoques por loja.
+4. Em **Conexões**, sincronize um canal para acrescentar três pedidos simulados.
 
-Encerre a API e o frontend com `Ctrl+C`. Para parar o PostgreSQL local, execute `npm run db:local:stop --prefix api`.
+Use `Ctrl+C` para encerrar a API e o frontend. Execute `npm run db:local:stop --prefix api` para parar o PostgreSQL preservando os dados.
 
 ## Estrutura
 
 | Local | Conteúdo |
 | --- | --- |
-| [web/](web/) | Interface em React, TypeScript e Vite, com rotas públicas e área autenticada. |
-| [api/](api/) | API NestJS com Fastify, módulos de pedidos, produtos, finanças, conexões e assistente. |
-| [api/prisma/](api/prisma/) | Schema e migrações do PostgreSQL. |
-| [web/e2e/](web/e2e/) | Testes de navegação no navegador. |
-| [documentacao/](documentacao/) | Materiais do projeto. Os documentos da versão avaliada devem acompanhar a entrega acadêmica. |
+| [web/](web/) | Interface React com TypeScript, Vite e Tailwind CSS. |
+| [api/](api/) | API REST em NestJS e Fastify com adaptadores por marketplace. |
+| [api/prisma/](api/prisma/) | Modelo de dados e migrações do PostgreSQL. |
+| [web/e2e/](web/e2e/) | Jornadas de navegador em Playwright. |
 
-Com o servidor ativo, a [documentação OpenAPI](http://localhost:3000/api/docs) apresenta os endpoints, e o [endpoint de saúde](http://localhost:3000/api/v1/health) informa o estado dos serviços.
+Com os serviços ativos, consulte o [Swagger](http://localhost:3000/api/docs) e o [health da API](http://localhost:3000/api/v1/health). A versão de Node 24 LTS está fixada em [.nvmrc](.nvmrc). Para servir o frontend em outra origem, configure `CORS_ORIGINS` na API conforme o [modelo de ambiente](api/.env.example).
 
-## Verificação da versão
+## Verificar a versão
 
 ```sh
-npm run build --prefix api
 npm run typecheck --prefix api
+npm run build --prefix api
 npm test --prefix api -- --runInBand
-npm run build --prefix web
+npm run typecheck --prefix web
 npm run lint --prefix web
+npm run build --prefix web
 ```
 
-Com PostgreSQL, API e frontend em execução e o Chrome instalado, rode os testes da apresentação em `web/`:
+Para testar a demonstração no navegador, rode `npx playwright test --config playwright.presentation.config.ts` em `web/` com os serviços ativos e o Chrome instalado. O cenário de sincronização acrescenta pedidos simulados.
 
-```sh
-npx playwright test --config playwright.presentation.config.ts
-npx playwright test --config playwright.calculator.config.ts calculator.e2e-spec.ts
-```
-
-Em uma execução separada, após a janela de um minuto do limite de logins, verifique o catálogo. O teste lê `api/.env` e `api/.env.local`. O primeiro arquivo pode ficar vazio no ambiente de demonstração, e o segundo é criado pelo preparo.
-
-```sh
-touch ../api/.env
-npx playwright test --config playwright.products.config.ts
-```
-
-Na revisão da versão de apresentação passaram 154 testes da API e 10 cenários atuais de navegador, incluindo os testes de catálogo executados separadamente.
-
-## Escopo da versão
-
-A demonstração utiliza dados simulados e grava as alterações de anúncios no banco local. O piloto com contas reais do Mercado Livre exige configuração da aplicação, autorização da loja e fila de sincronização. A autorização de contas Shopee permanece em preparação. A tela de planos serve para comparar preços.
+O piloto com contas reais segue as etapas registradas nas [issues do repositório](https://github.com/Tiroleza/stockboard/issues), incluindo CI, isolamento em homologação, pedidos e conciliação financeira.
