@@ -82,16 +82,14 @@ export class ShopeeAuthService extends BaseAuthService {
     });
 
     if (!response.ok) {
-      const raw = await response.text().catch(() => '');
       this.logger.error({
         message: 'Shopee auth code exchange failed',
         marketplace: this.marketplace,
-        endpoint: url,
+        endpoint: new URL(url).pathname,
         httpStatus: response.status,
-        responseBody: raw.slice(0, 1024),
       });
       throw new Error(
-        `Shopee token exchange failed — HTTP ${response.status}: ${raw.slice(0, 256)}`,
+        `Shopee token exchange failed — HTTP ${response.status}`,
       );
     }
 
@@ -101,13 +99,9 @@ export class ShopeeAuthService extends BaseAuthService {
       this.logger.error({
         message: 'Shopee auth code exchange returned API error',
         marketplace: this.marketplace,
-        endpoint: url,
-        shopeeError: tokenResponse.error,
-        shopeeMessage: tokenResponse.message,
+        endpoint: new URL(url).pathname,
       });
-      throw new Error(
-        `Shopee token exchange error: ${tokenResponse.error} — ${tokenResponse.message}`,
-      );
+      throw new Error('Shopee token exchange error');
     }
 
     const connection = await this.persistTokens(tenantId, shopId, tokenResponse);
@@ -251,16 +245,14 @@ export class ShopeeAuthService extends BaseAuthService {
     });
 
     if (!response.ok) {
-      const raw = await response.text().catch(() => '');
       this.logger.error({
         message: 'Shopee token refresh failed',
         marketplace: this.marketplace,
-        endpoint: url,
+        endpoint: new URL(url).pathname,
         httpStatus: response.status,
-        responseBody: raw.slice(0, 1024),
       });
       throw new Error(
-        `Shopee token refresh failed — HTTP ${response.status}: ${raw.slice(0, 256)}`,
+        `Shopee token refresh failed — HTTP ${response.status}`,
       );
     }
 
@@ -270,12 +262,8 @@ export class ShopeeAuthService extends BaseAuthService {
       this.logger.error({
         message: 'Shopee token refresh returned API error',
         marketplace: this.marketplace,
-        shopeeError: tokenResponse.error,
-        shopeeMessage: tokenResponse.message,
       });
-      throw new Error(
-        `Shopee token refresh error: ${tokenResponse.error} — ${tokenResponse.message}`,
-      );
+      throw new Error('Shopee token refresh error');
     }
 
     await this.persistTokens(connection.tenantId, shopId, tokenResponse);

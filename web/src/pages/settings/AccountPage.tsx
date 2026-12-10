@@ -184,8 +184,8 @@ function ProfileSection() {
           {emailStep === 'requested' && (
             <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-3 space-y-3 mt-2">
               <p className="text-xs text-muted-foreground">
-                Código enviado para <strong>{currentEmail}</strong> — válido por 15 min.
-                Informe o código recebido e o seu novo e-mail.
+                {devCode ? 'Código de teste válido por 15 min.' : `Código enviado para ${currentEmail}, válido por 15 min.`}
+                {' '}Informe o código e o seu novo e-mail.
               </p>
               <div className="space-y-2">
                 <Input

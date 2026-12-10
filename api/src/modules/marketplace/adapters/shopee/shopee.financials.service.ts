@@ -168,14 +168,12 @@ export class ShopeeFinancialsService {
       });
 
       if (!response.ok) {
-        const body = await response.text().catch(() => '');
         this.logger.error({
           message: 'Shopee completed orders list failed',
           module: 'ShopeeFinancialsService',
           marketplace: 'SHOPEE',
-          endpoint: url,
+          endpoint: new URL(url).pathname,
           httpStatus: response.status,
-          responseBody: body.slice(0, 1024),
         });
         throw new Error(`Shopee financials order list API error: HTTP ${response.status}`);
       }
@@ -187,10 +185,8 @@ export class ShopeeFinancialsService {
           message: 'Shopee completed orders list API error',
           module: 'ShopeeFinancialsService',
           marketplace: 'SHOPEE',
-          shopeeError: data.error,
-          shopeeMessage: data.message,
         });
-        throw new Error(`Shopee financials order list error: ${data.error} — ${data.message}`);
+        throw new Error('Shopee financials order list error');
       }
 
       const page: any[] = data.response?.order_list ?? [];
@@ -238,7 +234,7 @@ export class ShopeeFinancialsService {
         message: 'Shopee get_escrow_detail returned non-OK — escrow skipped for order',
         module: 'ShopeeFinancialsService',
         marketplace: 'SHOPEE',
-        endpoint: url,
+        endpoint: new URL(url).pathname,
         httpStatus: response.status,
         orderSn,
       });
@@ -252,8 +248,6 @@ export class ShopeeFinancialsService {
         message: 'Shopee get_escrow_detail returned API error — escrow skipped',
         module: 'ShopeeFinancialsService',
         marketplace: 'SHOPEE',
-        shopeeError: data.error,
-        shopeeMessage: data.message,
         orderSn,
       });
       return null;

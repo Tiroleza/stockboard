@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
@@ -69,10 +70,10 @@ export class UsersService {
   }
 
   /**
-   * Step 1 — send a verification code to the user's CURRENT email.
-   * The new email is only provided at confirmation time (step 2).
+   * Generate a verification code for local development and testing.
    */
   async requestEmailChange(userId: string, tenantId: string, _dto: EmailChangeRequestDto) {
+    this.requireLocalEmailChange();
     const user = await this.prisma.user.findUnique({
       where: { id: userId, tenantId, deletedAt: null },
     });
@@ -90,19 +91,14 @@ export class UsersService {
       update: { newEmail: '', codeHash, expiresAt },
     });
 
-    // In production this would send via email service; log + expose in dev only.
-    console.log(`[DEV] Email change code for ${user.email}: ${code}`);
-
-    return {
-      message: 'Verification code sent to your current email address',
-      ...(process.env.NODE_ENV !== 'production' && { devCode: code }),
-    };
+    return { message: 'Código gerado para teste local', devCode: code };
   }
 
   /**
-   * Step 2 — verify the code (sent to old email) and apply the new email.
+   * Verify the code and apply the new email in development and tests.
    */
   async confirmEmailChange(userId: string, tenantId: string, dto: EmailChangeConfirmDto) {
+    this.requireLocalEmailChange();
     const request = await this.prisma.emailChangeRequest.findUnique({
       where: { userId },
     });
@@ -136,6 +132,12 @@ export class UsersService {
     ]);
 
     return { email: updated.email };
+  }
+
+  private requireLocalEmailChange(): void {
+    if (process.env.NODE_ENV === 'production') {
+      throw new ServiceUnavailableException('Troca de e-mail indisponível até configurar o envio de mensagens');
+    }
   }
 
   /**

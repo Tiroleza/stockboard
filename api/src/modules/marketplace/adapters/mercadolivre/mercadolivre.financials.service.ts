@@ -176,7 +176,7 @@ export class MercadoLivreFinancialsService {
         message: 'ML billing_info fetch returned non-OK — fees skipped for order',
         module: 'MercadoLivreFinancialsService',
         marketplace: 'MERCADO_LIVRE',
-        endpoint: url,
+        endpoint: new URL(url).pathname,
         httpStatus: response.status,
         externalOrderId,
       });
@@ -364,15 +364,13 @@ export class MercadoLivreFinancialsService {
       });
 
       if (!response.ok) {
-        const body = await response.text().catch(() => '');
         // ADR-012: log marketplace name, endpoint, HTTP status, for all errors.
         this.logger.error({
           message: 'Mercado Pago payments fetch failed',
           module: 'MercadoLivreFinancialsService',
           marketplace: 'MERCADO_LIVRE',
-          endpoint: url,
+          endpoint: new URL(url).pathname,
           httpStatus: response.status,
-          responseBody: body.slice(0, 1024),
         });
         throw new Error(
           `Mercado Pago payments API error: HTTP ${response.status}`,

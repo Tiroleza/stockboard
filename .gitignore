@@ -28,6 +28,7 @@ desktop.ini
 $RECYCLE.BIN/
 
 # misc
+/outputs/
 *.log
 *.tmp
 *.bak

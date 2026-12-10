@@ -8,13 +8,13 @@ function createPgConfig() {
     throw new Error('DATABASE_URL is required');
   }
 
-  const host = new URL(connectionString).hostname;
-  const usesSupabase = host.endsWith('.supabase.co') || host.endsWith('.pooler.supabase.com');
+  const url = new URL(connectionString);
+  const usesSupabase = url.hostname.endsWith('.supabase.co') || url.hostname.endsWith('.pooler.supabase.com');
+  if (usesSupabase) {
+    url.searchParams.set('sslmode', 'verify-full');
+  }
 
-  return {
-    connectionString,
-    ...(usesSupabase ? { ssl: { rejectUnauthorized: false } } : {}),
-  };
+  return { connectionString: usesSupabase ? url.toString() : connectionString };
 }
 
 @Injectable()

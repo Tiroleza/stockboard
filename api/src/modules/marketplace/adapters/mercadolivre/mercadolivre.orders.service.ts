@@ -162,9 +162,8 @@ export class MercadoLivreOrdersService {
       });
 
       if (!response.ok) {
-        const body = await response.text();
         this.logger.error(
-          `ML orders fetch failed — status=${response.status} offset=${offset} body=${body}`,
+          `ML orders fetch failed — status=${response.status} offset=${offset}`,
         );
         throw new Error(
           `Mercado Livre orders API error: HTTP ${response.status}`,

@@ -217,14 +217,12 @@ export class ShopeeOrdersService {
       });
 
       if (!response.ok) {
-        const body = await response.text().catch(() => '');
         this.logger.error({
           message: 'Shopee get_order_list failed',
           module: 'ShopeeOrdersService',
           marketplace: 'SHOPEE',
-          endpoint: url,
+          endpoint: new URL(url).pathname,
           httpStatus: response.status,
-          responseBody: body.slice(0, 1024),
         });
         throw new Error(`Shopee orders list API error: HTTP ${response.status}`);
       }
@@ -236,10 +234,8 @@ export class ShopeeOrdersService {
           message: 'Shopee get_order_list returned API error',
           module: 'ShopeeOrdersService',
           marketplace: 'SHOPEE',
-          shopeeError: data.error,
-          shopeeMessage: data.message,
         });
-        throw new Error(`Shopee orders list error: ${data.error} — ${data.message}`);
+        throw new Error('Shopee orders list error');
       }
 
       const page: any[] = data.response?.order_list ?? [];
@@ -286,14 +282,12 @@ export class ShopeeOrdersService {
       });
 
       if (!response.ok) {
-        const body = await response.text().catch(() => '');
         this.logger.error({
           message: 'Shopee get_order_detail failed',
           module: 'ShopeeOrdersService',
           marketplace: 'SHOPEE',
-          endpoint: url,
+          endpoint: new URL(url).pathname,
           httpStatus: response.status,
-          responseBody: body.slice(0, 1024),
         });
         throw new Error(`Shopee orders detail API error: HTTP ${response.status}`);
       }
@@ -305,10 +299,8 @@ export class ShopeeOrdersService {
           message: 'Shopee get_order_detail returned API error',
           module: 'ShopeeOrdersService',
           marketplace: 'SHOPEE',
-          shopeeError: data.error,
-          shopeeMessage: data.message,
         });
-        throw new Error(`Shopee orders detail error: ${data.error} — ${data.message}`);
+        throw new Error('Shopee orders detail error');
       }
 
       const orders: any[] = data.response?.order_list ?? [];
